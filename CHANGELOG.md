@@ -1,6 +1,11 @@
 # Changelog
 All notable changes. Semantic versioning. Dates in ISO format.
 
+## [Unreleased]
+- Docs: related-work pass 1 (G34). All URLs in 09 tagged [UNVERIFIED] (WebFetch blocked by egress proxy);
+  WebSearch existence checks and new candidates logged in `related_work_search.md`; Sahoo & Sahoo title
+  corrected note; gaps G38 (closest-related positioning) and G39 (egress) added.
+
 ## [0.0.2] - 2026-10-03
 - Tooling: uv lockfile, Python 3.12 pin, ruff/mypy/pytest config (strict markers, warnings as errors),
   GitHub Actions CI with private-data guard, cloud SessionStart setup hook.

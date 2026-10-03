@@ -9,7 +9,7 @@ tasks may slip, core tasks may not. Cloud-session credits (250 USD) expire 5 Nov
 - [x] Theory toy model + tests; EN clearing; linear DebtRank; maxent reconstruction
 - [x] CI (GitHub Actions: ruff, mypy, pytest) on a private repo
 - [x] `uv` lockfile; `make check` green in CI
-- [ ] `docs/related_work_search.md` first search pass (all queries logged; verify every URL in 09, G34)
+- [~] `docs/related_work_search.md` first search pass (all queries logged; verify every URL in 09, G34): done 2026-10-03 with limits: logged, all URLs [UNVERIFIED] because WebFetch was egress-blocked; database-specific queries and opening originals remain (G34, G39)
 Acceptance: CI green on a clean clone.
 
 ## M1 — Theory note + data v0 (10-23 Oct)

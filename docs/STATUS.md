@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-03 · **Milestone:** M0 · **Version:** 0.0.2
+**Date:** 2026-10-03 · **Milestone:** M0 · **Version:** 0.0.2 (+ unreleased docs)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -19,13 +19,17 @@
   - Skeleton configs: ablations.yaml, robustness.yaml. Personal items moved to private/.
 - Smoke check (not a result): toy sweep shows an interior adoption optimum only for gamma = 3 with the
   smaller accuracy gain; linear and quadratic costs give argmin alpha = 1. Re-derive in M1.
+- 2026-10-03 cloud session: `make check` green (23 tests), SessionStart hook environment OK. Related-work pass 1
+  (branch m0-related-work): WebFetch blocked by egress proxy for all 19 URLs -> all tagged [UNVERIFIED];
+  WebSearch confirmed existence/metadata only; searches logged. Database-specific queries not run.
 
 ## Next
-M0: related-work search pass incl. verifying every URL in docs/09 (G34). Then M1, starting with the
-config loader (G35).
+M0 remainder: open the originals (Suat locally, or a session with the hosts allowed; G34, G39) and run the five
+database queries. Then M1, starting with the config loader (G35). Read Sahoo & Sahoo before the theory note (G38).
 
 ## Blockers / decisions for Suat
-- None open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
+- Network: scholarly/regulator hosts are blocked in cloud sessions (G39). Allow them in the environment, or open the URLs in docs/09 yourself.
+- Otherwise none open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
   ADR-0007 invariants/accuracy_gain, ADR-0008 P2 inference rule + kappa.
 - Publishing the repo stays Suat's decision.
 
@@ -33,8 +37,10 @@ config loader (G35).
 | Date | Session / task | Spent (USD) | Remaining (USD) |
 | --- | --- | --- | --- |
 | 2026-10-03 | Local bootstrap (not cloud) | 0 | 250 |
+| 2026-10-03 | Cloud: related-work pass 1 | not shown in session [UNKNOWN] | [UNKNOWN] |
 
 ## Weak points (hostile referee)
 1. P2 may be read as "convexity assumed". Plan: show EXT -> 0 without convex channels.
 2. rho/sigma not observed. Plan: interval mapping + full sweep.
 3. Network reconstruction uncertainty. Plan: ensemble bands.
+4. Closest related work (Sahoo & Sahoo 2026) may already state the correlation-vs-variance condition; unread (G38).
