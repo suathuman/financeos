@@ -2,6 +2,15 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M2 network reconstruction (ADR-0016, spec 03 section 5): `network.reconstruct.minimum_density` (largest-
+  exposure-first fill with exact marginals, diagonal repair, optional seeded restarts; Anand, Craig &
+  von Peter 2015 style, fidelity [VERIFY] G54), `ensemble` (stratified link-count targets between the
+  benchmarks; union of random sparse fills rescaled by RAS; seeded, bit-identical), `interbank_marginals`
+  (bank table -> reconciled marginals + factor; errors on missing values), `admissible_pairs`, `n_links`,
+  `density`. `maximum_entropy` max_iter 10,000 -> 100,000 (near-bound marginals; converged results
+  unchanged). Spec 5.3 band rule: range over benchmarks and draws, extremes reported not assumed.
+  Example `scripts/reconstruct_interbank_example.py`. 20 new tests (hypothesis property tests for
+  marginals, zero diagonal, non-negativity, link bounds, determinism). G53, G54 opened.
 - M1 toy figure (ADR-0015): `experiments/theory_two_bank_figure.py` + `experiments/configs/theory/two_bank_figure.yaml`
   re-plot `theory_two_bank_v1` as EXT heatmaps over (accuracy gain, rho_A) for gamma in {2, 3} x m in
   {500, 8000} (base scenario, fixed by config) plus per-cell P2 counts over the other 18 scenarios;

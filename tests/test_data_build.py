@@ -272,3 +272,30 @@ def test_write_outputs_round_trip(built: B.BankBuild, tmp_path: Path) -> None:
     assert not any(n in report for n in names)  # labels only (Hard Rule 6)
     B.write_outputs(built, tmp_path / "out2", tmp_path / "report2.md", "test")
     assert (tmp_path / "report.md").read_bytes() == (tmp_path / "report2.md").read_bytes()
+
+
+# ---------- interbank marginals for network reconstruction (ADR-0016) ----------
+
+def test_bank_table_feeds_network_reconstruction(built: B.BankBuild) -> None:
+    import numpy as np
+
+    from financeos.network.reconstruct import (
+        ensemble,
+        interbank_marginals,
+        maximum_entropy,
+        minimum_density,
+        n_links,
+    )
+
+    m = interbank_marginals(built.table)
+    assert m.labels == tuple(built.table.label_public)
+    t = built.table
+    assert m.factor == pytest.approx(t.interbank_assets.sum() / t.interbank_liabilities.sum())
+    lo, hi = minimum_density(m.assets, m.liabilities), maximum_entropy(m.assets, m.liabilities)
+    for X in [lo, hi, *ensemble(m.assets, m.liabilities, n_draws=3, seed=0)]:
+        assert np.allclose(X.sum(1), m.assets, rtol=1e-8) and np.allclose(X.sum(0), m.liabilities, rtol=1e-8)
+        assert np.all(np.diag(X) == 0) and np.all(X >= 0)
+        assert n_links(lo) <= n_links(X) <= n_links(hi)
+    # zero-volume rest node (ROS-G25, G50) stays isolated
+    empty = [i for i, lab in enumerate(m.labels) if m.assets[i] == 0 and m.liabilities[i] == 0]
+    assert all(np.all(lo[i] == 0) and np.all(lo[:, i] == 0) for i in empty)
