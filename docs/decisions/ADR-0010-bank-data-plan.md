@@ -16,7 +16,8 @@ Decision.
 4. Rest-of-system node = SNB aggregate (babilpobgua for parent-company figures) minus sample banks, per
    bank category; parent vs group consolidation must match (report the mismatch as a reconciliation item).
 5. Cantonal mortgage split: home canton for cantonal banks, babilhypisdpua category shares otherwise;
-   labelled [ASSUMPTION].
+   labelled [ASSUMPTION]. (Amended by ADR-0014 point 5: home canton capped at the category amount;
+   category shares end in 2022.)
 6. Bilateral interbank exposures do not exist publicly: reconstructed only (maxent / min-density /
    ensemble), stated in every output.
 7. Sample: start with 10 banks (M1), extend to 20-30 (M2). In outputs about simulated failures banks are
