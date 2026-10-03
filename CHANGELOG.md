@@ -2,6 +2,12 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Data (G43, ADR-0012): per-bank 31.12.2025 extraction files for 10 banks in `data/external/banks/2025/`
+  (UBS Switzerland AG, ZKB, Raiffeisen Group, PostFinance, BCV, LUKB, BEKB, SGKB, BKB, Migros Bank), 17
+  fields each with PDF page, row label and verbatim cell. `financeos.data.bank_extracts` (schema, cell
+  parser, whole-number page check, `parts` sums, `load_verified`), `scripts/verify_bank_extracts.py`
+  (page check + CET1 consistency, writes verification.json), `scripts/bank_extract_columns.py` (column
+  review), `make verify-banks`. 170/170 values verified.
 - `financeos.config` (G35, spec section 12, ADR-0011): strict frozen-dataclass schema without defaults,
   `extends` chains with deep merge (lists replace), duplicate-YAML-key and cycle detection, domain checks
   (incl. accuracy_gain XOR sigma_A, sigma_A > 0), grid-key resolution (dotted or unique bare name), Cartesian

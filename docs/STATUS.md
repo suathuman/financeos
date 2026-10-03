@@ -37,6 +37,11 @@
   + Pillar 3 (ADR-0010). SNB snapshot (4 cubes + bank lists, sha256 provenance) committed to
   data/external/snb/2026-10-03 so cloud sessions can build the rest-of-system node offline.
 
+- 2026-10-03 local (no credit): G43 first batch. 10 banks x 17 fields (31.12.2025) extracted from annual
+  reports + Pillar 3 into data/external/banks/2025 (ADR-0012); all 170 values pass the page check (label
+  and whole-number cell on one row, CET1/RWA consistency) and a column review (2025 column confirmed by
+  header order and change column). BEKB liquidity switched to LIQ1 Q4 average. Next: `data.build` (cloud).
+
 - 2026-10-03 cloud: M1 task 1 done, G35 closed (branch m1-config-loader). `financeos.config` loads and
   validates all 6 configs (pilot 36 cells, rq2 2420 cells, robustness 7 variants + 9-cell shock sweep).
   Spec section 12 + ADR-0011 (no hidden defaults; sigma_A > 0 strictly; all shock magnitudes required).

@@ -1,0 +1,147 @@
+bank_id: sgkb
+name: St.Galler Kantonalbank AG
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: St.Galler Kantonalbank Geschäftsbericht 2025
+    url: https://www.sgkb.ch/.dam/814f346b-7f11-49a0-af0c-b0f05eafeca5/SGKB-Geschaeftsbericht-2025.pdf?BD8A13
+    sha256: 5fbc43fc725cf734debe564b4dffa686c3bb572f2b26b14347b6048cbe4d5984
+    retrieved: 2026-10-03
+    language: de
+  p3:
+    title: St.Galler Kantonalbank Aufsichtsrechtliche Offenlegung Jahresabschluss 2025
+    url: https://www.sgkb.ch/.dam/4102b856-81d9-4e07-9b70-119c9270b4d2/sgkb-aufsichtsrechtliche-offenlegung-2025-12.pdf?7C870B
+    sha256: 1b9b1e8d8d7de4409dedfc903062ff8a913da779ebfa6fbb3fb53fcfa5c447c8
+    retrieved: 2026-10-03
+    language: de
+fields:
+  total_assets:
+    value: 48136.648
+    doc: ar
+    page: 45
+    label: Total Aktiven
+    cell: "48 136 648"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 3118.001
+    doc: ar
+    page: 45
+    label: Total Eigenkapital
+    cell: "3 118 001"
+    cell_unit: CHF 1000
+    note: Konzernbilanz; includes Reserven für allgemeine Bankrisiken.
+  liquid_assets:
+    value: 9927.485
+    doc: ar
+    page: 45
+    label: Flüssige Mittel
+    cell: "9 927 485"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 260.683
+    doc: ar
+    page: 45
+    label: Forderungen gegenüber Banken
+    cell: "260 683"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 2504.912
+    doc: ar
+    page: 45
+    label: Forderungen gegenüber Kunden
+    cell: "2 504 912"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 32241.465
+    doc: ar
+    page: 45
+    label: Hypothekarforderungen
+    cell: "32 241 465"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 2768.912
+    doc: ar
+    page: 45
+    label: Finanzanlagen
+    cell: "2 768 912"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 2253.551
+    doc: ar
+    page: 45
+    label: Verpflichtungen gegenüber Banken
+    cell: "2 253 551"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 30240.744
+    doc: ar
+    page: 45
+    label: Verpflichtungen aus Kundeneinlagen
+    cell: "30 240 744"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 9527.17
+    doc: ar
+    page: 45
+    label: Anleihen und Pfandbriefdarlehen
+    cell: "9 527 170"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 2992.287
+    doc: p3
+    page: 2
+    label: Hartes Kernkapital (CET1)
+    cell: "2 992 287"
+    cell_unit: CHF 1000
+  rwa:
+    value: 18953.722
+    doc: p3
+    page: 2
+    label: RWA
+    cell: "18 953 722"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.158
+    doc: p3
+    page: 2
+    label: CET1-Quote (%)
+    cell: "15.8 %"
+    cell_unit: "%"
+    note: Printed with one decimal only (CET1/RWA = 15.79%).
+  leverage_ratio:
+    value: 0.06
+    doc: p3
+    page: 2
+    label: Zentralbankguthaben
+    cell: "6.0 %"
+    cell_unit: "%"
+    note: Printed with one decimal only. KM1 row 14 label wraps over three lines; the value sits on the last line ("Zentralbankguthaben").
+  hqla:
+    value: 8846.501
+    doc: p3
+    page: 2
+    label: liquiden Aktiven (CHF)
+    cell: "8 846 501"
+    cell_unit: CHF 1000
+    note: KM1 row 15, 31.12.2025 column = Q4 2025 average (equals LIQ1 row 21, 4. Quartal 2025, p3 page 10). Label wraps; value on second line.
+  lcr:
+    value: 1.421
+    doc: p3
+    page: 2
+    label: LCR (%)
+    cell: "142.1 %"
+    cell_unit: "%"
+    note: Q4 2025 average of monthly values (p3 page 10 text and LIQ1 row 23).
+  nsfr:
+    value: 1.257
+    doc: p3
+    page: 2
+    label: NSFR (%)
+    cell: "125.7 %"
+    cell_unit: "%"
+notes: >-
+  Group scope: SGKB AG plus 100% subsidiary St.Galler Kantonalbank Deutschland AG. Pillar 3 KM1 on p3 page 2
+  is at group level (a separate Stammhaus KM1 is on page 25, not used). Konzernbilanz columns are printed
+  31.12.2024 first, then 31.12.2025; the 2025 column was used. KM1 columns: a = 31.12.2025 ... e = 31.12.2024.

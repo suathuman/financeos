@@ -1,0 +1,146 @@
+bank_id: zkb
+name: Zürcher Kantonalbank
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: Zürcher Kantonalbank Geschäftsbericht 2025
+    url: https://www.zkb.ch/media/zkb/dokumente/investor-relations/zkb_geschaeftsbericht_2025_de.pdf
+    sha256: 37e4d7f6b0f25b4da1f9be7dc25c61a81e3e543e3e02d60a11f46e7173548d0c
+    retrieved: 2026-10-03
+    language: de
+  p3:
+    title: Zürcher Kantonalbank Quantitative und qualitative Offenlegung per 31. Dezember 2025 (Offenlegung Q4 2025)
+    url: https://www.zkb.ch/media/zkb/dokumente/investor-relations/ZKB%20Offenlegung%20Q4%202025_de%20final_ok.pdf
+    sha256: 0b3d2c5ee4c9e0e68d8e4c3be7c6b5e7733d2d063c0325181d423a9b539e6c97
+    retrieved: 2026-10-03
+    language: de
+fields:
+  total_assets:
+    value: 206177
+    doc: ar
+    page: 127
+    label: Total Aktiven
+    cell: "206’177"
+    cell_unit: CHF mn
+  total_equity:
+    value: 15727
+    doc: ar
+    page: 127
+    label: Eigenkapital
+    cell: "15’727"
+    cell_unit: CHF mn
+    note: Konzernbilanz line 'Eigenkapital' (includes Reserven für allgemeine Bankrisiken).
+  liquid_assets:
+    value: 36317
+    doc: ar
+    page: 127
+    label: Flüssige Mittel
+    cell: "36’317"
+    cell_unit: CHF mn
+  due_from_banks:
+    value: 2525
+    doc: ar
+    page: 127
+    label: Forderungen gegenüber Banken
+    cell: "2’525"
+    cell_unit: CHF mn
+  due_from_customers:
+    value: 12662
+    doc: ar
+    page: 127
+    label: Forderungen gegenüber Kunden
+    cell: "12’662"
+    cell_unit: CHF mn
+  mortgage_loans:
+    value: 111174
+    doc: ar
+    page: 127
+    label: Hypothekarforderungen
+    cell: "111’174"
+    cell_unit: CHF mn
+  financial_investments:
+    value: 7737
+    doc: ar
+    page: 127
+    label: Finanzanlagen
+    cell: "7’737"
+    cell_unit: CHF mn
+  due_to_banks:
+    value: 31784
+    doc: ar
+    page: 127
+    label: Verpflichtungen gegenüber Banken
+    cell: "31’784"
+    cell_unit: CHF mn
+  customer_deposits:
+    value: 114324
+    doc: ar
+    page: 127
+    label: Verpflichtungen aus Kundeneinlagen
+    cell: "114’324"
+    cell_unit: CHF mn
+  bonds_and_mortgage_bond_loans:
+    value: 23932.0
+    parts:
+      - {doc: ar, page: 127, label: Obligationenanleihen, cell: "11’891", cell_unit: CHF mn}
+      - {doc: ar, page: 127, label: Pfandbriefdarlehen, cell: "12’041", cell_unit: CHF mn}
+    note: ZKB prints the two lines separately (no combined line); value is the sum of the two cited cells (ADR-0012).
+  cet1_capital:
+    value: 15347
+    doc: p3
+    page: 33
+    label: Hartes Kernkapital (CET1)
+    cell: "15’347"
+    cell_unit: CHF mn
+  rwa:
+    value: 72359
+    doc: p3
+    page: 33
+    label: RWA
+    cell: "72’359"
+    cell_unit: CHF mn
+  cet1_ratio:
+    value: 0.212
+    doc: p3
+    page: 33
+    label: CET1-Quote
+    cell: "21,2 %"
+    cell_unit: "%"
+    note: Rounded to one decimal in KM1.
+  leverage_ratio:
+    value: 0.071
+    doc: p3
+    page: 33
+    label: Leverage Ratio, ausgedrückt als Tier 1
+    cell: "7,1 %"
+    cell_unit: "%"
+    manual_check: "KM1 Konzern row 14 label wraps over three lines; 7,1 % sits on the third line ('von Zentralbankguthaben') in column a 31.12.2025 (14b also shows 7,1 %)"
+  hqla:
+    value: 54096
+    doc: p3
+    page: 34
+    label: (HQLA)
+    cell: "54’096"
+    cell_unit: CHF mn
+    note: KM1 Konzern row 15, Q4 2025 average of daily values (footnote 4).
+  lcr:
+    value: 1.36
+    doc: p3
+    page: 34
+    label: LCR
+    cell: "136 %"
+    cell_unit: "%"
+    note: KM1 Konzern row 17, Q4 2025 average (footnote 4).
+  nsfr:
+    value: 1.18
+    doc: p3
+    page: 34
+    label: NSFR
+    cell: "118 %"
+    cell_unit: "%"
+notes: >-
+  Group (Konzern) scope: the Offenlegung publishes KM1 for both Konzern (p.33-34) and Stammhaus (p.35-36);
+  Konzern KM1 and the Konzernbilanz (Geschäftsbericht 2025, PDF p.127, printed p.123) are used. KM1 column a
+  = 31.12.2025.

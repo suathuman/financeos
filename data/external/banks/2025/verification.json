@@ -1,0 +1,225 @@
+{
+  "checked": "2026-10-03T19:00:05+00:00",
+  "banks": {
+    "bcv": {
+      "yaml_sha256": "4924ab506c8acb53e27347747145e0a20902b33b88d2f165297ace2cb7878141",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    },
+    "bekb": {
+      "yaml_sha256": "19c98546f42554bc54031b3bf53a1bef66f84047286f9e30da9f58d9b518776b",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    },
+    "bkb": {
+      "yaml_sha256": "785e038d17e5b3fa808d2219893969ec2ea463873c9b095d28010aa84d28addb",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    },
+    "lukb": {
+      "yaml_sha256": "1f5c03dc1c461c107454f22e54b7b91b30987e152a09f7595a95b1da34e0f4b1",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    },
+    "migros": {
+      "yaml_sha256": "5f1fd102a4a6a6d8881c45192342bfddd4e068413ef6ecc23cc59ffbac04cdbe",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    },
+    "postfinance": {
+      "yaml_sha256": "2e309190ef7362577c0369a11c68baa5827fe7142b72c5ebead473a5ca5bd197",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    },
+    "raiffeisen": {
+      "yaml_sha256": "2d8ef31fbbf37b913b5d647f1d842e913d988d01de4d1d5cd2621a50a5c88ed8",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    },
+    "sgkb": {
+      "yaml_sha256": "b0346e05bfc2727b7f5d8ee12863f80f93129bed81702075c4688ba5f6f2cb42",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    },
+    "ubs_ch": {
+      "yaml_sha256": "6430b59e1b9ec209004e6284a45d5a2f736ca90c730908557f3fca59aeced90d",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    },
+    "zkb": {
+      "yaml_sha256": "88f6895bdafa414286955e6d4e2f1e4469527f5f68ad4f65071353b8b581fa45",
+      "fields": {
+        "total_assets": "pass",
+        "total_equity": "pass",
+        "liquid_assets": "pass",
+        "due_from_banks": "pass",
+        "due_from_customers": "pass",
+        "mortgage_loans": "pass",
+        "financial_investments": "pass",
+        "due_to_banks": "pass",
+        "customer_deposits": "pass",
+        "bonds_and_mortgage_bond_loans": "pass",
+        "cet1_capital": "pass",
+        "rwa": "pass",
+        "hqla": "pass",
+        "cet1_ratio": "pass",
+        "leverage_ratio": "pass-manual",
+        "lcr": "pass",
+        "nsfr": "pass"
+      }
+    }
+  }
+}
