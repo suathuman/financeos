@@ -18,7 +18,7 @@ Owner: S = Suat, C = Claude Code. Status: OPEN / IN PROGRESS / CLOSED (with evid
 | G14 | H1 is near-mechanical | Science | C | P2 is main hypothesis (ADR-0005) | — | CLOSED |
 | G17 | No independent code/science reviewer | Quality | S | `/review`; find one external reader by Jan | Jan | OPEN |
 | G18 | Broken citation artifacts in 2 Oct PDF | Credibility | C | Never reuse that PDF externally; regenerate outputs | — | CLOSED |
-| G19 | License and IP | Legal | S | Apache-2.0 code / CC-BY docs decision before any public push | M0 | OPEN |
+| G19 | License and IP | Legal | S | ADR-0004 accepted: Apache-2.0 code / CC-BY-4.0 docs; repo stays private | — | CLOSED |
 | G20 | "UZH" in project name | Reputation | C | Never used (Hard Rule 5) | — | CLOSED |
 | G21 | Compute feasibility of full grid | Delivery | C | Pilot timing first | M3 | OPEN |
 | G22 | Licensed data (e.g., Wüest Partner) | Legal | S | Prefer FSO/SNB indices | M3 | OPEN |
@@ -28,8 +28,8 @@ Owner: S = Suat, C = Claude Code. Status: OPEN / IN PROGRESS / CLOSED (with evid
 | G30 | Department GBL software license/architecture | Product | C | Check uzh-bf repos before building on them | M6 | OPEN |
 | G15 | Cloud credits (250 USD) expire 5 Nov 2026 08:59 CET (usage page; earlier docs said 4 Nov) | Delivery | S/C | Front-load M0-M3; log spend per session in STATUS 'Budget' | 5 Nov | OPEN |
 | G32 | Cloud sessions may have restricted network access (SNB/FINMA downloads) | Delivery | C | Try in first cloud session; else fetch raw data locally and commit provenance only | M1 | OPEN |
-| G33 | P2 decision rule 'at least one grid cell' is liberal over ~2400 cells (multiple comparisons) | Science | S | Choose primary region/cells + Holm correction before freezing preregistration | M4 | OPEN |
+| G33 | P2 decision rule liberal + alpha* selection bias | Science | C | ADR-0008: primary cells, cross-fitting, Holm | — | CLOSED |
 | G34 | Related-work 2026 preprints (Sahoo&Sahoo, Kikuchi, Frimpong, Ex Machina) came from an AI-assisted dossier | Credibility | C | Open each URL in the M0 search pass; mark [UNVERIFIED] if not reachable | M0 | OPEN |
 | G35 | Config loader missing (`extends`, dotted grid keys, unknown-key rejection) | Delivery | C | `financeos.config` with schema tests | M1 | OPEN |
 | G36 | Toy P1 compares credit losses only; spec J_i also has own-failure cost; no best-response yet | Science | C | Implement with theory/two_bank.py | M1 | OPEN |
-| G37 | preregistration kappa (tail weight in W) unset | Science | S | Decide kappa (or a small set) before freeze | M4 | OPEN |
+| G37 | preregistration kappa | Science | C | ADR-0008: kappa = 0 primary, {0.5, 1} secondary | — | CLOSED |

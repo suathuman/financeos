@@ -133,8 +133,10 @@ alternative contagion specification for robustness. Never stacked on top of Eise
 - **P1 (private equilibrium):** if sigma_A < sigma_H and c_A <= c_H, adoption of A is a best response.
 - **P2 (main):** there exists a non-empty region of (sigma_H - sigma_A, rho_A, fire-sale depth,
   capital) where W(alpha = 1) > W(alpha*) with alpha* < 1.
-  Decision rule: supported if, in at least 80% of network-ensemble draws, the 95% bootstrap CI of
-  W(1) - W(alpha*) excludes 0 for at least one pre-specified grid cell. Null: no such cell.
+  Decision rule (ADR-0008): primary W = E[L_sys] (kappa = 0); <= 4 primary cells fixed before the
+  confirmatory run; alpha* chosen on one half of seeds, gap estimated on the other (cross-fitting);
+  one-sided paired bootstrap with Holm correction (FWER 0.05); supported if rejected in >= 80% of
+  network draws for at least one primary cell. Null: no such cell.
 - **P3 (policy):** fallback-model and adoption-cap policies reduce W inside the P2 region; report the
   accuracy cost. Compare against concentration capital add-on.
 - **P4 (boundary):** the P2 region expands with fire-sale depth and network density, shrinks with

@@ -24,9 +24,9 @@ M0: related-work search pass incl. verifying every URL in docs/09 (G34). Then M1
 config loader (G35).
 
 ## Blockers / decisions for Suat
-- G19 license choice before any public push (pyproject now says "unreleased").
-- G33 / G37: P2 decision rule (primary cells + multiple-comparison correction) and kappa — before M4.
-- Review ADR-0007 (invariant correction, accuracy_gain definition).
+- None open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
+  ADR-0007 invariants/accuracy_gain, ADR-0008 P2 inference rule + kappa.
+- Publishing the repo stays Suat's decision.
 
 ## Budget (cloud credit 250 USD, expires 2026-11-05 08:59 CET)
 | Date | Session / task | Spent (USD) | Remaining (USD) |

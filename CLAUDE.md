@@ -113,13 +113,20 @@ make figures    # regenerate all paper figures from results/ - arrives in M4
 make docs       # mkdocs build - arrives in M6
 ```
 
-## 8. When to stop and ask Suat
+## 8. Decision authority and when to stop and ask Suat
 
-- A modelling choice that changes the sign or size of a main result.
-- Any license, data-terms or IP question; any paid data source.
+Suat delegated (2026-10-03): Claude decides modelling, statistical and engineering choices itself,
+choosing the most rigorous and conservative option that a hostile expert referee would accept, and
+records every result-moving choice in an ADR with its reason. Suat can reverse any ADR. Never pick an
+option because it makes P2 more likely to look supported.
+
+Still always ask Suat first:
+
+- Publishing anything, making the repo public, contacting anyone (Hard Rule 7).
+- Any paid data source or data whose terms forbid our use.
 - Anything touching outreach, names of people, or the `private/` folder.
-- Scope additions not in the build plan.
-- A milestone gate fails twice.
+- Large scope additions not in the build plan, or dropping a core task.
+- A milestone gate fails twice (then propose options, he picks).
 
 ## 9. Definition of done (for any task)
 

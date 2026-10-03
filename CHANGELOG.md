@@ -8,6 +8,8 @@ All notable changes. Semantic versioning. Dates in ISO format.
 - network.reconstruct: `reconcile_totals`, `check_feasible`; no silent rescaling; property tests.
 - ADR-0007: corrected neutrality invariants; `accuracy_gain` = sigma_H - sigma_A; L_sys default costs
   switchable. Theory invariant tests added.
+- ADR-0004 accepted (Apache-2.0 / CC-BY-4.0, repo private); ADR-0008 P2 inference rule (kappa=0 primary,
+  cross-fitting for alpha*, Holm over <=4 primary cells); CLAUDE.md section 8 decision authority.
 - Docs: personal items moved to private/; new gaps G32-G37; skeleton ablations/robustness configs.
 
 ## [0.0.1] - 2026-10-02
