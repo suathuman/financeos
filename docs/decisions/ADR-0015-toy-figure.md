@@ -1,6 +1,6 @@
 # ADR-0015 Two-bank toy figure: axes, shown scenarios, boundaries
 Status: ACCEPTED 2026-10-03 (decided by Claude under Suat's delegation, CLAUDE.md section 8; panel choice
-given by Suat in the session). Suat can reverse any point.
+fixed in the task prompt written by Claude in the local session, before the figure was drawn). Suat can reverse any point.
 
 Context. Build plan M1 asks for a toy figure "alpha x accuracy-gain heatmap with private-equilibrium and
 optimum lines". In the two-bank model (ADR-0013) alpha takes only the values {0, 1/2, 1} and is the
@@ -16,7 +16,7 @@ Decision.
    changes. With lambda = 0 alpha_priv = 1 in every cell (Lemma 2 + Lemma 1), so no equilibrium boundary
    exists; the panel states the value instead of drawing a line. The N = 2 volatility benchmark boundary
    (ADR-0013 pt 7) is drawn dotted for comparison with Sahoo & Sahoo.
-2. **Shown scenarios.** Panels: convexity in {2, 3} x n_borrowers in {500, 8000} (named by Suat). Every
+2. **Shown scenarios.** Panels: convexity in {2, 3} x n_borrowers in {500, 8000} (fixed in the task prompt before the figure was drawn). Every
    other scenario key is fixed at the scan `base` value (failure_cost, macro_sd, capital_ratio); the script
    accepts no other value (`fixed: from_base`), so the shown scenario is not chosen by looking at P2. The
    base scenario is not the one with the largest EXT.
