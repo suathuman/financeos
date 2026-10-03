@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import math
 import types
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -300,6 +301,8 @@ def build(tp: Any, value: Any, path: str = "") -> Any:
     if tp is float:
         if isinstance(value, bool) or not isinstance(value, int | float):
             raise ConfigError(f"{_where(path)}expected a number, got {_type_name(value)} {value!r}")
+        if not math.isfinite(value):
+            raise ConfigError(f"{_where(path)}must be finite, got {value!r}")
         return float(value)
     if tp is str:
         if not isinstance(value, str):

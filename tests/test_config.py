@@ -394,3 +394,11 @@ def test_ablation_cells_validated(child):
         load_config(child({"cells": [{"rho_A": 3.0}]}))
     with pytest.raises(ConfigError, match="ai_corr"):
         load_config(child({"channels_to_ablate": ["ai_corr"]}))
+
+
+@pytest.mark.parametrize("bad", [float("inf"), float("-inf"), float("nan")])
+def test_non_finite_numbers_rejected(bad: float) -> None:
+    from financeos.config.schema import build
+
+    with pytest.raises(ConfigError, match="finite"):
+        build(float, bad, "credit.sigma_H")
