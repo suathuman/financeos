@@ -53,3 +53,22 @@ tested with hypothesis property tests. The sparse benchmark is an upper bound on
 density (NP-hard). Engine wiring (`network.method`, `network.draws` in base.yaml) comes with `engine.run`
 (M2 task 4); the ensemble's algorithmic limits (`tol`, `max_iter`, `max_patterns`) stay function
 arguments because they change no converged output.
+
+Amendment 2026-10-03 (local review, G54): ACvP read in the original (Anand, Craig & von Peter, Deutsche
+Bundesbank DP 02/2014, sections 2-3 and Appendix A, Algorithm 1; published in Quantitative Finance 15(4),
+2015). Differences from points 1-3 above:
+- Link selection prior: ACvP draw pair (i, j) with probability Q_ij proportional to
+  max(AD_i / LD_j, LD_j / AD_i), i.e. they favour pairs of very *different* size (large lender - small
+  borrower or the reverse; their stated rationale: small banks deal with large banks). Our greedy picks the
+  largest possible exposure first, which favours large-large pairs. Point 2's claim that our greedy is
+  "the deterministic limit of ACvP's exposure-weighted selection" is wrong and is withdrawn.
+- Loading: ACvP load min(AD_i, LD_j), optionally lambda x that (lambda < 1 gives denser networks). Same as
+  ours for lambda = 1.
+- Objective and acceptance: V(X) = -c * (number of links) - sum_i (alpha_i AD_i^2 + delta_i LD_i^2);
+  a Metropolis step accepts a new link if V rises or with probability exp(theta (V' - V)); links are
+  deleted with a small probability epsilon; the run stops when 99.9% of the volume is allocated. So ACvP
+  marginals hold only approximately. Our exact marginals (point 1) remain a deliberate difference.
+Consequence: our `minimum_density` is a greedy sparse benchmark in the ACvP spirit, not the ACvP
+algorithm. It is reported under that name. A variant with the ACvP selection prior (exact marginals kept)
+is added as the main sparse benchmark (build plan M2 task), and the greedy stays as a second sparse
+benchmark in the band.

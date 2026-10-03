@@ -41,4 +41,5 @@ private. This check shapes topics, methods, framing and citations, never results
 ## Log
 | Date | Milestone | Weakest items | Action |
 | --- | --- | --- | --- |
+| 2026-10-03 | M1 end | D1 decided a priori (ADR-0017); C1 NEVA and E3 still open | Theory extension with theta (M2) before engine use |
 | 2026-10-03 | M1 (partial) | C1 no independent clearing cross-check; D1 G46 open; E3 re-identification | NEVA cross-check task (M2); G46 ADR before M3 with external evidence; G52 |

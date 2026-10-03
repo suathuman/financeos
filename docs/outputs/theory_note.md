@@ -345,7 +345,9 @@ Reading (same caveats as above; the figure adds no new result, it shows where th
 - Hostile-referee question 1 ("P2 is convexity in disguise") gets a precise answer in this model: without
   convexity (gamma <= 1) correlation never creates the wedge (Prop. 1; numerically for gamma < 1).
 - Before M3 (`credit.decisions`) the engine needs an explicit, a priori decision on the error structure
-  and portfolio granularity (G46). The decision must not be taken by looking at whether P2 appears.
+  and portfolio granularity (G46). Decided in ADR-0017 without looking at P2: a shared model-level
+  misestimation of cyclical sensitivity (share theta, reported as a threshold theta*), applied
+  symmetrically to in-house models, nested at theta = 0; the next theory step extends this model with it.
 
 ## 8. Limits
 

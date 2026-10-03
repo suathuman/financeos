@@ -63,6 +63,17 @@
   Yu (2026, AI outputs less dispersed and systematically shifted: external evidence for G46), NEVA
   (Barucca et al. 2020, clearing cross-check task added to M2). G52 opened (re-identification).
 
+- 2026-10-03 local: G46 closed by ADR-0017. Derivation: under the rank rule only a shared coefficient
+  error survives diversification; its strongest form is a shared misestimation of cyclical sensitivity
+  (BoE/FSB/Huang et al. evidence). theta = model-level error share, reported as threshold theta*, same
+  for in-house models, nested at theta = 0. Next theory step: two-bank model with theta (M2).
+
+- 2026-10-03 local review of PR #7 (reconstruction): ACvP paper read (G54 closed). Our greedy favours
+  large-large pairs; ACvP's prior favours large-small pairs; ADR-0016 amended, ACvP-prior variant added
+  as M2 task. G53 decided by ADR-0018: SNB shows domestic interbank claims 114,150 vs liabilities 164,371
+  (CHF mn, 2025, all banks), so network = domestic claims, excess and foreign liabilities owed to an
+  external creditor node EXT; no balance-sheet number changed.
+
 ## Next
 Suat: review ADR-0014 (proxies, regional rule, rest nodes) and the reconciliation report.
 M1 in cloud (code only): two-bank theory (`theory/two_bank.py`) that counts

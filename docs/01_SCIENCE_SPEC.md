@@ -42,6 +42,23 @@ that approval share matches calibrated loan growth). Approved loans enter the ba
 Key property: adopters of the same provider approve largely the **same mis-scored borrowers**, so their
 realized credit losses are correlated even with identical average quality. This is the AI channel.
 
+**Model-level error (ADR-0017, closes G46).** Borrowers have heterogeneous cyclical sensitivity beta_j;
+z_j is its standardized value. The scoring error gets a model-level component that misprices it:
+
+    e_ij = sigma_i * ( sqrt(theta) * b_i * z_j + sqrt(1 - theta) * ( sqrt(rho_i) C_{g(i),j} + sqrt(1 - rho_i) U_ij ) )
+    b_i  = sqrt(rho_i) * Bbar_g + sqrt(1 - rho_i) * Btilde_i,   Bbar_g, Btilde_i ~ N(0, 1) independent
+
+- theta in [0, 1): share of error variance that is model-level (latent, reported as a threshold theta*,
+  never estimated). theta = 0 is the borrower-level-only structure above (nesting).
+- Same theta for both technologies; in-house models (rho_H = 0) have independent b_i. Total error variance
+  stays sigma_i^2, so accuracy_gain keeps its meaning (ADR-0007); ADR-0007 invariants still hold.
+- Why this form: under the rank rule a bank-wide uniform bias has no effect, and a coefficient error on a
+  risk-irrelevant feature diversifies at first order; a shared misestimation of cyclical sensitivity tilts
+  all adopters' portfolios the same way and survives large pools (ADR-0017).
+- Defaults then use D_j = 1[ x_j + sqrt(beta_j) * M_s + sqrt(1 - beta_j) * eta_j > d_s ] with beta_j
+  spread around the segment's beta [ASSUMPTION, spread swept].
+- Engine evaluates the borrower-level part in the large-pool limit (no granularity-driven P2).
+
 Defaults under shock s: D_j = 1[ x_j + sqrt(beta) * M_s + sqrt(1-beta) * eta_j > d_s ].
 Loss for bank i in segment s: LGD_s(t) * sum over approved defaults * exposure.
 
