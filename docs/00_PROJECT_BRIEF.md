@@ -19,11 +19,17 @@ policies that shrink it.
 
 - FINMA's 2025 survey (~400 institutions): about half use AI or have first applications in development;
   91% of AI users also use generative AI; most rely on external providers.
-- FSB (Nov 2024) names third-party dependencies/service-provider concentration and market correlations
-  among the AI-related vulnerabilities. [VERIFY in full report: statement on common models/data and
-  lending correlations, G41.]
-- Bank of England FPC (Apr 2025): common weaknesses in widely used models could cause many firms to
-  misprice and misallocate credit.
+- FSB (14 Nov 2024, report p. 1): "The widespread use of common AI models and data sources could lead to
+  increased correlations in trading, lending, and pricing." Section 4.2.2 (pp. 20-21): shocks to a segment
+  "using the same models and data could affect the segment as if it were a single institution", with
+  explicit relevance to "credit decisioning". https://www.fsb.org/uploads/P14112024.pdf (opened 2026-10-03)
+- SNB FSR 2026 treats provider concentration as operational/cyber risk only ("The parallel trends of more
+  outsourcing and more concentration among third-party providers reinforce systemic risks", p. 37); it
+  does not discuss correlated credit-model decisions. That is the gap FinanceOS models.
+- Bank of England FPC (9 Apr 2025): "common weaknesses in widely used models cause many firms to
+  misestimate certain risks and so misprice and misallocate credit as a result"; later: crystallisation
+  "could generate losses for a number of systemic firms, leading to a tightening of credit supply to the
+  real economy, or broader financial contagion through a loss of confidence".
 - Recent work states the correlation-versus-accuracy threshold for credit supply but leaves open whether
   the net effect is destabilising once fewer defaults are counted (Sahoo and Sahoo, 2026; ADR-0009).
   FinanceOS addresses that open question with balance sheets and contagion. (No novelty claim; G40.)

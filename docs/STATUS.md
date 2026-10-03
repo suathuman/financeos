@@ -29,6 +29,10 @@
   2010/2011, Ibragimov et al. 2011, Bommasani et al. 2022, Rhee & Dogra 2024, Hedden & Raghavan 2026.
   G34, G38, G39 closed; G40, G41 opened.
 
+- 2026-10-03 local: G41 closed. FSB report confirms "increased correlations in trading, lending, and
+  pricing" (p. 1). SNB FSR 2026 has no numeric stress parameters, so shock sizes are explicit assumptions
+  (G42); SNB calibration targets (loan/mortgage shares, CET1) added to assumptions.yml.
+
 ## Next
 M1 in cloud (code only): config loader (G35), then two-bank theory (`theory/two_bank.py`) that counts
 the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G41 FSB/SNB PDFs.

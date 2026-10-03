@@ -7,3 +7,4 @@ variants:
   - {name: horizon_T24, time: {steps: 24}}
   - {name: network_maxent_only, network: {method: maximum_entropy}}
   - {name: network_mindensity_only, network: {method: minimum_density}}
+  - {name: shock_size_sweep, sweep: {shock.size_bp: [100, 200, 300], shock.housing_drop: [0.10, 0.15, 0.25]}}  # G42

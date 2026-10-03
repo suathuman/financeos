@@ -11,9 +11,23 @@ credit:
 housing:
   credit_price_elasticity_range: null   # [VERIFY] G11
 shocks:
-  rate_bp: 200                          # dossier; align with SNB FSR 2026 scenarios [VERIFY]
-  housing_drop: 0.15                    # dossier; [VERIFY]
+  # SNB FSR 2026 (pp. 39-40) defines five stress scenarios in words only and publishes no numeric
+  # parameters; "The interest rate shock scenario is the most relevant for domestically focused banks"
+  # (rising rates + sharp residential/commercial real-estate price falls). Magnitudes below are OURS.
+  rate_bp: 200                          # [ASSUMPTION] swept in robustness; SNB gives no number
+  housing_drop: 0.15                    # [ASSUMPTION] swept in robustness; SNB gives no number
   funding_drop: 0.20                    # [ASSUMPTION]
+calibration_targets:                    # SNB FSR 2026, end-2025, verified 2026-10-03 (PDF, printed pages)
+  source: "https://www.snb.ch/public/asset/en/www-snb-ch/publications/financial-stability-report/2026/stabrep_2026/publications0_en/stabrep_2026.en.pdf"
+  dfb_loans_share_of_assets: 0.69       # Table 4 p. 30, domestically focused banks
+  dfb_mortgage_share_of_loans: 0.90     # Table 4 p. 30
+  all_banks_loans_share_of_assets: 0.53 # Table 4 p. 30
+  sector_cet1_ratio: 0.180              # p. 22, end-2025 (17.4% end-2024)
+  sector_cet1_leverage: 0.06            # p. 22
+  credit_loss_expense_share: 0.0004     # p. 31, of outstanding loans
+  impaired_loans_share: 0.009           # p. 31
+  affordability_rate_owner_occupied: 0.035  # p. 31: 75th LTI pct loan absorbs 1/3 income at 3.5%
+  affordability_rate_investment: 0.036      # pp. 31-32
 firesale:
   price_impact_form: exponential        # spec 5.2
   depth: null                           # [VERIFY]
