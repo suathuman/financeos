@@ -35,6 +35,7 @@ Time Machine) is built **around** that core and must never delay it.
 | `docs/08_RISKS_ETHICS_GOVERNANCE.md` | Rules you must never break. |
 | `docs/09_RELATED_WORK.md` | Citations with verification status. |
 | `docs/10_OUTPUT_DOCUMENTS.md` | Paper, theory note, memo, summaries, proposal: outlines and rules. |
+| `docs/11_RESEARCH_STANDARDS.md` | Research standards check run at every milestone end. |
 | `docs/GAP_REGISTER.md` | Every known open risk/unknown with an owner and next action. |
 | `docs/decisions/ADR-*.md` | Architecture/science decisions. Never silently reverse one. |
 | `private/` | Personal strategy. Never commit, never quote in public files, never act on it. |
@@ -86,6 +87,7 @@ Time Machine) is built **around** that core and must never delay it.
 - Ask the "hostile referee" questions in `docs/05_VALIDATION_AND_EXPERIMENTS.md` section 9 and write the
   weakest three answers into `docs/STATUS.md` under "Weak points".
 - Check every outward-facing text against Hard Rules 1-6.
+- Run the research standards check in `docs/11_RESEARCH_STANDARDS.md` and add a row to its log.
 - Propose at most three improvements for the next milestone, ranked by impact on the core paper.
 
 ## 6. Engine invariants (must always hold; property tests in `tests/`)

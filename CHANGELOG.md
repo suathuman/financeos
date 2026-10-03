@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Docs: `docs/11_RESEARCH_STANDARDS.md` (milestone research standards check), related work pass 3 (9 new
+  references with Crossref/PDF status), G52, NEVA cross-check task in M2.
 - Data (M1 `data.build`, ADR-0014, spec 03 section 7): `financeos.data.build` builds the `bank` table
   (CHF mn) from verified extracts only (`load_verified`) plus one rest-of-system node per SNB category
   (parent cube minus sample; totals over all nodes equal SNB A30 within rtol 1e-9). `field_status` /

@@ -57,6 +57,12 @@
   (4) Raiffeisen group equals the SNB G25 aggregate, so ROS-G25 is empty with a small negative equity
   residual. Deposit split not published (G49). `make check` green: 161 tests.
 
+- 2026-10-03 local: data.build merged (PR #5; data gaps renumbered G49-G51). Research-fit review of the
+  closest research groups: docs/11_RESEARCH_STANDARDS.md (checked every milestone, hooked into CLAUDE.md
+  section 5); 9 references added to 09 (pass 3), incl. Fuster et al. (2022, ML credit), Huang, Menkveld &
+  Yu (2026, AI outputs less dispersed and systematically shifted: external evidence for G46), NEVA
+  (Barucca et al. 2020, clearing cross-check task added to M2). G52 opened (re-identification).
+
 ## Next
 Suat: review ADR-0014 (proxies, regional rule, rest nodes) and the reconciliation report.
 M1 in cloud (code only): two-bank theory (`theory/two_bank.py`) that counts

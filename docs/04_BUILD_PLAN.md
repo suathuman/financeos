@@ -23,6 +23,7 @@ Gate G0: toy shows (or fails to show) an interior optimum; result recorded eithe
 
 ## M2 — Network + engine core (24 Oct - 4 Nov, cloud deadline)
 - [ ] Minimum-density reconstruction + ensemble generator + tests
+- [ ] Cross-check `engine.clearing` against NEVA (Barucca et al. 2020, open code) on shared test networks (docs/11 C1)
 - [ ] `SystemState`, fire-sale round, liquidity/deposit module, failure rules
 - [ ] `engine.run` deterministic loop; all invariants as property tests
 - [ ] Bank table extended to 20-30 banks + rest-of-system node; reconciliation report
