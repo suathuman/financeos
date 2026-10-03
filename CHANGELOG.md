@@ -10,6 +10,9 @@ All notable changes. Semantic versioning. Dates in ISO format.
   Cross-checked against `one_factor` Monte Carlo; ADR-0007 invariants; lemmas/propositions as tests
   (67 new tests). Region scan `experiments/theory_two_bank.py` + `experiments/configs/theory/two_bank.yaml`.
   Theory note draft v0 in `docs/outputs/theory_note.md`. G36 closed; G46-G48 opened.
+- Two-bank scan run theory_two_bank_v1 (clean tree) and theory note section 6 filled from its outputs;
+  `experiments/theory_two_bank_tables.py` (P2 location table). Theory note section 5 checked against the
+  Sahoo & Sahoo PDF (G47 closed).
 - Data (G43, ADR-0012): per-bank 31.12.2025 extraction files for 10 banks in `data/external/banks/2025/`
   (UBS Switzerland AG, ZKB, Raiffeisen Group, PostFinance, BCV, LUKB, BEKB, SGKB, BKB, Migros Bank), 17
   fields each with PDF page, row label and verbatim cell. `financeos.data.bank_extracts` (schema, cell

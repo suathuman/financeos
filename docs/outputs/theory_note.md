@@ -201,7 +201,97 @@ Where and why our region differs (section 6 gives the numbers):
 
 ## 6. Numerical results (two-bank scan)
 
-RESULTS_PLACEHOLDER
+Run `theory_two_bank_v1`, git f588445 (clean tree), config `experiments/configs/theory/two_bank.yaml`,
+seed 20261003, runtime 503 s. Tables copied verbatim from `results/theory_two_bank_v1/summary.md` and
+`region_location.md` (`experiments/theory_two_bank_tables.py`). lambda = 0, so the P2 counts are upper
+bounds with respect to the private failure cost (section 3); no P2 cell has P_A > P_H.
+
+Scenarios: 288; cells per scenario: 315; total cells: 90720.
+
+| Total cells | P2 | Volatility region (N=2) | Large-N threshold | P2 and vol | P2 not vol | vol not P2 | P2 with P_A > P_H |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 90720 | 138 | 22464 | 86400 | 138 | 0 | 22326 | 0 |
+
+By `convexity`:
+
+| convexity | P2 cells / cells | share | scenarios with P2 / scenarios | vol-region cells | max EXT | max EXT / W(alpha*) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.5 | 0 / 22680 | 0.0% | 0 / 72 | 5616 | 0.0000 | 0.0% |
+| 1 | 0 / 22680 | 0.0% | 0 / 72 | 5616 | 0.0000 | 0.0% |
+| 2 | 28 / 22680 | 0.1% | 19 / 72 | 5616 | 0.1478 | 12.7% |
+| 3 | 110 / 22680 | 0.5% | 32 / 72 | 5616 | 0.3111 | 31.1% |
+
+By `failure_cost`:
+
+| failure_cost | P2 cells / cells | share | scenarios with P2 / scenarios | vol-region cells | max EXT | max EXT / W(alpha*) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.5 | 36 / 30240 | 0.1% | 15 / 96 | 7488 | 0.0304 | 21.5% |
+| 2 | 47 / 30240 | 0.2% | 18 / 96 | 7488 | 0.1239 | 29.0% |
+| 5 | 55 / 30240 | 0.2% | 18 / 96 | 7488 | 0.3111 | 31.1% |
+
+By `n_borrowers`:
+
+| n_borrowers | P2 cells / cells | share | scenarios with P2 / scenarios | vol-region cells | max EXT | max EXT / W(alpha*) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 500 | 122 / 22680 | 0.5% | 35 / 72 | 5616 | 0.3111 | 31.1% |
+| 2000 | 16 / 22680 | 0.1% | 16 / 72 | 5616 | 0.1013 | 22.8% |
+| 8000 | 0 / 22680 | 0.0% | 0 / 72 | 5616 | 0.0000 | 0.0% |
+| 32000 | 0 / 22680 | 0.0% | 0 / 72 | 5616 | 0.0000 | 0.0% |
+
+By `macro_sd`:
+
+| macro_sd | P2 cells / cells | share | scenarios with P2 / scenarios | vol-region cells | max EXT | max EXT / W(alpha*) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 63 / 45360 | 0.1% | 22 / 144 | 11232 | 0.3111 | 31.1% |
+| 0.5 | 75 / 45360 | 0.2% | 29 / 144 | 11232 | 0.1350 | 8.7% |
+
+By `capital_ratio`:
+
+| capital_ratio | P2 cells / cells | share | scenarios with P2 / scenarios | vol-region cells | max EXT | max EXT / W(alpha*) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.035 | 51 / 30240 | 0.2% | 19 / 96 | 7488 | 0.1570 | 4.0% |
+| 0.05 | 56 / 30240 | 0.2% | 18 / 96 | 7488 | 0.3111 | 31.1% |
+| 0.065 | 31 / 30240 | 0.1% | 14 / 96 | 7488 | 0.0812 | 21.3% |
+
+Monte Carlo check (one_factor, 2000 draws, seed 20261003): 22 max-EXT cells checked; MC EXT > 0 with z > 2 in 20; median |EXT_semi - EXT_mc| = 0.0067; median relative error of W(1) = 4.17%.
+
+Where the P2 cells lie in the (accuracy gain, rho_A) grid (accuracy gain g = sigma_H - sigma_A, sigma_H = 0.8):
+
+P2 cells: 138 of 90720.
+
+| accuracy_gain | P2 cells | min rho_A | max EXT |
+| --- | --- | --- | --- |
+| 0.05 | 109 | 0.75 | 0.3111 |
+| 0.10 | 19 | 1.00 | 0.1456 |
+| 0.15 | 10 | 1.00 | 0.0356 |
+
+| rho_A | P2 cells |
+| --- | --- |
+| 0.75 | 2 |
+| 0.80 | 5 |
+| 0.85 | 12 |
+| 0.90 | 16 |
+| 0.95 | 23 |
+| 1.00 | 80 |
+
+Reading (mechanism statements for an uncalibrated stylized model, not estimates):
+
+1. P2 is rare: 138 of 90,720 cells (0.15%). It appears only with convex failure costs (gamma = 2, 3),
+   never for gamma <= 1 (Prop. 1, here also for gamma = 0.5), and only in small pools (m = 500, 2000);
+   none for m = 8000 or 32000 (Prop. 3).
+2. It needs a small accuracy gain (g <= 0.15, i.e. sigma_A >= 0.65) and very high correlation (rho_A >=
+   0.75; 80 of 138 cells at rho_A = 1). When the shared model is clearly more accurate, the accuracy
+   benefit in default losses dominates in every scenario.
+3. The volatility benchmarks flag far more: the N = 2 variance analogue flags 22,464 cells and the
+   large-N threshold of ADR-0009 86,400 cells (95%). Every P2 cell is inside both, so P2 here is a strict
+   and very small subset of the volatility region. Counting the accuracy benefit in default losses
+   removes almost all of the region a volatility criterion would flag. This is the quantitative answer
+   to the question Sahoo & Sahoo leave open, within this model.
+4. Where P2 exists, EXT can be large relative to the optimum (max 31% of W(alpha*)), so the result is
+   narrow, not negligible.
+5. Monte Carlo check: in 20 of 22 checked max-EXT cells the independent `one_factor` simulation confirms
+   EXT > 0 with z > 2; in the other two (scenarios 246, 270; EXT_semi < 0.004) the Monte Carlo EXT has the
+   same sign but z < 1. Median relative error of W(1) is 4.2% (normal-tail approximation, ADR-0013 pt 3).
 
 ## 7. What this means for the project
 
