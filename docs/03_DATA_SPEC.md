@@ -7,10 +7,10 @@ source URL, retrieval date, file hash, unit, transformation, missingness, imputa
 
 | Source | Content | Use | Status |
 | --- | --- | --- | --- |
-| SNB data portal (data.snb.ch) | Banking statistics; check which items exist at bank level vs aggregates | Balance sheets, interbank totals, mortgages | [VERIFY fields in M1] |
-| SNB "Banks in Switzerland" / annual banking statistics | Individual-bank figures if published | Balance-sheet calibration | [VERIFY] |
+| SNB data portal (data.snb.ch) | Banking statistics by bank GROUP only (verified 2026-10-03, ADR-0010); cantonal mortgages (babilhypisdpua) | Rest-of-system node, reconciliation, mortgage regions | Snapshot in data/external/snb/2026-10-03 |
+| SNB "Banks in Switzerland" | Discontinued June 2020; bank list has per-bank totals to 2020 only | Bank master list (verzbankenkonzern) | Verified |
 | SNB Financial Stability Report 2026 (2 Jul 2026) | Stress scenarios, mortgage/real-estate vulnerabilities | Shock calibration | Verified exists |
-| Bank annual reports + Pillar 3 disclosures | CET1, RWA, LCR, NSFR, mortgage book, regions | Bank-level fields | Per bank |
+| Bank annual reports + Pillar 3 (KM1, LIQ1, CR4) | The ONLY per-bank source for CET1, RWA, HQLA/LCR, NSFR, mortgages, due from/to banks, deposits | Bank table | Per bank, 31.12.2025, extraction rules ADR-0010 |
 | FINMA AI survey (24 Apr 2025) | Adoption shares, GenAI share, external providers | alpha prior, context | Verified |
 | FINMA guidance 08/2024 | AI governance expectations | Passport mapping | Verified (secondary summary; read original) |
 | Annual reports, job ads, press, vendor case studies | AI provider/model mentions | RQ1 proxies (PC, DC) | Biased; label confidence |

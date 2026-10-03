@@ -11,7 +11,7 @@ Owner: S = Suat, C = Claude Code. Status: OPEN / IN PROGRESS / CLOSED (with evid
 | G07 | L_sys definition | Science | C | Fixed in 01_SCIENCE_SPEC section 7 | — | CLOSED |
 | G08 | Contagion engine roles (EN vs DebtRank) | Science | C | ADR-0002 | — | CLOSED |
 | G09 | Bilateral interbank data unavailable | Science | C | Maxent + min-density + ensemble | M2 | IN PROGRESS |
-| G10 | Which SNB fields are bank-level | Data | C | Field audit, record findings here | M1 | OPEN |
+| G10 | Which SNB fields are bank-level | Data | C | Audit 2026-10-03: none (group level only); per-bank data from annual reports + Pillar 3; plan in ADR-0010 | — | CLOSED |
 | G11 | Swiss housing elasticity range | Science | C | Literature range + sensitivity | M3 | OPEN |
 | G12 | CS 2023 diagnostic moments | Science | C | Write and freeze before fitting | M5 | OPEN |
 | G13 | Novelty priority | Credibility | C | Systematic search log | M0-M1 | OPEN |
@@ -38,3 +38,6 @@ Owner: S = Suat, C = Claude Code. Status: OPEN / IN PROGRESS / CLOSED (with evid
 | G40 | Database-specific searches (SSRN, arXiv q-fin, NBER, central-bank WPs, Scholar) not yet run | Credibility | C | Run in a local session before the theory note; log queries | M1 | OPEN |
 | G41 | FSB full report and SNB FSR 2026 read | Credibility/Data | C | Done 2026-10-03: FSB lending-correlation quote confirmed (p. 1); SNB has no numeric scenarios -> shock sizes are [ASSUMPTION] with robustness sweep; calibration targets added | — | CLOSED |
 | G42 | Shock magnitudes (+200bp, -15% housing) have no public SNB numeric source | Science | C | Treat as assumptions; sweep (rate 100-300bp, housing 10-25%) in robustness.yaml; cite historical episodes only if verified | M3 | OPEN |
+| G43 | Per-bank extraction from PDFs is manual and error-prone | Data | C | ADR-0010 schema + page-check script; local session (needs web) | M1 | OPEN |
+| G44 | SNB terms: non-commercial use only | Legal | S | Fine for research; any commercial use needs SNB permission (ADR-0010 point 8) | — | OPEN (watch) |
+| G45 | Parent vs group consolidation mismatch between bank reports and SNB cubes | Data | C | Reconciliation report per bank category | M2 | OPEN |

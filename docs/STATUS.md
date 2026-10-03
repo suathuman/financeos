@@ -33,6 +33,10 @@
   pricing" (p. 1). SNB FSR 2026 has no numeric stress parameters, so shock sizes are explicit assumptions
   (G42); SNB calibration targets (loan/mortgage shares, CET1) added to assumptions.yml.
 
+- 2026-10-03 local: G10 closed. SNB publishes bank-group data only; per-bank data come from annual reports
+  + Pillar 3 (ADR-0010). SNB snapshot (4 cubes + bank lists, sha256 provenance) committed to
+  data/external/snb/2026-10-03 so cloud sessions can build the rest-of-system node offline.
+
 ## Next
 M1 in cloud (code only): config loader (G35), then two-bank theory (`theory/two_bank.py`) that counts
 the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G41 FSB/SNB PDFs.

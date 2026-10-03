@@ -1,0 +1,50 @@
+{
+ "source": "Swiss National Bank (SNB), data.snb.ch and snb.ch",
+ "retrieved": "2026-10-03",
+ "publishing_date": "2026-09-24 10:30 (cubes)",
+ "unit": "CHF million unless stated in file",
+ "license": "SNB terms (https://www.snb.ch/en/srv/disclaimer_copyright): may be saved, transmitted or used 'for non-commercial purposes, compatible with the purpose of such information or data', with reference to the source; no implied connection with the SNB.",
+ "level": "bank groups / aggregates only; no individual-bank values except verzbanken total assets up to 2020",
+ "files": {
+  "babilhypisdpua.csv": {
+   "url": "https://data.snb.ch/api/cube/babilhypisdpua/data/csv/en",
+   "sha256": "1391f699f5ff04568902620ae287e2db175263dbed04c74eb33f645dc39d741d",
+   "bytes": 237697,
+   "content": "Domestic mortgage loans by location of property (canton) x bank category; annual; parent company",
+   "dimensions": "babilhypisdpua.dimensions.json"
+  },
+  "babilpobgua.csv": {
+   "url": "https://data.snb.ch/api/cube/babilpobgua/data/csv/en",
+   "sha256": "895b66101e0774b4c9ba2118c881948983c150f24f55cbb04b8a06188bf8136e",
+   "bytes": 1491335,
+   "content": "Balance sheet positions by bank group; parent company (unconsolidated); annual",
+   "dimensions": "babilpobgua.dimensions.json"
+  },
+  "babilpobgka.csv": {
+   "url": "https://data.snb.ch/api/cube/babilpobgka/data/csv/en",
+   "sha256": "7163b6dfd0634c8dcd2aa5a3873905b0543900c65595eb5f1480f423722468db",
+   "bytes": 411669,
+   "content": "Balance sheet positions by bank group; group (consolidated); annual",
+   "dimensions": "babilpobgka.dimensions.json"
+  },
+  "bastrbwa.csv": {
+   "url": "https://data.snb.ch/api/cube/bastrbwa/data/csv/en",
+   "sha256": "0d2d96ff92074a0913ce0b0857a390653decf49096feb4eb3266c20204ae04ec",
+   "bytes": 83197,
+   "content": "Structural data on banks; annual",
+   "dimensions": "bastrbwa.dimensions.json"
+  },
+  "verzbankenkonzern.en.xlsx": {
+   "url": "https://www.snb.ch/dam/jcr:7bd1615d-6764-463f-840c-80bc7a112e69/verzbankenkonzern.en.xlsx",
+   "sha256": "56a27a58cbb3a5011baf5014103db677808be964a79a43a3198748faa6dc68b1",
+   "bytes": 224703,
+   "content": "List of banks incl. group parent, UID, category, canton (sheets 2015-2025); no balance-sheet figures"
+  },
+  "verzbanken.en.xlsx": {
+   "url": "https://www.snb.ch/dam/jcr:119e912a-951f-433a-a385-9b6051bef0a5/verzbanken.en.xlsx",
+   "sha256": "ff91654a7b0c2980b472b8f5ce1bd9067220167db9cdbc3b8aa5fbd7e1191b9f",
+   "bytes": 254266,
+   "content": "List of banks with balance sheet total, CHF thousands (sheets 2014-2020; per-bank totals end after 2020)"
+  }
+ }
+}

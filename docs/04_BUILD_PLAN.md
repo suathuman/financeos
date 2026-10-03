@@ -17,8 +17,8 @@ Acceptance: CI green on a clean clone. **DONE 2026-10-03.**
 - [ ] [CLOUD] `financeos.config` loader + schema tests (G35) — needed by every later task
 - [ ] [CLOUD] Two-bank closed-form/semi-analytic P1/P2 in `theory/two_bank.py` (count accuracy benefit in default losses; compare with Sahoo & Sahoo threshold, ADR-0009) + derivation in `docs/outputs/theory_note.md`
 - [ ] [CLOUD] Toy figure: alpha x accuracy-gain heatmap with private-equilibrium and optimum lines
-- [ ] [LOCAL] SNB fields audit: which items are bank-level (write result into GAP_REGISTER G10)
-- [ ] [LOCAL] download raw files + provenance; [CLOUD] `data.sources` + `data.build` for 10 banks from committed provenance/fixtures
+- [x] [LOCAL] SNB fields audit: which items are bank-level (G10 closed, ADR-0010)
+- [~] [LOCAL] download raw files + provenance (SNB snapshot done 2026-10-03; bank PDF extraction G43 open); [CLOUD] `data.sources` + `data.build` for 10 banks from committed provenance/fixtures
 Gate G0: toy shows (or fails to show) an interior optimum; result recorded either way.
 
 ## M2 — Network + engine core (24 Oct - 4 Nov, cloud deadline)
