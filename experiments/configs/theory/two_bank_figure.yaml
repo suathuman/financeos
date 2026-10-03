@@ -1,0 +1,17 @@
+# Toy figure for the two-bank scan (build plan M1, ADR-0015, theory note section 6).
+# Read by experiments/theory_two_bank_figure.py (own strict schema), not by financeos.config.
+# No new parameters: the figure only re-plots cells.csv of `source_run`.
+run_id: theory_two_bank_fig_v1
+source_run: theory_two_bank_v1
+# Panel grid (rows x columns). Values must exist in the source scan.
+panel_rows: {key: convexity, values: [2.0, 3.0]}
+panel_cols: {key: n_borrowers, values: [500, 8000]}
+# Row 1 (EXT heatmaps) fixes every other scenario key at the source scan's `base` value (ADR-0015 pt 2);
+# the script refuses any other value, so the shown scenario is not chosen by looking at P2.
+fixed: from_base
+# Row 2 counts, per cell, in how many of the remaining scenarios (all other scenario keys) the cell is in P2.
+outputs:
+  basename: two_bank_ext_heatmap
+  formats: [png, pdf]
+  dpi: 200
+  publish_png_to: docs/outputs/figures

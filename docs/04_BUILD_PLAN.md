@@ -16,10 +16,11 @@ Acceptance: CI green on a clean clone. **DONE 2026-10-03.**
 ## M1 — Theory note + data v0 (10-23 Oct)
 - [x] [CLOUD] `financeos.config` loader + schema tests (G35) — needed by every later task
 - [x] [CLOUD] Two-bank closed-form/semi-analytic P1/P2 in `theory/two_bank.py` (count accuracy benefit in default losses; compare with Sahoo & Sahoo threshold, ADR-0009) + derivation in `docs/outputs/theory_note.md`
-- [ ] [CLOUD] Toy figure: alpha x accuracy-gain heatmap with private-equilibrium and optimum lines
+- [x] [CLOUD] Toy figure: alpha x accuracy-gain heatmap with private-equilibrium and optimum lines (2026-10-03: drawn over accuracy gain x rho_A with alpha_priv / alpha* boundaries, ADR-0015; theory note Figure 1)
 - [x] [LOCAL] SNB fields audit: which items are bank-level (G10 closed, ADR-0010)
 - [~] [LOCAL] download raw files + provenance (SNB snapshot done 2026-10-03; 10-bank 2025 extraction done 2026-10-03, ADR-0012, 170/170 values verified); [x] [CLOUD] `data.build` for 10 banks from committed provenance (2026-10-03, ADR-0014, `make data`); `data.sources` downloads stay [LOCAL]
 Gate G0: toy shows (or fails to show) an interior optimum; result recorded either way.
+(2026-10-03: recorded in theory note section 6.1. Interior optimum alpha* = 1/2 in the 138 P2 cells only, all at small accuracy gain and rho_A >= 0.75 in pools m <= 2000; alpha* = 1 everywhere else.)
 
 ## M2 — Network + engine core (24 Oct - 4 Nov, cloud deadline)
 - [ ] Minimum-density reconstruction + ensemble generator + tests

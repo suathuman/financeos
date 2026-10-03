@@ -14,7 +14,7 @@ dependencies = ["numpy>=1.26", "scipy>=1.11", "pandas>=2.1", "pyyaml>=6"]
 [project.optional-dependencies]
 dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.5", "mypy>=1.10"]
 data = ["polars>=1.0", "duckdb>=1.0", "pyarrow>=15", "pymupdf>=1.24"]
-viz = ["plotly>=5", "streamlit>=1.35", "networkx>=3.2"]
+viz = ["plotly>=5", "streamlit>=1.35", "networkx>=3.2", "matplotlib>=3.8"]
 perf = ["numba>=0.60"]
 docs = ["mkdocs>=1.6", "mkdocs-material>=9"]
 

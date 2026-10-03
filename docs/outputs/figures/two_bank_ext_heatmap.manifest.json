@@ -1,0 +1,126 @@
+{
+  "run_id": "theory_two_bank_fig_v1",
+  "git_hash": "ee6d4933b494eb35a1c864236da9697dfe41c8c8",
+  "git_dirty": false,
+  "config_path": "experiments/configs/theory/two_bank_figure.yaml",
+  "config": {
+    "run_id": "theory_two_bank_fig_v1",
+    "source_run": "theory_two_bank_v1",
+    "panel_rows": {
+      "key": "convexity",
+      "values": [
+        2.0,
+        3.0
+      ]
+    },
+    "panel_cols": {
+      "key": "n_borrowers",
+      "values": [
+        500,
+        8000
+      ]
+    },
+    "fixed": "from_base",
+    "outputs": {
+      "basename": "two_bank_ext_heatmap",
+      "formats": [
+        "png",
+        "pdf"
+      ],
+      "dpi": 200,
+      "publish_png_to": "docs/outputs/figures"
+    }
+  },
+  "seed": null,
+  "source_run": "theory_two_bank_v1",
+  "source_cells_sha256": "1d322f19a40afcf2c5f184f9117a18c0f07632fe4c0e26554b171031689014aa",
+  "source_manifest": {
+    "run_id": "theory_two_bank_v1",
+    "git_hash": "c30ab95be89824353dabaa24d08c968b62b99c5d",
+    "git_dirty": false,
+    "config_path": "experiments/configs/theory/two_bank.yaml",
+    "config": {
+      "run_id": "theory_two_bank_v1",
+      "base": {
+        "sigma_H": 0.8,
+        "approval_share": 0.6,
+        "macro_loading": 0.3,
+        "default_threshold": 1.5,
+        "stress_shock": 1.0,
+        "macro_sd": 0.0,
+        "lgd": 0.45,
+        "capital_ratio": 0.05,
+        "n_borrowers": 2000,
+        "failure_cost": 0.5,
+        "convexity": 2.0,
+        "private_failure_cost": 0.0
+      },
+      "cells": {
+        "accuracy_gain": {
+          "start": 0.05,
+          "stop": 0.75,
+          "num": 15
+        },
+        "rho_A": {
+          "start": 0.0,
+          "stop": 1.0,
+          "num": 21
+        }
+      },
+      "scenarios": {
+        "convexity": [
+          0.5,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "failure_cost": [
+          0.5,
+          2.0,
+          5.0
+        ],
+        "n_borrowers": [
+          500,
+          2000,
+          8000,
+          32000
+        ],
+        "macro_sd": [
+          0.0,
+          0.5
+        ],
+        "capital_ratio": [
+          0.035,
+          0.05,
+          0.065
+        ],
+        "private_failure_cost": [
+          0.0
+        ]
+      },
+      "mc_check": {
+        "seed": 20261003,
+        "n_draws": 2000,
+        "max_n_borrowers": 8000
+      }
+    },
+    "seed": 20261003,
+    "data_snapshots": [],
+    "runtime_seconds": 1089.6,
+    "python": "3.12.3",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "pandas": "3.0.6"
+  },
+  "data_snapshots": [],
+  "outputs": {
+    "two_bank_ext_heatmap.png": "4f7be7b054812f4846fb213bf538e7cdb80a7fa568b8b3d6fefc58e695334648",
+    "two_bank_ext_heatmap.pdf": "b65c987d3c18ee745653550557280bdda590857785e288bbf3101fe731794894"
+  },
+  "published_png": "docs/outputs/figures/two_bank_ext_heatmap.png",
+  "runtime_seconds": 2.2,
+  "python": "3.12.3",
+  "matplotlib": "3.11.2",
+  "pandas": "3.0.6",
+  "numpy": "2.5.3"
+}

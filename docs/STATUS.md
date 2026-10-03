@@ -76,8 +76,16 @@ G45 parent-company figures for group-scope banks, G49 LIQ1 deposit outflow rows.
   Sahoo mapping checked against the PDF (G47 closed), Prop. 2 algebra re-derived, theory ADR renumbered
   to 0013.
 
+- 2026-10-03 cloud: M1 toy figure done (branch m1-toy-figure, ADR-0015). Theory note Figure 1: EXT over
+  (accuracy gain, rho_A), gamma 2/3 x m 500/8000, base scenario + P2 counts over the other 18 scenarios.
+  P2 sits in the small-gain / high-rho corner (at most 8 of 315 cells per panel), empty at m = 8000, always
+  inside the volatility region. Gate G0 recorded: interior optimum (alpha* = 1/2) only in the 138 P2 cells.
+  Scan re-run on a clean tree, tables unchanged (runtime 1090 s in the cloud container). `make check` green:
+  236 tests.
+
 ## Next
-- Cloud: `data.build` (10-bank table + rest-of-system node, branch m1-data-build), then toy heatmap.
+- Suat: review ADR-0015 and Figure 1 (theory note 6.1); merge PR m1-toy-figure.
+- M1 [CLOUD] tasks are all done; remaining M1 work is [LOCAL] (raw downloads, `data.sources`).
 - Before M3: G46 decision (error structure / granularity), a priori, not by looking at P2.
 - Local: G40 database searches.
 
