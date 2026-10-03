@@ -2,6 +2,15 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M2 theory (ADR-0019, spec section 10): `theory/two_bank_theta.py`, the two-bank model with the
+  model-level error theta of ADR-0017 in the large-pool limit (exact failure sets in the coefficient error
+  b for fixed M, exact thresholds M*(b) for random M, Mehler expansion for loss moments, explicit-borrower
+  Monte Carlo). `two_bank.analyse` split into `analyse` + `analyse_profiles` (no output change).
+  Scan `experiments/theory_two_bank_theta.py` (grid committed with ADR-0019 before the run) and
+  `experiments/theory_two_bank_theta_tables.py`; theory note section 7 (Prop. 4 draft, tables from run
+  `theory_two_bank_theta_v1`); old sections 7-9 renumbered 8-10. `experiments/check_two_bank_macro_quadrature.py`
+  documents G55. 60 new tests (nesting with `two_bank` at theta = 0, ADR-0007 invariants, Prop. 4
+  identities, MC cross-check, scan schema). G55-G57 opened.
 - ADR-0018 (domestic interbank marginals + external creditor node, G53 decided); ADR-0016 amended after
   reading ACvP (G54 closed); M2 follow-up task.
 - M2 network reconstruction (ADR-0016, spec 03 section 5): `network.reconstruct.minimum_density` (largest-

@@ -337,7 +337,398 @@ Reading (same caveats as above; the figure adds no new result, it shows where th
   the toy shows an interior optimum in that corner only (build plan Gate G0). This is a statement about
   a stylized two-bank model, not about any bank.
 
-## 7. What this means for the project
+## 7. Model-level error theta: two banks in the large-pool limit (ADR-0017, ADR-0019)
+
+Code: `src/financeos/theory/two_bank_theta.py`; choices: ADR-0019 (written and committed with the grid
+before any result); scan `experiments/theory_two_bank_theta.py`. Everything in sections 1-6 is the case
+theta = 0. Status: draft; formulas are [VERIFY] until reviewed; parameters are uncalibrated [ASSUMPTION].
+
+### 7.1 Model
+
+Changes to section 1 (all other assumptions [A1]-[A9] unchanged):
+
+- [A3'] Scoring (spec section 2, ADR-0017):
+  e_ij = sigma_i ( sqrt(theta) b_i z_j + sqrt(1 - theta) ( sqrt(rho_i) C_j + sqrt(1 - rho_i) U_ij ) ),
+  b_i = sqrt(rho_i) Bbar + sqrt(1 - rho_i) Btilde_i, with the same theta for A and H (rho_H = 0). So
+  corr(b_1, b_2) = rho_A if both banks adopt and 0 otherwise. Total error variance stays sigma_i^2, so the
+  accuracy gain sigma_H - sigma_A keeps its meaning (ADR-0007).
+- [A10] Cyclical sensitivity [ASSUMPTION, ADR-0019 pt 2]: beta_j = beta + delta z_j, z_j = +1 or -1 with
+  probability 1/2, independent of x_j, eta_j and the scoring errors; D_j = 1[x_j + sqrt(beta_j) M +
+  sqrt(1 - beta_j) eta_j > d]. delta (`beta_spread`) in {0, 0.1, 0.2} around beta = 0.3. delta = 0 is a
+  control: z_j is then a risk-irrelevant feature.
+- [A11] Large pool, m -> infinity (ADR-0017 pt 5). There is no granularity channel.
+
+**Large-pool loss.** Given the macro shock M and the bank's coefficient error b_i, the rank cut-off
+tau_i(|b_i|) solves (1/2) sum_z Phi((tau - sigma_i sqrt(theta) b_i z) / sqrt(1 + sigma_i^2 (1 - theta))) = a,
+and the loss rate is deterministic:
+
+    L_i = l(M, b_i; sigma_i) = (LGD / a) (1/2) sum_z E_x[ p_D(x, z, M) Phi((tau_i - x - sigma_i sqrt(theta) b_i z) / (sigma_i sqrt(1 - theta))) ].   (4)
+
+The borrower-level common error C_j has disappeared (Prop. 3): what is left of rho_A is the correlation of
+the two banks' *model* draws b_1, b_2. l is strictly increasing in M (test `test_larger_shock_never_lowers_expected_losses`). In the
+examples computed (e.g. theta = 0.2, delta = 0.1) it is U-shaped and asymmetric in b: a large |b| scores
+borrowers less accurately, and b < 0 tilts the portfolio towards cyclically sensitive borrowers. Failure F_i = 1[l(M, b_i) > k].
+
+**Numerics.** Fixed M: the failure set S = {b : l(b) > k} is a union of intervals found exactly (sign
+changes on a 384-node b-grid, refined by bisection on (4)); P_i = P(b in S) and P_12 = P(b_1 in S_1,
+b_2 in S_2) are normal and bivariate-normal rectangle probabilities. Random M: F_i = 1[M > M_i*(b_i)] with
+M*(b) solved exactly; P_12 = E[Phibar((max(M_1*(b_1), M_2*(b_2)) - mu_M) / s_M)] by a 2-D Gauss-Legendre
+rule. Loss second moments use the Mehler expansion E[L_1 L_2 | M] = sum_n r^n c_n d_n (Hermite
+coefficients of l in b). Checks (tests/test_two_bank_theta.py): theta = 0 with delta = 0 reproduces the
+m -> infinity limit of `two_bank` to 1e-12 (means, failure probabilities, W, equilibria, P2 flag); with
+random M it reproduces the exact threshold P(M > M*) from an independent root search; ADR-0007 invariants
+hold exactly at theta > 0; an explicit-borrower Monte Carlo (m = 10,000, 1,000 draws) agrees within
+Monte Carlo and granularity error.
+
+### 7.2 Proposition 4
+
+**Proposition 4 (model-level error, large-pool limit).** [VERIFY: draft; parts (b) and (d) use standard
+facts (Mehler expansion; continuity of l in sigma) not yet written out in full.]
+
+(a) *theta = 0: no wedge.* For every beta spread delta, the P2 region is empty in the large-pool limit.
+*Proof.* With theta = 0 the approval rule does not depend on z, so for each z-type the Plackett argument of
+Lemma 1 applies (corr(Y_z, Z) = 1/sqrt((2 - beta_z)(1 + sigma^2)) decreases in sigma); averaging over z,
+mu_A(M) < mu_H(M) for every M. L_i no longer depends on b, and the state-by-state argument of Prop. 3
+applies unchanged. Tests: `test_theta_zero_rho_irrelevant_and_p2_empty`, nesting tests.
+
+(b) *rho_A acts only through the shared model draw and raises joint failure.* For theta > 0 the law of L_i
+depends only on bank i's technology (Lemma 2 holds; equilibria are in dominant strategies). Given M,
+P(F_1 F_2) under AA equals P(b_1 in S(M), b_2 in S(M)) with corr(b_1, b_2) = rho_A; by the Mehler expansion
+this is sum_n rho_A^n a_n(M)^2 (a_n the Hermite coefficients of 1_S), nondecreasing in rho_A in [0, 1]
+and strictly increasing when S(M) is neither empty nor everything. Averaging over M keeps the
+monotonicity. Hence Prop. 1 still holds (gamma = 1: rho_A irrelevant for W), and for gamma > 1 W(1) is
+nondecreasing in rho_A. Tests: `test_joint_failure_nondecreasing_in_rho`,
+`test_gamma_one_makes_rho_irrelevant_for_welfare`.
+
+(c) *Exact wedge at rho_A = 1.* With fixed M and rho_A = 1 (adopters share b), P_12^AA = P_A and
+P_12^AH = P_A P_H, so
+
+    W(1) - W(1/2) = (mu_A - mu_H)/2 + phi 2^-gamma (P_A - P_H) + phi (1 - 2^(1-gamma)) P_A (1 - P_H).   (5)
+
+With random M the last factor is P_A - P_12^AH. Test: `test_rho_one_welfare_difference_formula`.
+At theta = 0 (fixed M) P_A, P_H are 0 or 1 and an adopter failure implies an in-house failure
+(mu_A < mu_H), so P_A (1 - P_H) = 0: the joint term in (5) vanishes, which is Prop. 3 again. For theta > 0
+failure becomes a random event driven by the model draw b, which does not average out with pool size, and
+P_A (1 - P_H) > 0 whenever both failure probabilities are interior.
+
+(d) *Existence near zero accuracy gain.* Fix theta > 0, gamma > 1, phi > 0, fixed M, and suppose
+0 < P_H < 1 at sigma_A = sigma_H. As the accuracy gain goes to 0, mu_A -> mu_H and P_A -> P_H, so at
+rho_A = 1 the right side of (5) tends to phi (1 - 2^(1-gamma)) P_H (1 - P_H) > 0. If adoption is privately
+chosen there (lambda = 0 and mu_A < mu_H), cells with a small enough accuracy gain and rho_A = 1 are in P2,
+however large the pool. The size of that region is a quantitative question; section 7.3 answers it on the
+pre-fixed grid. Test (one example cell): `test_theta_creates_p2_at_small_gain_and_rho_one`.
+
+Reading: with a model-level error, AI correlation is no longer a granularity phenomenon. Adopters of one
+model draw one coefficient error, so in a large pool they fail on the same model draw rather than on the
+same few borrowers. Whether this matters depends on how the accuracy benefit compares with the joint
+failure term in (5), which is what the scan measures.
+
+### 7.3 Numerical results (theta scan)
+
+Run `theory_two_bank_theta_v1`, git 71124ef (clean tree), config
+`experiments/configs/theory/two_bank_theta.yaml` (committed with ADR-0019 before the run, git e1cc4f0),
+MC seed 20261003, runtime 1269 s. Tables copied verbatim from `results/theory_two_bank_theta_v1/summary.md`
+(`experiments/theory_two_bank_theta.py`) and `extra.md` (`experiments/theory_two_bank_theta_tables.py`).
+
+Scenarios: 1296; cells per scenario: 315; total cells: 408240. Large-pool limit (m -> infinity). lambda = 0 (P2 counts are upper bounds with respect to the private failure cost).
+
+By theta (all other scenario keys pooled):
+
+| theta | P2 cells / cells | share | scenarios with P2 / scenarios | P2 not in vol region | P2 with P_A > P_H | alpha* = 0 in P2 | alpha* = 1/2 in P2 | max EXT | max EXT / W(alpha*) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0 / 68040 | 0.0% | 0 / 216 | 0 | 0 | 0 | 0 | 0.0000 | 0.0% |
+| 0.05 | 26 / 68040 | 0.0% | 15 / 216 | 0 | 0 | 0 | 26 | 0.0267 | 3.2% |
+| 0.1 | 146 / 68040 | 0.2% | 45 / 216 | 0 | 0 | 0 | 146 | 0.0800 | 81.3% |
+| 0.2 | 456 / 68040 | 0.7% | 82 / 216 | 0 | 0 | 0 | 456 | 0.2496 | 108.1% |
+| 0.3 | 817 / 68040 | 1.2% | 90 / 216 | 0 | 0 | 0 | 817 | 0.3912 | 111.8% |
+| 0.5 | 1547 / 68040 | 2.3% | 90 / 216 | 0 | 0 | 0 | 1547 | 0.5634 | 104.9% |
+
+P2 cells by theta and `convexity` (17010 cells per entry):
+
+| theta \ convexity | 0.5 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| 0 | 0 | 0 | 0 | 0 |
+| 0.05 | 0 | 0 | 2 | 24 |
+| 0.1 | 0 | 0 | 25 | 121 |
+| 0.2 | 0 | 0 | 122 | 334 |
+| 0.3 | 0 | 0 | 236 | 581 |
+| 0.5 | 0 | 0 | 509 | 1038 |
+
+P2 cells by theta and `beta_spread` (22680 cells per entry):
+
+| theta \ beta_spread | 0 | 0.1 | 0.2 |
+| --- | --- | --- | --- |
+| 0 | 0 | 0 | 0 |
+| 0.05 | 2 | 3 | 21 |
+| 0.1 | 26 | 38 | 82 |
+| 0.2 | 104 | 129 | 223 |
+| 0.3 | 211 | 245 | 361 |
+| 0.5 | 446 | 478 | 623 |
+
+P2 cells by theta and `failure_cost` (22680 cells per entry):
+
+| theta \ failure_cost | 0.5 | 2 | 5 |
+| --- | --- | --- | --- |
+| 0 | 0 | 0 | 0 |
+| 0.05 | 4 | 10 | 12 |
+| 0.1 | 36 | 54 | 56 |
+| 0.2 | 120 | 160 | 176 |
+| 0.3 | 221 | 290 | 306 |
+| 0.5 | 449 | 539 | 559 |
+
+P2 cells by theta and `macro_sd` (34020 cells per entry):
+
+| theta \ macro_sd | 0 | 0.5 |
+| --- | --- | --- |
+| 0 | 0 | 0 |
+| 0.05 | 11 | 15 |
+| 0.1 | 88 | 58 |
+| 0.2 | 273 | 183 |
+| 0.3 | 481 | 336 |
+| 0.5 | 839 | 708 |
+
+P2 cells by theta and `capital_ratio` (22680 cells per entry):
+
+| theta \ capital_ratio | 0.035 | 0.05 | 0.065 |
+| --- | --- | --- | --- |
+| 0 | 0 | 0 | 0 |
+| 0.05 | 0 | 14 | 12 |
+| 0.1 | 6 | 103 | 37 |
+| 0.2 | 29 | 290 | 137 |
+| 0.3 | 63 | 444 | 310 |
+| 0.5 | 158 | 724 | 665 |
+
+theta* (smallest grid theta with P2; ADR-0019 pt 7) over 68040 (scenario without theta, accuracy_gain, rho_A) cells:
+
+| theta* | cells | of which monotone |
+| --- | --- | --- |
+| 0 | 0 | 0 |
+| 0.05 | 26 | 26 |
+| 0.1 | 120 | 120 |
+| 0.2 | 310 | 310 |
+| 0.3 | 361 | 361 |
+| 0.5 | 730 | 730 |
+| none (no P2 for any grid theta) | 66493 | - |
+
+Non-monotone cells (in P2 at some theta, not at a larger grid theta): 0.
+
+theta* by convexity (cells with a finite theta* / cells):
+
+| convexity | theta* = 0 | theta* = 0.05 | theta* = 0.1 | theta* = 0.2 | theta* = 0.3 | theta* = 0.5 | none |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.5 | 0 | 0 | 0 | 0 | 0 | 0 | 17010 |
+| 1 | 0 | 0 | 0 | 0 | 0 | 0 | 17010 |
+| 2 | 0 | 2 | 23 | 97 | 114 | 273 | 16501 |
+| 3 | 0 | 24 | 97 | 213 | 247 | 457 | 15972 |
+
+P2 cells by accuracy gain and theta (all scenarios pooled):
+
+| accuracy_gain | theta = 0 | theta = 0.05 | theta = 0.1 | theta = 0.2 | theta = 0.3 | theta = 0.5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.05 | 0 | 26 | 136 | 349 | 551 | 817 |
+| 0.10 | 0 | 0 | 10 | 92 | 193 | 427 |
+| 0.15 | 0 | 0 | 0 | 15 | 61 | 197 |
+| 0.20 | 0 | 0 | 0 | 0 | 12 | 81 |
+| 0.25 | 0 | 0 | 0 | 0 | 0 | 21 |
+| 0.30 | 0 | 0 | 0 | 0 | 0 | 4 |
+| 0.35 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.40 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.45 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.50 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.55 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.60 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.65 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.70 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.75 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+P2 cells by rho_A and theta (all scenarios pooled):
+
+| rho_A | theta = 0 | theta = 0.05 | theta = 0.1 | theta = 0.2 | theta = 0.3 | theta = 0.5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.00 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.05 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.10 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.15 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.20 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.25 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0.30 | 0 | 0 | 0 | 0 | 1 | 4 |
+| 0.35 | 0 | 0 | 0 | 2 | 3 | 7 |
+| 0.40 | 0 | 0 | 0 | 3 | 3 | 18 |
+| 0.45 | 0 | 0 | 0 | 3 | 11 | 22 |
+| 0.50 | 0 | 0 | 0 | 6 | 14 | 30 |
+| 0.55 | 0 | 0 | 1 | 11 | 20 | 47 |
+| 0.60 | 0 | 0 | 2 | 13 | 23 | 65 |
+| 0.65 | 0 | 0 | 4 | 17 | 35 | 76 |
+| 0.70 | 0 | 0 | 7 | 18 | 47 | 99 |
+| 0.75 | 0 | 0 | 11 | 28 | 57 | 122 |
+| 0.80 | 0 | 0 | 12 | 40 | 68 | 146 |
+| 0.85 | 0 | 2 | 12 | 46 | 91 | 168 |
+| 0.90 | 0 | 3 | 18 | 60 | 110 | 198 |
+| 0.95 | 0 | 6 | 26 | 78 | 143 | 235 |
+| 1.00 | 0 | 15 | 53 | 131 | 191 | 310 |
+
+Interior failure probability of the in-house bank (0 < P_H < 1), physics cells by theta (one per beta_spread x macro_sd x capital_ratio; P_H does not depend on convexity, failure_cost, lambda or the cell):
+
+| theta | macro_sd = 0 | macro_sd > 0 |
+| --- | --- | --- |
+| 0 | 0 / 9 | 9 / 9 |
+| 0.05 | 6 / 9 | 9 / 9 |
+| 0.1 | 6 / 9 | 9 / 9 |
+| 0.2 | 6 / 9 | 9 / 9 |
+| 0.3 | 6 / 9 | 9 / 9 |
+| 0.5 | 6 / 9 | 9 / 9 |
+
+theta* map, base scenario (convexity 2, failure_cost 0.5, macro_sd 0, capital_ratio 0.05, private_failure_cost 0), beta_spread 0; '-' = no P2 at any grid theta, '*' = non-monotone:
+
+| rho_A \ gain | 0.05 | 0.10 | 0.15 | 0.20 | 0.25 | 0.30 | 0.35 | 0.40 | 0.45 | 0.50 | 0.55 | 0.60 | 0.65 | 0.70 | 0.75 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.00 | 0.1 | 0.3 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.95 | 0.2 | 0.3 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.90 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.85 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.80 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.75 | 0.3 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.70 | 0.3 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.65 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.60 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.55 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.50 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.45 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.40 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.35 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.30 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.25 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.20 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.15 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.10 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.05 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.00 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+
+theta* map, base scenario (convexity 2, failure_cost 0.5, macro_sd 0, capital_ratio 0.05, private_failure_cost 0), beta_spread 0.1; '-' = no P2 at any grid theta, '*' = non-monotone:
+
+| rho_A \ gain | 0.05 | 0.10 | 0.15 | 0.20 | 0.25 | 0.30 | 0.35 | 0.40 | 0.45 | 0.50 | 0.55 | 0.60 | 0.65 | 0.70 | 0.75 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.00 | 0.1 | 0.3 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.95 | 0.2 | 0.3 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.90 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.85 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.80 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.75 | 0.2 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.70 | 0.3 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.65 | 0.3 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.60 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.55 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.50 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.45 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.40 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.35 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.30 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.25 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.20 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.15 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.10 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.05 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.00 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+
+theta* map, base scenario (convexity 2, failure_cost 0.5, macro_sd 0, capital_ratio 0.05, private_failure_cost 0), beta_spread 0.2; '-' = no P2 at any grid theta, '*' = non-monotone:
+
+| rho_A \ gain | 0.05 | 0.10 | 0.15 | 0.20 | 0.25 | 0.30 | 0.35 | 0.40 | 0.45 | 0.50 | 0.55 | 0.60 | 0.65 | 0.70 | 0.75 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.00 | 0.1 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.95 | 0.1 | 0.3 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.90 | 0.2 | 0.3 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.85 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.80 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.75 | 0.2 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.70 | 0.2 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.65 | 0.2 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.60 | 0.3 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.55 | 0.3 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.50 | 0.5 | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.45 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.40 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.35 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.30 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.25 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.20 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.15 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.10 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.05 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| 0.00 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+
+Monte Carlo check (explicit borrowers, m = 20000, 2000 draws, seed 20261003; ADR-0019 pt 8): 21 cells; same sign with |z| > 2 in 17; |diff_semi - diff_mc| <= 3 SE in 21; median |W(1)_semi / W(1)_mc - 1| = 3.95%.
+
+| rule | theta | beta_spread | convexity | failure_cost | macro_sd | capital_ratio | gain | rho_A | P2 | W(1) - W(alt) semi | MC (SE) | z | P_A semi | P_A MC |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | 0.05 | 0 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.0013 | 0.0048 (0.0073) | 0.7 | 0.002 | 0.005 |
+| a | 0.05 | 0.1 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.0055 | 0.0139 (0.0078) | 1.8 | 0.004 | 0.006 |
+| a | 0.05 | 0.2 | 3 | 5 | 0.5 | 0.065 | 0.05 | 1.00 | yes | 0.0267 | 0.0436 (0.0115) | 3.8 | 0.161 | 0.170 |
+| a | 0.1 | 0 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.0627 | 0.0639 (0.0157) | 4.1 | 0.024 | 0.028 |
+| a | 0.1 | 0.1 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.0720 | 0.0920 (0.0172) | 5.4 | 0.026 | 0.032 |
+| a | 0.1 | 0.2 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.0800 | 0.1093 (0.0178) | 6.1 | 0.027 | 0.034 |
+| a | 0.2 | 0 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.2496 | 0.2685 (0.0275) | 9.8 | 0.087 | 0.093 |
+| a | 0.2 | 0.1 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.2449 | 0.2558 (0.0268) | 9.5 | 0.084 | 0.091 |
+| a | 0.2 | 0.2 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.2316 | 0.2605 (0.0263) | 9.9 | 0.076 | 0.085 |
+| a | 0.3 | 0 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.3912 | 0.3972 (0.0325) | 12.2 | 0.139 | 0.144 |
+| a | 0.3 | 0.1 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.3789 | 0.3664 (0.0313) | 11.7 | 0.133 | 0.134 |
+| a | 0.3 | 0.2 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.3463 | 0.3555 (0.0305) | 11.7 | 0.116 | 0.121 |
+| a | 0.5 | 0 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.5634 | 0.5234 (0.0365) | 14.3 | 0.211 | 0.207 |
+| a | 0.5 | 0.1 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.5490 | 0.5307 (0.0366) | 14.5 | 0.203 | 0.200 |
+| a | 0.5 | 0.2 | 3 | 5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.5051 | 0.4958 (0.0354) | 14.0 | 0.179 | 0.177 |
+| b | 0 | 0.1 | 2 | 0.5 | 0 | 0.05 | 0.05 | 1.00 | no | -0.0008 | -0.0009 (0.0001) | -10.3 | 0.000 | 0.000 |
+| b | 0.05 | 0.1 | 2 | 0.5 | 0 | 0.05 | 0.05 | 1.00 | no | -0.0013 | -0.0008 (0.0008) | -1.1 | 0.004 | 0.006 |
+| b | 0.1 | 0.1 | 2 | 0.5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.0015 | 0.0028 (0.0016) | 1.7 | 0.026 | 0.032 |
+| b | 0.2 | 0.1 | 2 | 0.5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.0118 | 0.0125 (0.0025) | 4.9 | 0.084 | 0.091 |
+| b | 0.3 | 0.1 | 2 | 0.5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.0207 | 0.0196 (0.0030) | 6.6 | 0.133 | 0.134 |
+| b | 0.5 | 0.1 | 2 | 0.5 | 0 | 0.05 | 0.05 | 1.00 | yes | 0.0325 | 0.0307 (0.0035) | 8.7 | 0.203 | 0.200 |
+
+From `extra.md`:
+
+Cells: 408240. Private equilibria (alpha_priv): 1: 408240.
+Cells with mean_loss_A >= mean_loss_H (Lemma 1 fails): 0.
+
+| theta | cells | vol-region cells (N=2) | P2 cells | P2 inside vol region | max accuracy gain in P2 | min rho_A in P2 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 68040 | 16848 | 0 | 0 | - | - |
+| 0.05 | 68040 | 16848 | 26 | 26 | 0.05 | 0.85 |
+| 0.1 | 68040 | 16848 | 146 | 146 | 0.10 | 0.55 |
+| 0.2 | 68040 | 16848 | 456 | 456 | 0.15 | 0.35 |
+| 0.3 | 68040 | 16848 | 817 | 817 | 0.20 | 0.30 |
+| 0.5 | 68040 | 16848 | 1547 | 1547 | 0.30 | 0.30 |
+
+### 7.4 Reading (mechanism statements for an uncalibrated stylized model, not estimates)
+
+1. **theta = 0: empty.** No P2 cell in 68,040 large-pool cells, for every beta spread, both macro settings
+   and every capital ratio (Prop. 4(a)); this is Prop. 3 again, now without any finite-pool effect.
+2. **theta > 0: a non-empty region in large pools.** Unlike section 6, where P2 disappeared for m >= 8000,
+   the model-level error gives P2 cells with m -> infinity: 26 cells at theta = 0.05, 146 at 0.1, 456 at
+   0.2, 817 at 0.3 and 1,547 at 0.5 (of 68,040 per theta). The region grows with theta in every table and
+   is monotone in theta on the grid (0 non-monotone cells), so theta* is well defined.
+3. **It stays narrow.** At the primary value theta = 0.2 ([ASSUMPTION] "moderate", ADR-0017 pt 4) P2 holds
+   in 456 cells (0.7%), only for accuracy gain <= 0.15 and rho_A >= 0.35; even at theta = 0.5 only for gain
+   <= 0.30. When the shared model is clearly more accurate, the accuracy benefit in default losses
+   dominates for every grid theta. In the base scenario the boundary theta* is 0.1 at the smallest gain
+   and rho_A = 1 and rises quickly as the gain grows or rho_A falls.
+4. **Convexity is still required.** No P2 cell for gamma <= 1 at any theta (Prop. 1, Prop. 4(b)).
+5. **The cyclical tilt is not what drives it.** With beta_spread = 0, where z_j is risk-irrelevant and the
+   model-level error only makes realized accuracy a shared random draw, the region is already 104 cells
+   at theta = 0.2 (129 at spread 0.1, 223 at spread 0.2). The shared misestimation of cyclical sensitivity
+   enlarges the region, but most of it comes from adopters sharing one realized model quality. This was
+   not expected from ADR-0017's derivation (which called that channel weaker); it is reported as found.
+6. **Volatility benchmark.** Every P2 cell lies inside the N = 2 volatility region (16,848 cells per theta),
+   which does not depend on theta (ADR-0019 pt 5). Counting the accuracy benefit in default losses still
+   removes most of the region a volatility criterion flags, also with a model-level error.
+7. **Private choice.** Adoption is the unique private equilibrium in all 408,240 cells, and mu_A < mu_H in
+   every cell: Lemma 1 holds numerically at theta > 0 on this grid (not proven, G56). With lambda = 0 the
+   counts are upper bounds; no P2 cell has P_A > P_H.
+8. **Optimum.** Where P2 holds the optimum is partial adoption (alpha* = 1/2 in all P2 cells), never zero
+   adoption. EXT relative to W(alpha*) can exceed 100% because W(alpha*) is small in those cells.
+9. **Monte Carlo check.** All 21 selected cells agree within 3 standard errors with an explicit-borrower
+   simulation (m = 20,000). The four cells without |z| > 2 have |W(1) - W(alt)| <= 0.0055 in the
+   semi-analytic model. Adopter failure probabilities differ by less than 0.01; the finite pool adds a
+   granularity term that the large-pool limit leaves out.
+
+## 8. What this means for the project
 
 - P2 in the two-bank model is a narrow, knife-edge phenomenon unless failure costs are strongly convex
   and adopters' expected losses sit near the failure threshold; with large pools it disappears. This does
@@ -347,20 +738,32 @@ Reading (same caveats as above; the figure adds no new result, it shows where th
 - Before M3 (`credit.decisions`) the engine needs an explicit, a priori decision on the error structure
   and portfolio granularity (G46). Decided in ADR-0017 without looking at P2: a shared model-level
   misestimation of cyclical sensitivity (share theta, reported as a threshold theta*), applied
-  symmetrically to in-house models, nested at theta = 0; the next theory step extends this model with it.
+  symmetrically to in-house models, nested at theta = 0; section 7 extends this model with it.
+- With that model-level error (section 7) the wedge survives large pools: P2 is non-empty for every grid
+  theta > 0, still only with convex failure costs, small accuracy gains (<= 0.15 at theta = 0.2) and high
+  rho_A, and it is monotone in theta. Any P2 statement from the engine must name its theta; at theta = 0
+  the two-bank answer is "no wedge in large pools". Most of the theta region exists already without the
+  cyclical tilt (beta_spread = 0), so the engine should report the beta spread as a separate sensitivity.
 
-## 8. Limits
+## 9. Limits
 
 Two banks, one period, no contagion or fire sales, fixed approval share, Gaussian borrower risk, normal
 approximation of failure probabilities (tail underestimated when P(F) is tiny), uncalibrated parameters.
-rho and sigma are not observed. Results are mechanism statements for a stylized model, not forecasts and
+rho, sigma and theta are not observed; the beta_j spread is a two-point assumption independent of x_j
+(ADR-0019 pt 2); section 7 uses the large-pool limit only, so it has no granularity term (finite-pool
+effects are those of section 6). Lemma 1 is proven only for theta = 0 (G56). Results are mechanism statements for a stylized model, not forecasts and
 not statements about any bank.
 
-## 9. Reproduction
+## 10. Reproduction
 
     uv run python experiments/theory_two_bank.py        # config: experiments/configs/theory/two_bank.yaml
     uv run python experiments/theory_two_bank_figure.py # Figure 1, needs the scan above
     uv run pytest -q tests/test_two_bank.py
+    uv run python experiments/theory_two_bank_theta.py         # section 7; config two_bank_theta.yaml
+    uv run python experiments/theory_two_bank_theta_tables.py  # extra.md, needs the theta scan
+    uv run pytest -q tests/test_two_bank_theta.py tests/test_theory_theta_scan.py
 
 The scan writes `results/theory_two_bank_v1/` (cells.csv, summary.csv, mc_check.csv, summary.md,
 manifest.json with git hash, config, seed and runtime). Section 6 tables are copied from summary.md.
+The theta scan writes `results/theory_two_bank_theta_v1/` (cells.csv.gz, theta_star.csv, summary.csv,
+mc_check.csv, summary.md, manifest.json); section 7.3 tables are copied from summary.md and extra.md.

@@ -101,7 +101,23 @@ G45 parent-company figures for group-scope banks, G49 LIQ1 deposit outflow rows.
   Example: `uv run python scripts/reconstruct_interbank_example.py --draws 5 --seed 0`. Spec band rule
   amended: range over benchmarks and draws (extremes reported, not assumed). `make check` green: 256 tests.
 
+- 2026-10-03 cloud: M2 theory task done (branch m2-theory-theta, ADR-0019, theory note section 7).
+  `theory/two_bank_theta.py`: two-bank model with the model-level error theta of ADR-0017, large-pool limit.
+  Grid and rules (theta* = smallest grid theta with P2, MC cell selection) committed before the run.
+  Run theory_two_bank_theta_v1 (git 71124ef, clean, 1269 s), 408,240 cells: theta = 0 -> P2 empty in large
+  pools (Prop. 4a); P2 cells 26 / 146 / 456 / 817 / 1547 at theta = 0.05 / 0.1 / 0.2 / 0.3 / 0.5 (of 68,040
+  each), monotone in theta, only gamma > 1, accuracy gain <= 0.15 and rho_A >= 0.35 at theta = 0.2; all P2
+  cells inside the volatility region. Most of the region exists already with beta_spread = 0 (shared
+  realized accuracy, no cyclical tilt). MC check (explicit borrowers, m = 20,000): 21/21 within 3 SE.
+  Found G55 (`two_bank` Gauss-Hermite over M imprecise for m >= 8000; v1 conclusions unaffected), G56
+  (Lemma 1 unproven for theta > 0, holds in every cell), G57 (beta spread assumption). `make check` green:
+  316 tests.
+
 ## Next
+- Suat: review ADR-0019 and theory note section 7 (Prop. 4 draft, reading point 5 on the beta spread);
+  merge PR m2-theory-theta.
+- Cloud next: M2 reconstruction follow-up (ACvP prior, ADR-0018 EXT node), then NEVA cross-check; G55 fix
+  (small, `two_bank` random-M failure integration) can ride with a later theory change.
 - Suat: review ADR-0016 (exact marginals instead of ACvP penalties; ensemble design; G53 rescaling
   placeholder); merge PR m2-reconstruction.
 - Local: G54 read ACvP (2015) and list differences from ADR-0016; G53 decide on the totals mismatch.
@@ -129,6 +145,11 @@ in local sessions; cloud sessions do code, tests and experiments.
 ## Weak points (hostile referee)
 1. P2 may be read as "convexity assumed". Two-bank answer: no wedge for gamma <= 1 (Prop. 1, scan).
    Engine must show the same with convex channels off.
+6. With a model-level error (theta) the two-bank P2 region survives large pools but stays narrow (0.7% of
+   cells at theta = 0.2), and most of it comes from adopters sharing one realized model quality, not
+   from the cyclical misestimation ADR-0017 derived. A referee will ask why a "shared accuracy draw" is
+   economically plausible and how large theta is; answer must stay "theta is a reported threshold" and
+   the beta spread a separate sensitivity (G57).
 5. Two-bank P2 is narrow (0.15% of cells, small pools only, Prop. 3). A referee will ask whether the
    engine's P2 comes only from granularity or from an assumed non-diversifiable error (G46). Answer must
    be an a priori modelling choice, documented before results.

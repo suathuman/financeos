@@ -9,7 +9,8 @@ figures) calls it. No economic logic outside the package.
 | --- | --- | --- |
 | `config` | `load_config(path) -> ExperimentConfig`, `expand_grid`, `expand_variant`, `resolve_key`, `ConfigError` | Implemented. Spec section 12, ADR-0011: strict schema, no defaults, `extends` deep merge, validated grid cells |
 | `theory.one_factor` | `ToyConfig`, `simulate`, `adoption_sweep`, `private_loss` | Implemented. Stylized P1/P2 model. |
-| `theory.two_bank` | `TwoBankConfig`, `evaluate_profile`, `analyse`, `private_cost`, `bvn_cdf` | Implemented. Semi-analytic two-bank P1/P2 + volatility benchmark (ADR-0013). |
+| `theory.two_bank` | `TwoBankConfig`, `evaluate_profile`, `analyse`, `analyse_profiles`, `private_cost`, `bvn_cdf` | Implemented. Semi-analytic two-bank P1/P2 + volatility benchmark (ADR-0013). |
+| `theory.two_bank_theta` | `ThetaConfig`, `evaluate_profile`, `analyse`, `tech_outcome`, `simulate_mc` | Implemented. Two-bank model with model-level error theta, large-pool limit; explicit-borrower MC check (ADR-0017, ADR-0019). |
 | `data.sources` | `fetch_snb(...)`, `load_pillar3(...)`, `Snapshot` | Downloads raw files, writes `data/raw/<source>/<date>/` + `provenance.json` |
 | `data.build` | `build(banks_dir, snb_dir, snb_list) -> BankBuild`, `build_bank_table(...) -> pd.DataFrame`, `write_outputs`, `table_digest` | Implemented. Schema `bank` (docs/03_DATA_SPEC.md section 7, ADR-0014): verified extracts + rest-of-system nodes per SNB category; field_status/imputed flags; reconciliation report (G45) |
 | `data.snb` | `verify_snapshot`, `load_cube`, `load_bank_list`, `read_xlsx_sheet` | Implemented. Offline readers for the committed SNB snapshot; sha256 checked against provenance.json |
