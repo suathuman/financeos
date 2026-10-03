@@ -23,12 +23,21 @@
   (branch m0-related-work): WebFetch blocked by egress proxy for all 19 URLs -> all tagged [UNVERIFIED];
   WebSearch confirmed existence/metadata only; searches logged. Database-specific queries not run.
 
+- 2026-10-03 local session (no credit): verification pass 2. Sahoo & Sahoo full PDF read -> ADR-0009
+  positioning; journal references DOI-verified via Crossref; FINMA/BoE/FSB/SNB/BIS pages opened and
+  claims corrected (FSB lending claim and BIS herding passage not found -> [VERIFY]); new refs Wagner
+  2010/2011, Ibragimov et al. 2011, Bommasani et al. 2022, Rhee & Dogra 2024, Hedden & Raghavan 2026.
+  G34, G38, G39 closed; G40, G41 opened.
+
 ## Next
-M0 remainder: open the originals (Suat locally, or a session with the hosts allowed; G34, G39) and run the five
-database queries. Then M1, starting with the config loader (G35). Read Sahoo & Sahoo before the theory note (G38).
+M1 in cloud (code only): config loader (G35), then two-bank theory (`theory/two_bank.py`) that counts
+the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G41 FSB/SNB PDFs.
+
+## Working rule (G39)
+Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
+in local sessions; cloud sessions do code, tests and experiments.
 
 ## Blockers / decisions for Suat
-- Network: scholarly/regulator hosts are blocked in cloud sessions (G39). Allow them in the environment, or open the URLs in docs/09 yourself.
 - Otherwise none open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
   ADR-0007 invariants/accuracy_gain, ADR-0008 P2 inference rule + kappa.
 - Publishing the repo stays Suat's decision.
@@ -43,4 +52,5 @@ database queries. Then M1, starting with the config loader (G35). Read Sahoo & S
 1. P2 may be read as "convexity assumed". Plan: show EXT -> 0 without convex channels.
 2. rho/sigma not observed. Plan: interval mapping + full sweep.
 3. Network reconstruction uncertainty. Plan: ensemble bands.
-4. Closest related work (Sahoo & Sahoo 2026) may already state the correlation-vs-variance condition; unread (G38).
+4. "Sahoo & Sahoo already showed this." Answer (ADR-0009): they show the volatility wedge and leave the
+   net effect open; we quantify the net effect with default losses and contagion. Must be visible in F2.

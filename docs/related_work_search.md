@@ -49,3 +49,19 @@ Unified Model of Performative Prediction, Algorithmic Herding, and Cognitive Dep
 ### D. Next
 Re-run section A from a session with network access (or by Suat), open each original, then update tags.
 Run the five database rows with documented queries before any novelty claim.
+
+## Pass 2 log, 2026-10-03 (local session, open network)
+Method: WebFetch on each URL; where blocked (403/redirect), Crossref API (api.crossref.org) for the DOI
+record; Research Square full PDF downloaded and read (CC-BY-4.0); Ex Machina PDF read (title page and abstract).
+| Item | Method | Result |
+| --- | --- | --- |
+| pnas.org, nature.com, informs, econpapers | WebFetch 403/redirect/refused | DOI-VERIFIED via Crossref |
+| Sahoo & Sahoo | PDF | OPENED; posted 23 Sep 2026; positioning in ADR-0009 |
+| Kikuchi, Meng & Chen, Hedden & Raghavan | arXiv abs | OPENED (abstracts) |
+| Frimpong (SSRN) | WebFetch + curl: 403 | EXISTS only |
+| Ex Machina (isb.edu PDF) | PDF | OPENED; version 25 Mar 2026; fund-redemption setting |
+| FSB, BoE, FINMA, Pestalozzi, SNB, BIS WP1194, Danu | WebFetch | OPENED; see 09 notes (two claims downgraded to [VERIFY]) |
+| Wagner 2010/2011, Ibragimov et al. 2011, Bommasani et al. 2022 | Cited in Sahoo & Sahoo -> Crossref | DOI-VERIFIED, added |
+| VERIFY-tagged methods refs | Crossref (journal-article filter) | DOI-VERIFIED, years corrected (Battiston et al. 2016, not 2015) |
+| Rhee & Dogra 2024 | WebSearch | EXISTS (JFE 152) |
+Database-specific searches still not run (G40); no novelty claim is supported.
