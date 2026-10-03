@@ -293,6 +293,50 @@ Reading (mechanism statements for an uncalibrated stylized model, not estimates)
    EXT > 0 with z > 2; in the other two (scenarios 246, 270; EXT_semi < 0.004) the Monte Carlo EXT has the
    same sign but z < 1. Median relative error of W(1) is 4.2% (normal-tail approximation, ADR-0013 pt 3).
 
+### 6.1 Figure: where the wedge lives in (accuracy gain, rho_A)
+
+![Two-bank EXT heatmap](figures/two_bank_ext_heatmap.png)
+
+*Figure 1.* Two-bank model, uncalibrated and stylized. x-axis: accuracy gain sigma_H - sigma_A; y-axis:
+rho_A (latent mechanism parameter, ADR-0003); one square per scanned cell, no interpolation. Columns:
+convexity gamma in {2, 3} x pool size m in {500, 8000}. **Top row:** the base scenario of the scan (every
+other scenario key at its `base` value: failure_cost 0.5, macro_sd 0, capital_ratio 0.05; fixed by
+ADR-0015, not chosen by looking at P2); colour = EXT = W(1) - W(alpha*) in P2 cells, grey = not in P2;
+dashed black = boundary where the social optimum alpha* changes; dotted grey = boundary of the N = 2
+volatility region (section 5). The private equilibrium is alpha = 1 in every cell (lambda = 0, Lemmas 1-2),
+so it has no boundary; each panel states its value. **Bottom row:** for each cell, in how many of the 18
+scenarios of that panel (failure_cost, macro_sd, capital_ratio varied) the cell is in P2. Panels for
+gamma <= 1 are not drawn because they are empty (Prop. 1, table above). Script
+`experiments/theory_two_bank_figure.py`, config `experiments/configs/theory/two_bank_figure.yaml`, output
+`results/theory_two_bank_fig_v1/` (manifest with git hash and sha256 of the source cells.csv). Source scan
+re-run on a clean tree for this figure (git c30ab95; scan code, theory module and scan config unchanged since
+PR #4, 249bd3a); its summary.md and region_location.md tables match the ones quoted above. Table copied verbatim from `figure_summary.md`:
+
+| convexity | n_borrowers | base P2 cells | base max EXT | private eq. alpha (base) | cells in P2 in >= 1 scenario | max scenarios per cell | (cell, scenario) pairs in P2 | scenarios |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 500 | 2 | 0.0140 | 1 | 3 | 17 | 26 | 18 |
+| 2 | 8000 | 0 | 0.0000 | 1 | 0 | 0 | 0 | 18 |
+| 3 | 500 | 6 | 0.0304 | 1 | 8 | 18 | 96 | 18 |
+| 3 | 8000 | 0 | 0.0000 | 1 | 0 | 0 | 0 | 18 |
+
+P2 cells outside the N = 2 volatility region, whole scan: 0.
+Social optimum alpha* in P2 cells, whole scan: alpha* = 0.5: 138.
+Largest private equilibrium alpha_priv, whole scan: 1: 90720 cells.
+
+Reading (same caveats as above; the figure adds no new result, it shows where the 138 cells are):
+
+- The wedge sits in one corner: smallest accuracy gains and rho_A close to 1. Even in the most
+  favourable panel shown (gamma = 3, m = 500) at most 8 of 315 cells are in P2 in any scenario.
+- With m = 8000 both panels are empty in every scenario (Prop. 3). Most of the plane is grey in every
+  panel; the empty panels are part of the result, not omitted.
+- Within a small-pool panel the corner is robust across the other scenario keys (one cell is in P2 in all
+  18 scenarios for gamma = 3), so the region is narrow rather than a single-scenario artefact.
+- Every P2 cell lies inside the volatility region, which covers a much larger part of the plane (the area
+  to the upper left of the dotted line). The figure is the visual form of reading 3.
+- Where P2 holds, the optimum is partial adoption (alpha* = 1/2 in all 138 cells), never zero adoption:
+  the toy shows an interior optimum in that corner only (build plan Gate G0). This is a statement about
+  a stylized two-bank model, not about any bank.
+
 ## 7. What this means for the project
 
 - P2 in the two-bank model is a narrow, knife-edge phenomenon unless failure costs are strongly convex
@@ -313,6 +357,7 @@ not statements about any bank.
 ## 9. Reproduction
 
     uv run python experiments/theory_two_bank.py        # config: experiments/configs/theory/two_bank.yaml
+    uv run python experiments/theory_two_bank_figure.py # Figure 1, needs the scan above
     uv run pytest -q tests/test_two_bank.py
 
 The scan writes `results/theory_two_bank_v1/` (cells.csv, summary.csv, mc_check.csv, summary.md,

@@ -2,6 +2,13 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M1 toy figure (ADR-0015): `experiments/theory_two_bank_figure.py` + `experiments/configs/theory/two_bank_figure.yaml`
+  re-plot `theory_two_bank_v1` as EXT heatmaps over (accuracy gain, rho_A) for gamma in {2, 3} x m in
+  {500, 8000} (base scenario, fixed by config) plus per-cell P2 counts over the other 18 scenarios;
+  step boundaries for alpha*, alpha_priv and the N = 2 volatility region; outputs and manifest in
+  `results/theory_two_bank_fig_v1/`, PNG copy in `docs/outputs/figures/`. Theory note section 6.1.
+  Scan re-run on a clean tree (git c30ab95), tables unchanged. matplotlib added to the `viz` extra.
+  8 new tests.
 - Docs: `docs/11_RESEARCH_STANDARDS.md` (milestone research standards check), related work pass 3 (9 new
   references with Crossref/PDF status), G52, NEVA cross-check task in M2.
 - Data (M1 `data.build`, ADR-0014, spec 03 section 7): `financeos.data.build` builds the `bank` table
