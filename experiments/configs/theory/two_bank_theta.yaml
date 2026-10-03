@@ -1,0 +1,39 @@
+# Two-bank theory scan with model-level error theta (spec section 2 + 10, ADR-0017, ADR-0019).
+# Large-pool limit (m -> infinity); there is no n_borrowers key. Read by experiments/theory_two_bank_theta.py
+# (own strict schema), NOT by financeos.config (subfolder, not globbed by tests/test_config.py).
+# FIXED BEFORE ANY RESULT (ADR-0019 pt 6). Every value is an uncalibrated mechanism parameter [ASSUMPTION];
+# `base` copies experiments/configs/theory/two_bank.yaml (theory_two_bank_v1) plus beta_spread.
+run_id: theory_two_bank_theta_v1
+base:
+  sigma_H: 0.8
+  approval_share: 0.6
+  macro_loading: 0.3
+  default_threshold: 1.5
+  stress_shock: 1.0
+  macro_sd: 0.0
+  lgd: 0.45
+  capital_ratio: 0.05
+  failure_cost: 0.5
+  convexity: 2.0
+  private_failure_cost: 0.0
+  beta_spread: 0.1          # [ASSUMPTION] two-point beta_j = 0.3 +/- 0.1 (ADR-0019 pt 2)
+# Cells: accuracy_gain g = sigma_H - sigma_A (ADR-0007) x rho_A, as in theory_two_bank_v1.
+cells:
+  accuracy_gain: {start: 0.05, stop: 0.75, num: 15}
+  rho_A: {start: 0.0, stop: 1.0, num: 21}
+# Scenarios: full factorial, each value overrides `base`. theta is always swept (never in base).
+scenarios:
+  theta: [0.0, 0.05, 0.1, 0.2, 0.3, 0.5]
+  beta_spread: [0.0, 0.1, 0.2]
+  convexity: [0.5, 1.0, 2.0, 3.0]
+  failure_cost: [0.5, 2.0, 5.0]
+  macro_sd: [0.0, 0.5]
+  capital_ratio: [0.035, 0.05, 0.065]
+  private_failure_cost: [0.0]
+# ADR-0017 pt 4: primary theta values; 0.2 is labelled [ASSUMPTION] "moderate".
+primary_theta: [0.0, 0.2]
+# Monte Carlo cross-check with explicit borrowers (ADR-0019 pt 8); cell selection rule is in the ADR.
+mc_check:
+  seed: 20261003
+  n_draws: 2000
+  n_borrowers: 20000
