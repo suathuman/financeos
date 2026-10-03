@@ -148,10 +148,31 @@ alternative contagion specification for robustness. Never stacked on top of Eise
 ## 10. Stylized theory module (financeos.theory)
 
 Two-bank and N-bank versions of sections 2-3 with a convex failure cost phi * (failed share)^gamma.
-Goal: show analytically or semi-analytically that P2 requires gamma > 1 (convexity) and characterize
-how the region depends on (sigma_A, sigma_H, rho_A, gamma). The full engine must reproduce the toy
-model's qualitative result when all extra channels are off (nesting test).
-Implemented now: `financeos/theory/one_factor.py` (Monte Carlo toy). To do: closed-form two-bank case.
+Goal: test analytically or semi-analytically whether P2 requires gamma > 1 (convexity) and characterize
+how the region depends on (sigma_A, sigma_H, rho_A, gamma, granularity). The full engine must reproduce
+the toy model's qualitative result when all extra channels are off (nesting test).
+
+Implemented: `theory/one_factor.py` (Monte Carlo toy, N banks) and `theory/two_bank.py` (semi-analytic,
+N = 2; choices in ADR-0012; derivation in `docs/outputs/theory_note.md`). Two-bank definitions:
+
+- Same error structure and default rule as section 2 (borrower-level common error C_j). Both banks screen
+  the same pool of m applicants (`n_borrowers`) and approve the share a with the lowest estimates (rank
+  rule); technology changes *which* borrowers are financed, not how many.
+- Bank loss rate L_i = LGD * (defaults among approved) / (approved). Failure F_i = 1[L_i > k]
+  (`capital_ratio`). M ~ N(stress_shock, macro_sd^2); macro_sd = 0 is the fixed scenario of one_factor.
+- Private cost J_i = E[L_i] + lambda * P(F_i) (adoption costs equal, c_A = c_H, so they cancel).
+- Social loss (kappa = 0, ADR-0008): W = E[(L_1 + L_2)/2] + phi * E[(F_1 + F_2)/2)^gamma]
+  = credit term + phi 2^-gamma (P_1 + P_2) + phi (1 - 2^(1-gamma)) P_12.
+- alpha in {0, 1/2, 1}; private equilibria = all pure Nash equilibria of the 2x2 game; alpha* = largest
+  minimiser of W (ties within 1e-9 count for adoption). Two-bank P2 cell: alpha = 1 is an equilibrium and
+  W(1) > W(alpha*) + 1e-9. EXT = W(alpha_priv) - W(alpha*).
+- Volatility benchmark (ADR-0009, mapping [VERIFY]): Var(e_1 + e_2) = 2 sigma_H^2, sigma_A^2 + sigma_H^2,
+  2 sigma_A^2 (1 + rho_A) for alpha = 0, 1/2, 1; volatility cell = alpha = 1 is an equilibrium and the
+  variance minimiser is < 1. Large-N threshold as stated in ADR-0009: rho_A sigma_A^2 > rho_H sigma_H^2,
+  which with rho_H = 0 holds for every rho_A > 0.
+- Property to carry into the engine design (theory note, Prop. 3): with borrower-level common errors and
+  a fixed approval share, rho_A changes only the *joint* distribution of bank losses, through portfolio
+  granularity; in the large-pool limit (m -> infinity) the rho channel vanishes (G46).
 
 ## 11. Known limits (must appear in every paper/proposal)
 
