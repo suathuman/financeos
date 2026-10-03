@@ -2,6 +2,12 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- `financeos.config` (G35, spec section 12, ADR-0011): strict frozen-dataclass schema without defaults,
+  `extends` chains with deep merge (lists replace), duplicate-YAML-key and cycle detection, domain checks
+  (incl. accuracy_gain XOR sigma_A, sigma_A > 0), grid-key resolution (dotted or unique bare name), Cartesian
+  cell expansion with every cell validated, robustness variants with `sweep`, typed policies and ablation
+  sections. base.yaml now states contagion/failure/firesale/time and all shock magnitudes explicitly (values
+  from assumptions.yml, pinned by a test). 81 new tests.
 - Docs: related-work pass 1 (G34). All URLs in 09 tagged [UNVERIFIED] (WebFetch blocked by egress proxy);
   WebSearch existence checks and new candidates logged in `related_work_search.md`; Sahoo & Sahoo title
   corrected note; gaps G38 (closest-related positioning) and G39 (egress) added.

@@ -1,0 +1,357 @@
+"""Typed, strict schema for experiment configs (spec section 12, ADR-0011).
+
+All dataclasses are frozen and have **no default values**: every parameter must be stated in the
+config (normally inherited from ``experiments/configs/base.yaml``). Units follow spec section 0:
+money in CHF millions, rates as decimals, ``size_bp`` in basis points, ``steps`` in model time steps.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import functools
+import types
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
+
+
+class ConfigError(ValueError):
+    """Raised for any invalid config: unknown/missing keys, wrong types, out-of-domain values."""
+
+
+def _check(cond: bool, msg: str) -> None:
+    if not cond:
+        raise ConfigError(msg)
+
+
+def _unit(name: str, x: float, *, lo_open: bool = False, hi_open: bool = False) -> None:
+    lo_ok = x > 0 if lo_open else x >= 0
+    hi_ok = x < 1 if hi_open else x <= 1
+    lo, hi = ("(" if lo_open else "["), (")" if hi_open else "]")
+    _check(lo_ok and hi_ok, f"{name} must be in {lo}0, 1{hi}, got {x}")
+
+
+# --- model sections ----------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class NetworkConfig:
+    method: Literal["ensemble", "maximum_entropy", "minimum_density"]
+    draws: int  # number of reconstructed network draws
+
+    def __post_init__(self) -> None:
+        _check(self.draws >= 1, f"draws must be >= 1, got {self.draws}")
+
+
+@dataclass(frozen=True)
+class ShockConfig:
+    """Shock scenario (spec section 6 step 3). All magnitudes required for every type (ADR-0011.6)."""
+
+    type: Literal["rate", "housing", "liquidity", "combined"]
+    size_bp: float  # rate shock, basis points
+    housing_drop: float  # fractional house-price fall, decimal
+    funding_drop: float  # fractional funding outflow, decimal
+
+    def __post_init__(self) -> None:
+        _check(self.size_bp >= 0, f"size_bp must be >= 0, got {self.size_bp}")
+        _unit("housing_drop", self.housing_drop, hi_open=True)
+        _unit("funding_drop", self.funding_drop, hi_open=True)
+
+
+@dataclass(frozen=True)
+class CreditConfig:
+    """Credit decision layer (spec section 2). Give exactly one of ``accuracy_gain`` or ``sigma_A``.
+
+    ``accuracy_gain`` g := sigma_H - sigma_A (ADR-0007), additive in error-scale units.
+    """
+
+    sigma_H: float
+    rho_A: float
+    providers: int
+    accuracy_gain: float | None
+    sigma_A: float | None
+
+    def __post_init__(self) -> None:
+        _check(self.sigma_H > 0, f"sigma_H must be > 0, got {self.sigma_H}")
+        _check(
+            (self.accuracy_gain is None) != (self.sigma_A is None),
+            "exactly one of accuracy_gain or sigma_A must be given (spec section 2, ADR-0007)",
+        )
+        if self.accuracy_gain is not None:
+            _check(self.accuracy_gain >= 0, f"accuracy_gain must be >= 0, got {self.accuracy_gain}")
+            _check(
+                self.accuracy_gain < self.sigma_H,
+                f"accuracy_gain must be < sigma_H so that sigma_A > 0, got {self.accuracy_gain} "
+                f"with sigma_H = {self.sigma_H}",
+            )
+        else:
+            assert self.sigma_A is not None
+            _check(
+                0 < self.sigma_A <= self.sigma_H,
+                f"sigma_A must be in (0, sigma_H], got {self.sigma_A} with sigma_H = {self.sigma_H}",
+            )
+        _unit("rho_A", self.rho_A)
+        _check(self.providers >= 1, f"providers must be >= 1, got {self.providers}")
+
+    @property
+    def gain(self) -> float:
+        """Accuracy gain g = sigma_H - sigma_A."""
+        if self.accuracy_gain is not None:
+            return self.accuracy_gain
+        assert self.sigma_A is not None
+        return self.sigma_H - self.sigma_A
+
+    @property
+    def sigma_A_resolved(self) -> float:
+        """Error scale of the shared model, sigma_A = sigma_H - g."""
+        return self.sigma_A if self.sigma_A is not None else self.sigma_H - self.gain
+
+
+@dataclass(frozen=True)
+class AdoptionConfig:
+    alpha: float  # share of banks adopting technology A (spec section 3)
+    assignment: Literal["by_size", "random"]
+
+    def __post_init__(self) -> None:
+        _unit("alpha", self.alpha)
+
+
+@dataclass(frozen=True)
+class ChannelsConfig:
+    """Amplification channel switches (spec section 5) and deadweight default costs (section 7)."""
+
+    clearing: bool
+    firesale: bool
+    housing: bool
+    run: bool
+    ai_signal: bool
+    default_costs: bool
+
+
+@dataclass(frozen=True)
+class FailureConfig:
+    # f_E in "E_i <= f_E * RWA_i" (spec section 4), or the regulatory minimum alternative
+    solvency_threshold: float | Literal["regulatory_minimum"]
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.solvency_threshold, str):
+            _check(
+                self.solvency_threshold >= 0,
+                f"solvency_threshold must be >= 0, got {self.solvency_threshold}",
+            )
+
+
+@dataclass(frozen=True)
+class FiresaleConfig:
+    price_impact_form: Literal["exponential", "linear"]  # spec 5.2
+
+
+@dataclass(frozen=True)
+class TimeConfig:
+    steps: int  # T, number of model steps (weekly)
+
+    def __post_init__(self) -> None:
+        _check(self.steps >= 1, f"steps must be >= 1, got {self.steps}")
+
+
+# --- policies (spec RQ3; parameters are placeholders until M4 defines them in the spec) ---------
+
+
+@dataclass(frozen=True)
+class AdoptionCap:
+    name: Literal["adoption_cap"]
+    max_provider_share: float
+
+    def __post_init__(self) -> None:
+        _unit("max_provider_share", self.max_provider_share, lo_open=True)
+
+
+@dataclass(frozen=True)
+class FallbackModel:
+    name: Literal["fallback_model"]
+    crosscheck_share: float
+    disagreement_threshold: float
+
+    def __post_init__(self) -> None:
+        _unit("crosscheck_share", self.crosscheck_share)
+        _check(self.disagreement_threshold >= 0, "disagreement_threshold must be >= 0")
+
+
+@dataclass(frozen=True)
+class ReferencePortfolio:
+    name: Literal["reference_portfolio"]
+    detection_lag_steps: int
+
+    def __post_init__(self) -> None:
+        _check(self.detection_lag_steps >= 0, "detection_lag_steps must be >= 0")
+
+
+@dataclass(frozen=True)
+class ConcentrationAddon:
+    name: Literal["concentration_addon"]
+    cet1_addon_per_hhi: float
+
+    def __post_init__(self) -> None:
+        _check(self.cet1_addon_per_hhi >= 0, "cet1_addon_per_hhi must be >= 0")
+
+
+@dataclass(frozen=True)
+class HumanOverride:
+    name: Literal["human_override"]
+    share: float
+
+    def __post_init__(self) -> None:
+        _unit("share", self.share)
+
+
+PolicySpec = AdoptionCap | FallbackModel | ReferencePortfolio | ConcentrationAddon | HumanOverride
+
+OutputName = Literal["L_sys", "F_n", "F_a", "dCredit", "LiqShort", "TTF", "Tail"]  # spec section 7
+
+
+@dataclass(frozen=True)
+class ModelConfig:
+    """One fully specified simulation configuration (everything except grids/variants)."""
+
+    n_banks: int
+    include_rest_of_system: bool
+    network: NetworkConfig
+    shock: ShockConfig
+    credit: CreditConfig
+    adoption: AdoptionConfig
+    channels: ChannelsConfig
+    policy: (
+        Literal["none"]
+        | AdoptionCap
+        | FallbackModel
+        | ReferencePortfolio
+        | ConcentrationAddon
+        | HumanOverride
+    )
+    contagion: Literal["eisenberg_noe", "debtrank"]  # ADR-0002: never stacked
+    failure: FailureConfig
+    firesale: FiresaleConfig
+    time: TimeConfig
+    seeds: int  # number of Monte Carlo seeds per cell
+    outputs: tuple[OutputName, ...]
+
+    def __post_init__(self) -> None:
+        _check(self.n_banks >= 1, f"n_banks must be >= 1, got {self.n_banks}")
+        _check(self.seeds >= 1, f"seeds must be >= 1, got {self.seeds}")
+        _check(len(self.outputs) > 0, "outputs must not be empty")
+        _check(
+            len(set(self.outputs)) == len(self.outputs),
+            f"outputs has duplicate entries: {self.outputs}",
+        )
+
+
+# --- generic strict builder ---------------------------------------------------------------------
+
+# Fields typed ``X | None`` are optional *alternatives* (e.g. sigma_A vs accuracy_gain): they may be
+# omitted and then are None. Every other field is required.
+
+
+@functools.cache
+def hints(cls: type) -> dict[str, Any]:
+    return get_type_hints(cls)
+
+
+def _is_union(tp: Any) -> bool:
+    return get_origin(tp) in (Union, types.UnionType)
+
+
+def is_optional(tp: Any) -> bool:
+    return _is_union(tp) and type(None) in get_args(tp)
+
+
+def _where(path: str) -> str:
+    return f"{path}: " if path else ""
+
+
+def _type_name(v: object) -> str:
+    return type(v).__name__
+
+
+def build(tp: Any, value: Any, path: str = "") -> Any:
+    """Build a value of type ``tp`` from parsed YAML, rejecting anything not exactly allowed."""
+    if dataclasses.is_dataclass(tp) and isinstance(tp, type):
+        return _build_dataclass(tp, value, path)
+    origin = get_origin(tp)
+    if origin is Literal:
+        allowed = get_args(tp)
+        if isinstance(value, bool) or value not in allowed:
+            raise ConfigError(f"{_where(path)}must be one of {list(allowed)}, got {value!r}")
+        return value
+    if _is_union(tp):
+        return _build_union(tp, value, path)
+    if origin is tuple:
+        (item_tp, _ellipsis) = get_args(tp)
+        if not isinstance(value, list):
+            raise ConfigError(f"{_where(path)}expected a list, got {_type_name(value)}")
+        return tuple(build(item_tp, v, f"{path}[{i}]") for i, v in enumerate(value))
+    if tp is bool:
+        if not isinstance(value, bool):
+            raise ConfigError(f"{_where(path)}expected bool, got {_type_name(value)}")
+        return value
+    if tp is int:
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ConfigError(f"{_where(path)}expected int, got {_type_name(value)} {value!r}")
+        return value
+    if tp is float:
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            raise ConfigError(f"{_where(path)}expected a number, got {_type_name(value)} {value!r}")
+        return float(value)
+    if tp is str:
+        if not isinstance(value, str):
+            raise ConfigError(f"{_where(path)}expected str, got {_type_name(value)}")
+        return value
+    raise TypeError(
+        f"unsupported schema type {tp!r} at {path}"
+    )  # programming error, not config error
+
+
+def _build_dataclass(cls: type, value: Any, path: str) -> Any:
+    name = path or cls.__name__
+    if not isinstance(value, Mapping):
+        raise ConfigError(f"{name}: expected a mapping, got {_type_name(value)}")
+    fields = hints(cls)
+    unknown = sorted(set(value) - set(fields))
+    if unknown:
+        raise ConfigError(f"{_where(path)}unknown key(s) {unknown}; allowed: {sorted(fields)}")
+    missing = [k for k, t in fields.items() if k not in value and not is_optional(t)]
+    if missing:
+        raise ConfigError(f"{_where(path)}missing required key(s) {missing}")
+    kwargs = {
+        k: (build(t, value[k], f"{path}.{k}" if path else k) if k in value else None)
+        for k, t in fields.items()
+    }
+    try:
+        return cls(**kwargs)
+    except ConfigError as exc:
+        raise ConfigError(f"{_where(path)}{exc}") from None
+
+
+def _build_union(tp: Any, value: Any, path: str) -> Any:
+    args = get_args(tp)
+    if value is None:
+        if type(None) in args:
+            return None
+        raise ConfigError(f"{_where(path)}must not be null")
+    members = [a for a in args if a is not type(None)]
+    classes: list[type] = [a for a in members if isinstance(a, type) and dataclasses.is_dataclass(a)]
+    if isinstance(value, Mapping) and classes:
+        # discriminated by a Literal `name` field (policies)
+        by_name = {get_args(hints(c)["name"])[0]: c for c in classes if "name" in hints(c)}
+        if len(by_name) == len(classes):
+            key = value.get("name")
+            if key not in by_name:
+                raise ConfigError(f"{_where(path)}unknown name {key!r}; allowed: {sorted(by_name)}")
+            return build(by_name[key], value, path)
+    errors = []
+    for member in members:
+        try:
+            return build(member, value, path)
+        except ConfigError as exc:
+            errors.append(str(exc))
+    unique = list(dict.fromkeys(errors))
+    raise ConfigError(f"{_where(path)}no allowed form matched {value!r}: " + " | ".join(unique))

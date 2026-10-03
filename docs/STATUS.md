@@ -37,9 +37,15 @@
   + Pillar 3 (ADR-0010). SNB snapshot (4 cubes + bank lists, sha256 provenance) committed to
   data/external/snb/2026-10-03 so cloud sessions can build the rest-of-system node offline.
 
+- 2026-10-03 cloud: M1 task 1 done, G35 closed (branch m1-config-loader). `financeos.config` loads and
+  validates all 6 configs (pilot 36 cells, rq2 2420 cells, robustness 7 variants + 9-cell shock sweep).
+  Spec section 12 + ADR-0011 (no hidden defaults; sigma_A > 0 strictly; all shock magnitudes required).
+  base.yaml gained explicit contagion/failure/firesale/time sections copied from assumptions.yml (no new
+  numbers). `make check` green: 104 tests.
+
 ## Next
-M1 in cloud (code only): config loader (G35), then two-bank theory (`theory/two_bank.py`) that counts
-the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G41 FSB/SNB PDFs.
+M1 in cloud (code only): two-bank theory (`theory/two_bank.py`) that counts
+the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G43 bank PDF extraction.
 
 ## Working rule (G39)
 Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done

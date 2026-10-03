@@ -1,0 +1,266 @@
+"""Experiment configs: model + grid / variants / policies / ablation sections (spec section 12)."""
+
+from __future__ import annotations
+
+import copy
+import dataclasses
+import itertools
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+
+from financeos.config.loader import deep_merge, load_raw
+from financeos.config.schema import ConfigError, ModelConfig, PolicySpec, build, hints
+
+Scalar = bool | int | float | str
+Grid = dict[str, tuple[Scalar, ...]]
+
+EXPERIMENT_KEYS = ("grid", "variants", "policies", "report_costs", "channels_to_ablate", "cells")
+AblationChannel = Literal[
+    "ai_correlation", "housing", "firesale", "clearing", "run"
+]  # spec section 8
+CostName = Literal["accuracy_loss", "credit_supply_change"]
+
+
+@dataclass(frozen=True)
+class GridCell:
+    """One fully validated cell. ``params`` holds the grid keys exactly as written in the config."""
+
+    index: int
+    params: dict[str, Scalar]
+    config: ModelConfig
+
+    @property
+    def cell_id(self) -> str:
+        return "|".join(f"{k}={v!r}" for k, v in self.params.items()) or "base"
+
+
+@dataclass(frozen=True)
+class Variant:
+    """Robustness variant: model overrides (deep-merged on the experiment model) plus optional sweep."""
+
+    name: str
+    overrides: dict[str, Any]
+    sweep: Grid
+    config: ModelConfig
+    raw: dict[str, Any] = field(repr=False, compare=False)
+
+
+@dataclass(frozen=True)
+class ExperimentConfig:
+    model: ModelConfig
+    grid: Grid
+    variants: tuple[Variant, ...]
+    policies: tuple[PolicySpec, ...]
+    report_costs: tuple[CostName, ...]
+    channels_to_ablate: tuple[AblationChannel, ...]
+    cells: tuple[GridCell, ...]  # explicit cells (ablations); empty if none
+    chain: tuple[Path, ...]  # extends chain, root first
+    raw: dict[str, Any] = field(repr=False, compare=False)  # merged mapping, for manifests
+    model_raw: dict[str, Any] = field(repr=False, compare=False)
+
+
+# --- grid keys -----------------------------------------------------------------------------------
+
+
+def _is_section(tp: Any) -> bool:
+    return dataclasses.is_dataclass(tp) and isinstance(tp, type)
+
+
+def _leaf_paths(cls: type, prefix: tuple[str, ...] = ()) -> list[tuple[str, ...]]:
+    out: list[tuple[str, ...]] = []
+    for name, tp in hints(cls).items():
+        if _is_section(tp):
+            out.extend(_leaf_paths(tp, (*prefix, name)))
+        else:
+            out.append((*prefix, name))
+    return out
+
+
+def resolve_key(key: str, root: type = ModelConfig) -> tuple[str, ...]:
+    """Resolve a grid key to a field path: dotted path, top-level name, or unique nested field name."""
+    if not isinstance(key, str) or not key:
+        raise ConfigError(f"grid key must be a non-empty string, got {key!r}")
+    parts = tuple(key.split("."))
+    if len(parts) == 1 and parts[0] not in hints(root):
+        matches = [p for p in _leaf_paths(root) if p[-1] == key]
+        if not matches:
+            raise ConfigError(f"unknown parameter {key!r}")
+        if len(matches) > 1:
+            raise ConfigError(
+                f"ambiguous parameter {key!r}: {['.'.join(m) for m in matches]}; use a dotted path"
+            )
+        return matches[0]
+    tp: Any = root
+    for i, part in enumerate(parts):
+        if not _is_section(tp) or part not in hints(tp):
+            raise ConfigError(f"unknown parameter {key!r} (no field {'.'.join(parts[: i + 1])!r})")
+        tp = hints(tp)[part]
+    if _is_section(tp):
+        raise ConfigError(f"{key!r} is a section, not a scalar parameter")
+    return parts
+
+
+def _set_path(data: dict[str, Any], path: tuple[str, ...], value: Any) -> None:
+    node = data
+    for part in path[:-1]:
+        child = node.get(part)
+        if not isinstance(child, dict):
+            child = {}
+            node[part] = child
+        node = child
+    node[path[-1]] = value
+
+
+def _parse_grid(value: Any, where: str) -> Grid:
+    if not isinstance(value, Mapping):
+        raise ConfigError(f"{where}: expected a mapping of parameter -> list of values")
+    grid: Grid = {}
+    targets: dict[tuple[str, ...], str] = {}
+    for key, values in value.items():
+        try:
+            path = resolve_key(key)
+        except ConfigError as exc:
+            raise ConfigError(f"{where}: {exc}") from None
+        if path in targets:
+            raise ConfigError(f"{where}: {key!r} and {targets[path]!r} set the same parameter")
+        targets[path] = key
+        if not isinstance(values, list):
+            raise ConfigError(
+                f"{where}.{key}: expected a list of values, got {type(values).__name__}"
+            )
+        if not values:
+            raise ConfigError(f"{where}.{key}: list must not be empty")
+        for v in values:
+            if not isinstance(v, bool | int | float | str):
+                raise ConfigError(f"{where}.{key}: values must be scalars, got {v!r}")
+        if len({(type(v), v) for v in values}) != len(values):
+            raise ConfigError(f"{where}.{key}: duplicate values {values}")
+        grid[key] = tuple(values)
+    return grid
+
+
+def _build_cell(
+    model_raw: Mapping[str, Any], params: Mapping[str, Scalar], index: int, where: str
+) -> GridCell:
+    data = copy.deepcopy(dict(model_raw))
+    for key, value in params.items():
+        _set_path(data, resolve_key(key), value)
+    try:
+        config = build(ModelConfig, data)
+    except ConfigError as exc:
+        raise ConfigError(f"{where} {dict(params)}: {exc}") from None
+    return GridCell(index=index, params=dict(params), config=config)
+
+
+def _expand(model_raw: Mapping[str, Any], grid: Grid, where: str) -> list[GridCell]:
+    keys = list(grid)
+    combos = itertools.product(*(grid[k] for k in keys))  # last key varies fastest
+    return [
+        _build_cell(model_raw, dict(zip(keys, c, strict=True)), i, where)
+        for i, c in enumerate(combos)
+    ]
+
+
+def expand_grid(cfg: ExperimentConfig) -> list[GridCell]:
+    """Cartesian cells of ``cfg.grid`` in file order; a single base cell if there is no grid."""
+    return _expand(cfg.model_raw, cfg.grid, "grid cell")
+
+
+def expand_variant(cfg: ExperimentConfig, variant: Variant) -> list[GridCell]:
+    """Cells of a robustness variant: its overrides, crossed with its ``sweep`` (if any)."""
+    return _expand(variant.raw, variant.sweep, f"variant {variant.name!r} cell")
+
+
+# --- experiment sections -------------------------------------------------------------------------
+
+
+def _parse_variants(value: Any, model_raw: dict[str, Any]) -> tuple[Variant, ...]:
+    if not isinstance(value, list):
+        raise ConfigError("variants: expected a list")
+    out: list[Variant] = []
+    for i, item in enumerate(value):
+        where = f"variants[{i}]"
+        if not isinstance(item, Mapping):
+            raise ConfigError(f"{where}: expected a mapping")
+        overrides = dict(item)
+        name = overrides.pop("name", None)
+        if not isinstance(name, str) or not name:
+            raise ConfigError(f"{where}: missing required key 'name' (non-empty string)")
+        where = f"variants[{i}] ({name})"
+        if name in {v.name for v in out}:
+            raise ConfigError(f"{where}: duplicate variant name")
+        sweep = (
+            _parse_grid(overrides.pop("sweep"), f"{where}.sweep") if "sweep" in overrides else {}
+        )
+        raw = deep_merge(model_raw, overrides)
+        try:
+            config = build(ModelConfig, raw)
+        except ConfigError as exc:
+            raise ConfigError(f"{where}: {exc}") from None
+        variant = Variant(name=name, overrides=overrides, sweep=sweep, config=config, raw=raw)
+        _expand(raw, sweep, f"{where} sweep cell")  # validate every sweep cell now
+        out.append(variant)
+    return tuple(out)
+
+
+def _unique(items: tuple[Any, ...], where: str) -> tuple[Any, ...]:
+    if len(set(items)) != len(items):
+        raise ConfigError(f"{where}: duplicate entries {list(items)}")
+    return items
+
+
+def load_config(path: str | Path) -> ExperimentConfig:
+    """Load, merge and fully validate an experiment config (including every grid/variant cell)."""
+    raw = load_raw(path)
+    name = raw.chain[-1].name
+    try:
+        data = raw.data
+        model_raw = {k: v for k, v in data.items() if k not in EXPERIMENT_KEYS}
+        model = build(ModelConfig, model_raw)
+        grid = _parse_grid(data["grid"], "grid") if "grid" in data else {}
+        variants = _parse_variants(data["variants"], model_raw) if "variants" in data else ()
+        policies = build(tuple[PolicySpec, ...], data.get("policies", []), "policies")
+        report_costs = _unique(
+            build(tuple[CostName, ...], data.get("report_costs", []), "report_costs"),
+            "report_costs",
+        )
+        channels = _unique(
+            build(
+                tuple[AblationChannel, ...],
+                data.get("channels_to_ablate", []),
+                "channels_to_ablate",
+            ),
+            "channels_to_ablate",
+        )
+        cells_raw = data.get("cells", [])
+        if not isinstance(cells_raw, list):
+            raise ConfigError("cells: expected a list of parameter mappings")
+        cells = tuple(
+            _build_cell(model_raw, _parse_cell(c, f"cells[{i}]"), i, f"cells[{i}]")
+            for i, c in enumerate(cells_raw)
+        )
+        cfg = ExperimentConfig(
+            model=model,
+            grid=grid,
+            variants=variants,
+            policies=policies,
+            report_costs=report_costs,
+            channels_to_ablate=channels,
+            cells=cells,
+            chain=raw.chain,
+            raw=data,
+            model_raw=model_raw,
+        )
+        expand_grid(cfg)  # validate every grid cell at load time
+    except ConfigError as exc:
+        raise ConfigError(f"{name}: {exc}") from None
+    return cfg
+
+
+def _parse_cell(value: Any, where: str) -> dict[str, Scalar]:
+    grid = _parse_grid(
+        {k: [v] for k, v in value.items()} if isinstance(value, Mapping) else value, where
+    )
+    return {k: v[0] for k, v in grid.items()}
