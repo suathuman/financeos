@@ -27,7 +27,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, fields, replace
 from functools import lru_cache
-from typing import Any
+from typing import Any, Protocol
 
 import numpy as np
 from scipy import special
@@ -321,12 +321,25 @@ def evaluate_profile(cfg: TwoBankConfig, techs: Profile) -> ProfileResult:
 
 # --- private and social choice -----------------------------------------------------------------
 
-def private_cost(cfg: TwoBankConfig, result: ProfileResult, bank: int) -> float:
+class GameParams(Protocol):
+    """Fields `analyse_profiles` needs (TwoBankConfig and two_bank_theta.ThetaConfig both have them)."""
+
+    @property
+    def sigma_A(self) -> float: ...
+    @property
+    def sigma_H(self) -> float: ...
+    @property
+    def rho_A(self) -> float: ...
+    @property
+    def private_failure_cost(self) -> float: ...
+
+
+def private_cost(cfg: GameParams, result: ProfileResult, bank: int) -> float:
     """J_i = E[L_i] + lambda * P(F_i) (spec section 3; adoption costs equal, ADR-0013)."""
     return result.mean_loss[bank] + cfg.private_failure_cost * result.p_fail[bank]
 
 
-def aggregate_error_variance(cfg: TwoBankConfig, alpha: float) -> float:
+def aggregate_error_variance(cfg: GameParams, alpha: float) -> float:
     """Var(e_1j + e_2j): the N = 2 analogue of a volatility-only social loss (ADR-0009, [VERIFY])."""
     sa2, sh2 = cfg.sigma_A ** 2, cfg.sigma_H ** 2
     if alpha == 0.0:
@@ -363,6 +376,11 @@ class TwoBankAnalysis:
 def analyse(cfg: TwoBankConfig) -> TwoBankAnalysis:
     """Solve the 2x2 adoption game and the planner problem for one parameter cell."""
     profiles = {p: evaluate_profile(cfg, p) for p in (("H", "H"), ("A", "H"), ("H", "A"), ("A", "A"))}
+    return analyse_profiles(cfg, profiles)
+
+
+def analyse_profiles(cfg: GameParams, profiles: dict[Profile, ProfileResult]) -> TwoBankAnalysis:
+    """Game and planner step for given profile outcomes (all four profiles must be present)."""
 
     def is_nash(p: Profile) -> bool:
         for bank in (0, 1):
