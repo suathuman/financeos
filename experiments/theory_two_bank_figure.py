@@ -149,6 +149,7 @@ def _draw_segments(ax: Any, segs: list[Segment], **kw: Any) -> None:
 
 def main(path: Path) -> Path:
     t0 = time.time()
+    git_hash, git_dirty = _git("rev-parse", "HEAD"), bool(_git("status", "--porcelain"))  # before writing
     cfg = load_config(path)
     src = ROOT / "results" / cfg["source_run"]
     cells_path = src / "cells.csv"
@@ -322,9 +323,9 @@ def main(path: Path) -> Path:
         shutil.copyfile(out_dir / f"{o['basename']}.png", published)
 
     manifest = {
-        "run_id": cfg["run_id"], "git_hash": _git("rev-parse", "HEAD"),
-        "git_dirty": bool(_git("status", "--porcelain")), "config_path": str(path.relative_to(ROOT)),
-        "config": cfg, "seed": None, "source_run": cfg["source_run"],
+        "run_id": cfg["run_id"], "git_hash": git_hash, "git_dirty": git_dirty,
+        "config_path": str(path.relative_to(ROOT)), "config": cfg, "seed": None,
+        "source_run": cfg["source_run"],
         "source_cells_sha256": _sha256(cells_path), "source_manifest": src_manifest,
         "data_snapshots": [], "outputs": {p.name: _sha256(p) for p in written},
         "published_png": str(published.relative_to(ROOT)) if published else None,
