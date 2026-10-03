@@ -19,13 +19,14 @@ policies that shrink it.
 
 - FINMA's 2025 survey (~400 institutions): about half use AI or have first applications in development;
   91% of AI users also use generative AI; most rely on external providers.
-- FSB (Nov 2024) names third-party/provider concentration and market correlations among the AI-related
-  vulnerabilities and states that widespread use of common models and data could increase correlations,
-  including in lending.
+- FSB (Nov 2024) names third-party dependencies/service-provider concentration and market correlations
+  among the AI-related vulnerabilities. [VERIFY in full report: statement on common models/data and
+  lending correlations, G41.]
 - Bank of England FPC (Apr 2025): common weaknesses in widely used models could cause many firms to
   misprice and misallocate credit.
-- No verified framework yet links shared-model dependence to bank balance sheets and interbank contagion
-  calibrated to Swiss data (to be confirmed by the systematic search, docs/related_work_search.md).
+- Recent work states the correlation-versus-accuracy threshold for credit supply but leaves open whether
+  the net effect is destabilising once fewer defaults are counted (Sahoo and Sahoo, 2026; ADR-0009).
+  FinanceOS addresses that open question with balance sheets and contagion. (No novelty claim; G40.)
 
 ## 3. What FinanceOS is
 

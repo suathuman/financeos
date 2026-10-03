@@ -9,12 +9,12 @@ tasks may slip, core tasks may not. Cloud-session credits (250 USD) expire 5 Nov
 - [x] Theory toy model + tests; EN clearing; linear DebtRank; maxent reconstruction
 - [x] CI (GitHub Actions: ruff, mypy, pytest) on a private repo
 - [x] `uv` lockfile; `make check` green in CI
-- [ ] `docs/related_work_search.md` first search pass (all queries logged; verify every URL in 09, G34)
+- [x] `docs/related_work_search.md` first search pass + URL verification (G34 closed; database searches moved to G40)
 Acceptance: CI green on a clean clone.
 
 ## M1 — Theory note + data v0 (10-23 Oct)
 - [ ] `financeos.config` loader + schema tests (G35) — needed by every later task
-- [ ] Two-bank closed-form/semi-analytic P1/P2 in `theory/two_bank.py` + derivation in `docs/outputs/theory_note.md`
+- [ ] Two-bank closed-form/semi-analytic P1/P2 in `theory/two_bank.py` (count accuracy benefit in default losses; compare with Sahoo & Sahoo threshold, ADR-0009) + derivation in `docs/outputs/theory_note.md`
 - [ ] Toy figure: alpha x accuracy-gain heatmap with private-equilibrium and optimum lines
 - [ ] SNB fields audit: which items are bank-level (write result into GAP_REGISTER G10)
 - [ ] `data.sources` + `data.build` for 10 banks with provenance

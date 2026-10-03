@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-03 · **Milestone:** M0 · **Version:** 0.0.2
+**Date:** 2026-10-03 · **Milestone:** M0 · **Version:** 0.0.2 (+ unreleased docs)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -19,13 +19,26 @@
   - Skeleton configs: ablations.yaml, robustness.yaml. Personal items moved to private/.
 - Smoke check (not a result): toy sweep shows an interior adoption optimum only for gamma = 3 with the
   smaller accuracy gain; linear and quadratic costs give argmin alpha = 1. Re-derive in M1.
+- 2026-10-03 cloud session: `make check` green (23 tests), SessionStart hook environment OK. Related-work pass 1
+  (branch m0-related-work): WebFetch blocked by egress proxy for all 19 URLs -> all tagged [UNVERIFIED];
+  WebSearch confirmed existence/metadata only; searches logged. Database-specific queries not run.
+
+- 2026-10-03 local session (no credit): verification pass 2. Sahoo & Sahoo full PDF read -> ADR-0009
+  positioning; journal references DOI-verified via Crossref; FINMA/BoE/FSB/SNB/BIS pages opened and
+  claims corrected (FSB lending claim and BIS herding passage not found -> [VERIFY]); new refs Wagner
+  2010/2011, Ibragimov et al. 2011, Bommasani et al. 2022, Rhee & Dogra 2024, Hedden & Raghavan 2026.
+  G34, G38, G39 closed; G40, G41 opened.
 
 ## Next
-M0: related-work search pass incl. verifying every URL in docs/09 (G34). Then M1, starting with the
-config loader (G35).
+M1 in cloud (code only): config loader (G35), then two-bank theory (`theory/two_bank.py`) that counts
+the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G41 FSB/SNB PDFs.
+
+## Working rule (G39)
+Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
+in local sessions; cloud sessions do code, tests and experiments.
 
 ## Blockers / decisions for Suat
-- None open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
+- Otherwise none open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
   ADR-0007 invariants/accuracy_gain, ADR-0008 P2 inference rule + kappa.
 - Publishing the repo stays Suat's decision.
 
@@ -33,8 +46,11 @@ config loader (G35).
 | Date | Session / task | Spent (USD) | Remaining (USD) |
 | --- | --- | --- | --- |
 | 2026-10-03 | Local bootstrap (not cloud) | 0 | 250 |
+| 2026-10-03 | Cloud: related-work pass 1 | not shown in session [UNKNOWN] | [UNKNOWN] |
 
 ## Weak points (hostile referee)
 1. P2 may be read as "convexity assumed". Plan: show EXT -> 0 without convex channels.
 2. rho/sigma not observed. Plan: interval mapping + full sweep.
 3. Network reconstruction uncertainty. Plan: ensemble bands.
+4. "Sahoo & Sahoo already showed this." Answer (ADR-0009): they show the volatility wedge and leave the
+   net effect open; we quantify the net effect with default losses and contagion. Must be visible in F2.

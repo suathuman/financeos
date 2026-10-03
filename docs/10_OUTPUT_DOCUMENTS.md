@@ -11,9 +11,5 @@
 | Zurich Principles | 2 p | Law/regulation | Voluntary measurement principles |
 | Passport + FINMA mapping | 2 p + schema | FinTech Lab, banks | Field-by-field table |
 
-Contribution sentence (use verbatim until results exist):
-"We build on Kleinberg and Raghavan (2021) and recent work on algorithmic monoculture in credit
-intermediation (Sahoo and Sahoo, 2026) by embedding shared-model dependence in a balance-sheet and
-interbank-contagion framework (Battiston et al., 2012; Eisenberg and Noe, 2001), calibrated to public
-Swiss data, and by characterizing when privately optimal adoption of a more accurate shared model is
-systemically dominated."
+Contribution sentence: use the verbatim sentence in docs/decisions/ADR-0009-positioning-vs-sahoo.md until
+results exist. The theory note must credit the prior externality results (ADR-0009, point 1).
