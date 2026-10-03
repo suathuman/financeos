@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-03 · **Milestone:** M0 · **Version:** 0.0.2 (+ unreleased docs)
+**Date:** 2026-10-03 · **Milestone:** M1 (M0 done 2026-10-03) · **Version:** 0.0.2 (+ unreleased docs)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.

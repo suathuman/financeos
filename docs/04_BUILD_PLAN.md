@@ -1,7 +1,8 @@
 # 04 — Build plan (2 Oct 2026 -> 31 Mar 2027)
 
 Rules: one task per PR; tests first; gate must pass before the next milestone's core tasks; extension
-tasks may slip, core tasks may not. Cloud-session credits (250 USD) expire 5 Nov 2026 08:59 CET -> front-load heavy work
+tasks may slip, core tasks may not. Tags: [CLOUD] = code/tests/experiments (cloud credit);
+[LOCAL] = needs web or data downloads (cloud egress is blocked, G39) -> run in a local session. Cloud-session credits (250 USD) expire 5 Nov 2026 08:59 CET -> front-load heavy work
 (M0-M2) into cloud sessions. Weekly hours budget: Oct-Jan ~20 h, Feb-Mar ~12 h, Apr-Jun <= 4 h (exam).
 
 ## M0 — Bootstrap (2-9 Oct)
@@ -10,14 +11,14 @@ tasks may slip, core tasks may not. Cloud-session credits (250 USD) expire 5 Nov
 - [x] CI (GitHub Actions: ruff, mypy, pytest) on a private repo
 - [x] `uv` lockfile; `make check` green in CI
 - [x] `docs/related_work_search.md` first search pass + URL verification (G34 closed; database searches moved to G40)
-Acceptance: CI green on a clean clone.
+Acceptance: CI green on a clean clone. **DONE 2026-10-03.**
 
 ## M1 — Theory note + data v0 (10-23 Oct)
-- [ ] `financeos.config` loader + schema tests (G35) — needed by every later task
-- [ ] Two-bank closed-form/semi-analytic P1/P2 in `theory/two_bank.py` (count accuracy benefit in default losses; compare with Sahoo & Sahoo threshold, ADR-0009) + derivation in `docs/outputs/theory_note.md`
-- [ ] Toy figure: alpha x accuracy-gain heatmap with private-equilibrium and optimum lines
-- [ ] SNB fields audit: which items are bank-level (write result into GAP_REGISTER G10)
-- [ ] `data.sources` + `data.build` for 10 banks with provenance
+- [ ] [CLOUD] `financeos.config` loader + schema tests (G35) — needed by every later task
+- [ ] [CLOUD] Two-bank closed-form/semi-analytic P1/P2 in `theory/two_bank.py` (count accuracy benefit in default losses; compare with Sahoo & Sahoo threshold, ADR-0009) + derivation in `docs/outputs/theory_note.md`
+- [ ] [CLOUD] Toy figure: alpha x accuracy-gain heatmap with private-equilibrium and optimum lines
+- [ ] [LOCAL] SNB fields audit: which items are bank-level (write result into GAP_REGISTER G10)
+- [ ] [LOCAL] download raw files + provenance; [CLOUD] `data.sources` + `data.build` for 10 banks from committed provenance/fixtures
 Gate G0: toy shows (or fails to show) an interior optimum; result recorded either way.
 
 ## M2 — Network + engine core (24 Oct - 4 Nov, cloud deadline)
