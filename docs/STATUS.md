@@ -60,7 +60,7 @@ in local sessions; cloud sessions do code, tests and experiments.
 | Date | Session / task | Spent (USD) | Remaining (USD) |
 | --- | --- | --- | --- |
 | 2026-10-03 | Local bootstrap (not cloud) | 0 | 250 |
-| 2026-10-03 | Cloud: related-work pass 1 | not shown in session [UNKNOWN] | [UNKNOWN] |
+| 2026-10-03 | Cloud: related-work pass 1 + M1 config loader (PR #1, #2), combined | 4 | 246 |
 
 ## Weak points (hostile referee)
 1. P2 may be read as "convexity assumed". Plan: show EXT -> 0 without convex channels.
