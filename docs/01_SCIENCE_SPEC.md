@@ -153,7 +153,7 @@ how the region depends on (sigma_A, sigma_H, rho_A, gamma, granularity). The ful
 the toy model's qualitative result when all extra channels are off (nesting test).
 
 Implemented: `theory/one_factor.py` (Monte Carlo toy, N banks) and `theory/two_bank.py` (semi-analytic,
-N = 2; choices in ADR-0012; derivation in `docs/outputs/theory_note.md`). Two-bank definitions:
+N = 2; choices in ADR-0013; derivation in `docs/outputs/theory_note.md`). Two-bank definitions:
 
 - Same error structure and default rule as section 2 (borrower-level common error C_j). Both banks screen
   the same pool of m applicants (`n_borrowers`) and approve the share a with the lowest estimates (rank

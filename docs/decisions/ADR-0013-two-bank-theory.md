@@ -1,4 +1,4 @@
-# ADR-0012 Two-bank theory model: modelling and numerical choices
+# ADR-0013 Two-bank theory model: modelling and numerical choices
 Status: ACCEPTED 2026-10-03 (decided by Claude under Suat's delegation, CLAUDE.md section 8). Closes G36.
 Suat can reverse any point.
 

@@ -1,4 +1,4 @@
-.PHONY: setup check validate pilot figures docs
+.PHONY: setup check validate verify-banks pilot figures docs
 UV := $(shell command -v uv 2>/dev/null)
 RUN := uv run
 
@@ -8,7 +8,10 @@ ifndef UV
 endif
 	uv sync --all-extras
 check:
-	$(RUN) ruff check src tests experiments && $(RUN) mypy src && $(RUN) pytest -q
+	$(RUN) ruff check src tests experiments scripts && $(RUN) mypy src && $(RUN) pytest -q
+verify-banks:  ## local only: needs the bank PDFs (downloaded into data/raw, git-ignored)
+	$(RUN) python scripts/verify_bank_extracts.py
+	$(RUN) python scripts/bank_extract_columns.py > /dev/null
 validate:
 	$(RUN) pytest -q -m "invariant or calibration"
 pilot:

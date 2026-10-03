@@ -1,0 +1,147 @@
+bank_id: migros
+name: Migros Bank AG
+category: other_banking
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "Migros Bank Geschäftsbericht 2025"
+    url: "https://www.migrosbank.ch/dam/jcr:8e369fc6-4534-4cc2-aada-f848e22c6b17/geschaeftsbericht-2025.2026-03-17-10-03-18.pdf"
+    sha256: 532f54ee51f6433b051fa94d222f48c06b903e626308a4b0856f254317062932
+    retrieved: 2026-10-03
+    language: de
+  p3:
+    title: "Migros Bank Offenlegung per 31. Dezember 2025 (Eigenmittel, Liquidität und Zinsrisiken)"
+    url: "https://www.migrosbank.ch/dam/jcr:e957402a-ab30-4807-82cb-b819101beba0/offenlegung-2025-12-31.2026-03-17-10-03-18.pdf"
+    sha256: 0725cff2af717c6775f11e5cadab244c592ff7ebe6fcec38a370e7cb0d6c9c0f
+    retrieved: 2026-10-03
+    language: de
+fields:
+  total_assets:
+    value: 62327.57
+    doc: ar
+    page: 7
+    label: "Total Aktiven"
+    cell: "62’327’570"
+    cell_unit: "CHF 1000"
+  total_equity:
+    value: 5448.345
+    doc: ar
+    page: 12
+    label: "Eigenkapital am Ende des"
+    cell: "5’448’345"
+    cell_unit: "CHF 1000"
+    note: "Eigenkapitalnachweis, column 'Total' (incl. Reserven für allgemeine Bankrisiken and Gewinn 2025); the balance sheet has no total-equity line."
+  liquid_assets:
+    value: 9176.558
+    doc: ar
+    page: 7
+    label: "Flüssige Mittel"
+    cell: "9’176’558"
+    cell_unit: "CHF 1000"
+  due_from_banks:
+    value: 380.329
+    doc: ar
+    page: 7
+    label: "Forderungen gegenüber Banken"
+    cell: "380’329"
+    cell_unit: "CHF 1000"
+  due_from_customers:
+    value: 3345.378
+    doc: ar
+    page: 7
+    label: "Forderungen gegenüber Kunden"
+    cell: "3’345’378"
+    cell_unit: "CHF 1000"
+  mortgage_loans:
+    value: 48195.275
+    doc: ar
+    page: 7
+    label: "Hypothekarforderungen"
+    cell: "48’195’275"
+    cell_unit: "CHF 1000"
+  financial_investments:
+    value: 623.936
+    doc: ar
+    page: 7
+    label: "Finanzanlagen"
+    cell: "623’936"
+    cell_unit: "CHF 1000"
+  due_to_banks:
+    value: 829.72
+    doc: ar
+    page: 7
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "829’720"
+    cell_unit: "CHF 1000"
+  customer_deposits:
+    value: 45583.266
+    doc: ar
+    page: 7
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "45’583’266"
+    cell_unit: "CHF 1000"
+  bonds_and_mortgage_bond_loans:
+    value: 9474.9
+    doc: ar
+    page: 7
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "9’474’900"
+    cell_unit: "CHF 1000"
+  cet1_capital:
+    value: 5365.494
+    doc: p3
+    page: 4
+    label: "Hartes Kernkapital (CET1)"
+    cell: "5’365’494"
+    cell_unit: "CHF 1000"
+  rwa:
+    value: 24812.316
+    doc: p3
+    page: 4
+    label: "RWA"
+    cell: "24’812’316"
+    cell_unit: "CHF 1000"
+  cet1_ratio:
+    value: 0.2162
+    doc: p3
+    page: 4
+    label: "CET1-Quote"
+    cell: "21,62%"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0844
+    doc: p3
+    page: 4
+    label: "Leverage Ratio, ausgedrückt als Tier 1"
+    cell: "8,44%"
+    cell_unit: "%"
+    note: "KM1 row 14."
+  hqla:
+    value: 7957.938
+    doc: p3
+    page: 4
+    label: "Zähler der LCR"
+    cell: "7’957’938"
+    cell_unit: "CHF 1000"
+    note: "KM1 row 15, column 31.12.2025 = Q4 2025 average (footnote: simple average of month-end values, three data points per quarter)."
+  lcr:
+    value: 1.5412
+    doc: p3
+    page: 4
+    label: "LCR (%)"
+    cell: "154,12%"
+    cell_unit: "%"
+    note: "KM1 row 17, Q4 2025 average of month-end values."
+  nsfr:
+    value: 1.4417
+    doc: p3
+    page: 4
+    label: "NSFR (%)"
+    cell: "144,17%"
+    cell_unit: "%"
+    note: "KM1 row 20, 31.12.2025."
+notes: >-
+  Migros Bank has no subsidiaries requiring consolidation (p3 PDF page 3: 'Es bestehen keine
+  konsolidierungspflichtigen Beteiligungen ... kein Konzernabschluss'), so Pillar 3 and balance sheet are at
+  legal-entity (parent) level. Balance sheet: 'Bilanz per 31. Dezember 2025', AR PDF page 7.

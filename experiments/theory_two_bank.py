@@ -1,4 +1,4 @@
-"""Two-bank P1/P2 region scan (spec section 10, ADR-0012). Writes results/<run_id>/ with a manifest.
+"""Two-bank P1/P2 region scan (spec section 10, ADR-0013). Writes results/<run_id>/ with a manifest.
 
 Usage: uv run python experiments/theory_two_bank.py [experiments/configs/theory/two_bank.yaml]
 

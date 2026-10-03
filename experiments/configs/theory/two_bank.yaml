@@ -1,4 +1,4 @@
-# Two-bank theory scan (spec section 10, ADR-0012, docs/outputs/theory_note.md).
+# Two-bank theory scan (spec section 10, ADR-0013, docs/outputs/theory_note.md).
 # Read by experiments/theory_two_bank.py (own strict schema), NOT by financeos.config: this file lives in a
 # subfolder so tests/test_config.py does not glob it. Every value is an uncalibrated mechanism parameter
 # [ASSUMPTION]; `base` copies theory.one_factor.ToyConfig defaults so the scan nests the existing toy.

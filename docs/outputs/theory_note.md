@@ -3,7 +3,7 @@
 FinanceOS (working title). Status: **draft, 2026-10-03**. Every formula below is a draft until reviewed
 against a primary source or a test; open items are marked [VERIFY]. All parameters are uncalibrated
 mechanism parameters [ASSUMPTION]. rho_A is a latent mechanism parameter (ADR-0003), not a measured
-property of any bank. Code: `src/financeos/theory/two_bank.py`; choices: ADR-0012; spec section 10.
+property of any bank. Code: `src/financeos/theory/two_bank.py`; choices: ADR-0013; spec section 10.
 
 ## 0. Positioning (ADR-0009)
 
@@ -25,7 +25,7 @@ benefit in realised default losses and asks where the wedge survives.
 
 ## 1. Model
 
-Assumptions are tagged [A1]-[A9]; each is a modelling choice that can move results (ADR-0012).
+Assumptions are tagged [A1]-[A9]; each is a modelling choice that can move results (ADR-0013).
 
 - [A1] One pool of m applicants (`n_borrowers`), true riskiness x_j ~ N(0, 1) i.i.d.
 - [A2] Default: D_j = 1[x_j + sqrt(beta) M + sqrt(1 - beta) eta_j > d], eta_j ~ N(0, 1) i.i.d.,

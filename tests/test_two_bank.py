@@ -1,4 +1,4 @@
-"""Tests for financeos.theory.two_bank (spec section 10, ADR-0012, docs/outputs/theory_note.md)."""
+"""Tests for financeos.theory.two_bank (spec section 10, ADR-0013, docs/outputs/theory_note.md)."""
 import numpy as np
 import pytest
 from scipy import integrate, stats

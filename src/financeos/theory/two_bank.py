@@ -9,7 +9,7 @@ Both banks screen the same pool of `n_borrowers` applicants and each approves th
 `approval_share` with the lowest estimates (rank rule, as in `one_factor.simulate`). Borrower j
 defaults iff x_j + sqrt(beta) M + sqrt(1 - beta) eta_j > d.
 
-Semi-analytic solution (derivation and assumptions: docs/outputs/theory_note.md; choices: ADR-0012):
+Semi-analytic solution (derivation and assumptions: docs/outputs/theory_note.md; choices: ADR-0013):
 1. Conditional on the macro shock M, every moment of the two banks' default counts is a
    one-dimensional integral over the true riskiness x (composite Gauss-Legendre, deterministic).
 2. The rank rule is handled through the influence function of the sample quantile, which gives the
@@ -322,7 +322,7 @@ def evaluate_profile(cfg: TwoBankConfig, techs: Profile) -> ProfileResult:
 # --- private and social choice -----------------------------------------------------------------
 
 def private_cost(cfg: TwoBankConfig, result: ProfileResult, bank: int) -> float:
-    """J_i = E[L_i] + lambda * P(F_i) (spec section 3; adoption costs equal, ADR-0012)."""
+    """J_i = E[L_i] + lambda * P(F_i) (spec section 3; adoption costs equal, ADR-0013)."""
     return result.mean_loss[bank] + cfg.private_failure_cost * result.p_fail[bank]
 
 

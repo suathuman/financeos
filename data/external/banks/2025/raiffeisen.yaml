@@ -1,0 +1,149 @@
+bank_id: raiffeisen
+name: Raiffeisen Gruppe
+category: raiffeisen
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: Raiffeisen Gruppe Geschäftsbericht 2025
+    url: https://www.raiffeisen.ch/content/dam/www/rch/ueber-uns/raiffeisen-gruppe/geschaeftsberichte/2025/geschaeftsbericht-2025-raiffeisen-gruppe.pdf
+    sha256: 460b39dc5c4d2802abbdb1138c14b1457acf356fa9d1849692e7741a4094bce0
+    retrieved: 2026-10-03
+    language: de
+  p3:
+    title: Raiffeisen Aufsichtsrechtliche Offenlegung per 31. Dezember 2025
+    url: https://www.raiffeisen.ch/content/dam/www/rch/ueber-uns/raiffeisen-gruppe/geschaeftsberichte/2025/aufsichtsrechtliche-offenlegung-2025-raiffeisen-gruppe.pdf
+    sha256: e1ab6c3aed4873be70390d49440bab092a29522d93cf007cab6d1c5e27b786b5
+    retrieved: 2026-10-03
+    language: de
+fields:
+  total_assets:
+    value: 322984.015
+    doc: ar
+    page: 91
+    label: Total Aktiven
+    cell: "322’984’015"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 24869.809
+    doc: ar
+    page: 92
+    label: Total Eigenkapital (mit Minderheitsanteilen)
+    cell: "24’869’809"
+    cell_unit: CHF 1000
+    note: Incl. minority interests (-45.943 mn); excl. minorities 24’915’752 (CHF 1000).
+  liquid_assets:
+    value: 39071.896
+    doc: ar
+    page: 91
+    label: Flüssige Mittel
+    cell: "39’071’896"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 6925.446
+    doc: ar
+    page: 91
+    label: Forderungen gegenüber Banken
+    cell: "6’925’446"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 12867.942
+    doc: ar
+    page: 91
+    label: Forderungen gegenüber Kunden
+    cell: "12’867’942"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 230912.594
+    doc: ar
+    page: 91
+    label: Hypothekarforderungen
+    cell: "230’912’594"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 17664.436
+    doc: ar
+    page: 91
+    label: Finanzanlagen
+    cell: "17’664’436"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 24204.91
+    doc: ar
+    page: 92
+    label: Verpflichtungen gegenüber Banken
+    cell: "24’204’910"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 225780.719
+    doc: ar
+    page: 92
+    label: Verpflichtungen aus Kundeneinlagen
+    cell: "225’780’719"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 37460.261
+    doc: ar
+    page: 92
+    label: Anleihen und Pfandbriefdarlehen
+    cell: "37’460’261"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 24811.0
+    doc: p3
+    page: 10
+    label: Hartes Kernkapital (CET1)
+    cell: "24’811"
+    cell_unit: CHF mn
+    note: KM1 row 1 (standard regime); row 11 'Systemrelevanz-Regime' CET1 is 21’275.
+  rwa:
+    value: 101966.0
+    doc: p3
+    page: 10
+    label: RWA
+    cell: "101’966"
+    cell_unit: CHF mn
+    note: KM1 row 4, after the voluntary 80% output floor.
+  cet1_ratio:
+    value: 0.243
+    doc: p3
+    page: 10
+    label: CET1-Quote
+    cell: "24,3%"
+    cell_unit: "%"
+    note: Printed with one decimal only.
+  leverage_ratio:
+    value: 0.079
+    doc: p3
+    page: 11
+    label: wirkung einer vorübergehenden Ausnahme von Zentralbankguthaben
+    cell: "7,9%"
+    cell_unit: "%"
+    note: KM1 row 14 (label wraps over two lines; the fragment is the second line, which carries the 31.12.2025 value). Rows 14/14b are both 7.9%.
+  hqla:
+    value: 50147.0
+    doc: p3
+    page: 11
+    label: Zähler der LCR
+    cell: "50’147"
+    cell_unit: CHF mn
+    note: KM1 row 15, Q4 2025 average of daily end-of-day values (footnote 6).
+  lcr:
+    value: 1.629
+    doc: p3
+    page: 11
+    label: LCR
+    cell: "162,9%"
+    cell_unit: "%"
+    note: KM1 row 17, Q4 2025 average.
+  nsfr:
+    value: 1.309
+    doc: p3
+    page: 11
+    label: NSFR
+    cell: "130,9%"
+    cell_unit: "%"
+notes: >-
+  Scope: consolidated Raiffeisen Gruppe (Raiffeisen banks + Raiffeisen Schweiz); the Pillar 3 disclosure
+  is published for the group and its capital consolidation scope matches the consolidated accounts
+  (p3 intro). Balance sheet (AR pp. 91-92) columns are 31.12.2024 then 31.12.2025; the 2025 column was used.
