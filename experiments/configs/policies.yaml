@@ -1,0 +1,8 @@
+extends: base.yaml
+policies:
+  - {name: adoption_cap, max_provider_share: 0.4}
+  - {name: fallback_model, crosscheck_share: 0.2, disagreement_threshold: 0.5}
+  - {name: reference_portfolio, detection_lag_steps: 2}
+  - {name: concentration_addon, cet1_addon_per_hhi: 0.02}
+  - {name: human_override, share: 0.2}
+report_costs: [accuracy_loss, credit_supply_change]

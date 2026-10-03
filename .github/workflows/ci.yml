@@ -1,0 +1,16 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard - private/ and data must never be tracked (Hard Rule 10)
+        run: |
+          if git ls-files | grep -E '^(private/|results/|data/(raw|processed)/)' | grep -v '/\.gitkeep$'; then
+            echo "Forbidden files are tracked"; exit 1; fi
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --all-extras --locked
+      - run: make check

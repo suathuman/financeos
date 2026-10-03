@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "financeos"
+version = "0.0.2"
+description = "Measuring and simulating systemic AI risk in banking (working title, research prototype)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Unreleased; proposed Apache-2.0 pending ADR-0004" }
+dependencies = ["numpy>=1.26", "scipy>=1.11", "pandas>=2.1", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.5", "mypy>=1.10"]
+data = ["polars>=1.0", "duckdb>=1.0", "pyarrow>=15", "pymupdf>=1.24"]
+viz = ["plotly>=5", "streamlit>=1.35", "networkx>=3.2"]
+perf = ["numba>=0.60"]
+docs = ["mkdocs>=1.6", "mkdocs-material>=9"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/financeos"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "--strict-markers"
+markers = [
+  "invariant: engine invariants from CLAUDE.md section 6",
+  "calibration: data reconciliation checks",
+  "slow: long-running tests (excluded from quick runs)",
+]
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "NPY", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true

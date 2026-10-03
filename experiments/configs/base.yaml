@@ -1,0 +1,12 @@
+# Config loader (financeos.config, M1) must validate: `extends` merge, unknown keys rejected,
+# grid keys override scalar keys of the same name.
+n_banks: 25
+include_rest_of_system: true
+network: {method: ensemble, draws: 20}
+shock: {type: rate, size_bp: 200}
+credit: {sigma_H: 0.8, accuracy_gain: 0.3, rho_A: 0.8, providers: 1}   # sigma_A = sigma_H - accuracy_gain (ADR-0007)
+adoption: {alpha: 0.7, assignment: by_size}
+channels: {clearing: true, firesale: true, housing: true, run: true, ai_signal: true, default_costs: true}
+policy: none
+seeds: 200
+outputs: [L_sys, F_n, F_a, dCredit, LiqShort, TTF]

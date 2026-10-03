@@ -1,0 +1,8 @@
+extends: base.yaml
+grid:
+  rho_A: [0.0, 0.5, 1.0]
+  alpha: [0.0, 0.5, 1.0]
+  accuracy_gain: [0.1, 0.3]
+  shock.type: [rate, housing]     # grid over base.shock.type (dotted path)
+network: {method: ensemble, draws: 3}
+seeds: 20

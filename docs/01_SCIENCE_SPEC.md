@@ -1,0 +1,158 @@
+# 01 — Science specification (single source of truth for the economics)
+
+Notation: banks i = 1..N; borrowers j; providers g; time steps t = 0..T (default T = 12, weekly).
+All money in CHF millions. All rates as decimals. Every parameter lives in `experiments/configs/` and
+`assumptions.yml` with a source or a `[ASSUMPTION]` tag.
+
+## 1. Research questions
+
+- **RQ-core (paper 1):** When is privately optimal adoption of a more accurate shared AI credit model
+  systemically dominated, and how large is the gap? (P1-P4)
+- RQ1: How measurable are AI provider/model/data dependencies of Swiss banks from public sources?
+- RQ2: How do systemic outcomes respond to decision-error correlation rho under rate, housing,
+  liquidity and combined shocks? (H1 sanity, H2 nonlinearity)
+- RQ3: Which policies (adoption cap, fallback model, supervisory reference portfolio, concentration
+  capital add-on, human override) reduce systemic loss, at what accuracy/credit cost?
+- RQ4: When do synchronized AI reactions produce dynamics distinct from a conventional run? (H4)
+- RQ5: How sensitive is a 2023 Credit Suisse diagnostic narrative to hypothetical AI adoption? (counterfactual)
+
+## 2. Credit decision layer (the AI channel)
+
+Borrower j in segment s has true latent riskiness x_j ~ F_s. Bank i's estimate:
+
+    xhat_ij = x_j + e_ij
+    e_ij    = sigma_i * ( sqrt(rho_i) * C_{g(i), j} + sqrt(1 - rho_i) * U_ij )
+
+- C_{g,j}: provider-level common error for borrower j (shared by all banks on provider g).
+- U_ij: bank-specific error. Independent standard normals.
+- Technology A (shared model of provider g): sigma_i = sigma_A, rho_i = rho_A.
+- Technology H (in-house): sigma_i = sigma_H, rho_i = 0.
+- Accuracy gain (config key `accuracy_gain`): g = sigma_H - sigma_A >= 0, with sigma_H fixed at its
+  config value, so sigma_A = sigma_H - g. Configs give either (sigma_A, sigma_H) or (sigma_H,
+  accuracy_gain), never all three (ADR-0007).
+- Neutrality checks (ADR-0007): alpha = 0 makes rho_A irrelevant; sigma_A = sigma_H with rho_A = 0
+  makes alpha irrelevant. rho_A = 0 alone does not, because adopters keep the accuracy advantage.
+- Generalized pairwise structure for RQ1 mapping (Kikuchi-type, preprint, [VERIFY]):
+  corr(e_i, e_k) = rho_0 + delta_P * 1[g(i) = g(k)] + delta_D * overlap_data(i, k).
+
+Lending rule: bank i approves borrowers with xhat_ij below its threshold tau_i (risk appetite set so
+that approval share matches calibrated loan growth). Approved loans enter the balance sheet by segment
+(mortgage by region, corporate, consumer).
+
+Key property: adopters of the same provider approve largely the **same mis-scored borrowers**, so their
+realized credit losses are correlated even with identical average quality. This is the AI channel.
+
+Defaults under shock s: D_j = 1[ x_j + sqrt(beta) * M_s + sqrt(1-beta) * eta_j > d_s ].
+Loss for bank i in segment s: LGD_s(t) * sum over approved defaults * exposure.
+
+**Vasicek bridge (for exposition only):** this is a one-factor structure in the family of the Vasicek /
+Basel IRB ASRF model; there rho is asset correlation, here decision-error correlation. Not the same
+object. Say so in every text that uses the analogy.
+
+## 3. Adoption decision (P1) and social optimum
+
+Each bank chooses technology T_i in {A, H} to minimize private expected cost:
+
+    J_i(T_i; T_-i) = E[ credit losses_i ] + c_T + lambda_i * E[ own failure cost ]
+
+taking others' choices as given. Private equilibrium alpha_priv = share of A in the Nash outcome
+(compute by best-response iteration on a grid; report multiple equilibria if found).
+
+Social planner chooses the adoption profile (or share alpha with a fixed assignment rule, by size and
+random draws) to minimize:
+
+    W(alpha) = E[ L_sys(alpha) ] + kappa * Q_0.99[ L_sys(alpha) ]
+
+Externality: EXT = W(alpha_priv) - W(alpha*). Report EXT in CHF and as % of system equity, with CIs.
+
+## 4. Balance sheets
+
+Assets: mortgages by region r, corporate loans, consumer loans, marketable securities (HQLA L1, L2),
+interbank assets, cash/central-bank reserves. Liabilities: retail deposits (sticky, flighty), wholesale
+funding, interbank liabilities, bonds; equity E_i = assets - liabilities.
+Capital ratio CET1_i proxy = E_i / RWA_i (RWA from Pillar 3 or a documented risk-weight map).
+Liquidity: LCR-style buffer = HQLA after haircuts / stressed outflows over horizon.
+
+Failure rule (two triggers, both reported): solvency failure if E_i <= f_E * RWA_i (default f_E = 0,
+alternative = regulatory minimum); liquidity failure if a funding need cannot be met after selling HQLA
+and eligible assets at fire-sale prices.
+
+## 5. Amplification channels (each switchable for ablation)
+
+1. **Interbank clearing (primary):** Eisenberg-Noe (2001) greatest clearing vector on the reconstructed
+   network; extension: Rogers-Veraart default costs [VERIFY] as alternative spec.
+2. **Fire sales:** asset k price P_k(t) = P_k(0) * exp( - theta_k * Q_k(t) / depth_k ), Q_k = total
+   sold. Banks sell to (a) restore leverage target (Greenwood-Landier-Thesmar-type rule [VERIFY]) or
+   (b) cover liquidity shortfall. Mark-to-market losses hit all holders.
+3. **Housing feedback:** regional price index HPI_r(t+1) = HPI_r(t) * (1 + eta_ms * g_credit_r(t) +
+   shock_r(t)); collateral -> LTV -> LGD_mortgage. eta_ms range from Swiss evidence; sensitivity band.
+4. **Run / deposit flight:** flighty deposits leave when E_i/RWA_i falls below threshold or when a
+   public distress signal fires; outflow share per step is a parameter.
+5. **AI-signal feedback (ABRI channel):** each step banks read a market signal (prices, spreads, peer
+   distress) through their model. Response r_i(t) = 1[ signal_i(t) > threshold ], with
+   signal_i = common market signal + model error (shared for adopters, idiosyncratic otherwise).
+   Response: cut new lending by k_cut and sell securities by s_sell. Adopters respond synchronously.
+
+**DebtRank role (ADR-0002):** impact/centrality diagnostic computed on the same network, and an
+alternative contagion specification for robustness. Never stacked on top of Eisenberg-Noe in the same run.
+
+## 6. One simulation run (order of operations)
+
+1. Load config: N, network draw, rho, alpha (or adoption profile), policy, shock, seed.
+2. t = 0: generate borrower pools, scoring errors, approvals -> initial balance sheets reconcile to data.
+3. Apply shock s (rate +200bp -> PD and debt-service; housing -15%; liquidity -20% funding; combined).
+4. For t = 1..T until convergence: realize defaults -> losses -> housing update -> AI-signal reactions
+   -> deposit flows -> fire-sale round -> clearing -> update equity/liquidity -> failure checks.
+5. Record outcome vector (section 7) and channel bookkeeping for attribution.
+
+## 7. Outcome vector (never collapse to one number without reporting components)
+
+| Symbol | Definition |
+| --- | --- |
+| L_sys | Primary: total equity loss across banks (CHF) + deadweight default costs. Deadweight costs are a switchable component (`channels.default_costs`); with all amplification channels and default costs off, L_sys equals the sum of direct credit losses (engine invariant) |
+| F_n, F_a | Number of failed banks; asset share of failed banks |
+| dCredit | Change in new lending vs no-shock baseline (%) |
+| LiqShort | Total unmet liquidity need (CHF) |
+| TTF | Steps until first failure (inf if none) |
+| Tail | p95, p99 of L_sys over seeds x network draws |
+
+## 8. Measures
+
+- DeltaL(rho, s) = L_sys(rho, s) - L_sys(0, s)   [always reported]
+- SAR(rho, s) = DeltaL / L_sys(0, s) only if L_sys(0, s) > epsilon; else undefined (report DeltaL, Tail)
+- EXT (section 3), Diversity Benefit = W(policy off) - W(policy on), plus policy cost columns
+- PC = HHI of provider shares (asset-weighted); DC = data-source concentration; MC = mean pairwise
+  correlation of decisions on a common synthetic applicant set; ASCM = weighted composite, weights are a
+  sensitivity dimension, components always shown
+- ABRI = asset share of banks reacting within window w to a common signal x reaction speed
+- Attribution: exact Shapley over 5 channels {AI correlation, housing, fire sale, clearing, run}
+  using 2^5 on/off runs with common random numbers; report efficiency check (sum = total).
+
+## 9. Hypotheses (pre-registered before the confirmatory run)
+
+- **P1 (private equilibrium):** if sigma_A < sigma_H and c_A <= c_H, adoption of A is a best response.
+- **P2 (main):** there exists a non-empty region of (sigma_H - sigma_A, rho_A, fire-sale depth,
+  capital) where W(alpha = 1) > W(alpha*) with alpha* < 1.
+  Decision rule: supported if, in at least 80% of network-ensemble draws, the 95% bootstrap CI of
+  W(1) - W(alpha*) excludes 0 for at least one pre-specified grid cell. Null: no such cell.
+- **P3 (policy):** fallback-model and adoption-cap policies reduce W inside the P2 region; report the
+  accuracy cost. Compare against concentration capital add-on.
+- **P4 (boundary):** the P2 region expands with fire-sale depth and network density, shrinks with
+  capital buffers. Report boundary shifts.
+- H1 (sanity, not a finding): holding sigma fixed, higher rho weakly raises tail loss.
+- H2: rho-loss relation nonlinear (test convexity / threshold via segmented regression).
+- H4: synchronized AI reactions shorten TTF vs the same model with the AI-signal channel off.
+
+## 10. Stylized theory module (financeos.theory)
+
+Two-bank and N-bank versions of sections 2-3 with a convex failure cost phi * (failed share)^gamma.
+Goal: show analytically or semi-analytically that P2 requires gamma > 1 (convexity) and characterize
+how the region depends on (sigma_A, sigma_H, rho_A, gamma). The full engine must reproduce the toy
+model's qualitative result when all extra channels are off (nesting test).
+Implemented now: `financeos/theory/one_factor.py` (Monte Carlo toy). To do: closed-form two-bank case.
+
+## 11. Known limits (must appear in every paper/proposal)
+
+rho and sigma are not observed; interbank exposures are reconstructed; behaviour is rule-based;
+results are mechanism sensitivities for a stylized Swiss system, not forecasts; historical
+counterfactuals are simulations, not recovered facts.

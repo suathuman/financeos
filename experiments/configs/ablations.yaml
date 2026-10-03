@@ -1,0 +1,6 @@
+extends: base.yaml
+# SKELETON (M4). Exact Shapley over 5 channels: 2^5 on/off runs per selected cell, common random numbers.
+# "AI correlation off" means rho_A = 0 (sigma advantage kept; see ADR-0007).
+channels_to_ablate: [ai_correlation, housing, firesale, clearing, run]
+cells: []          # fill from P2 region after the pilot (M4); never chosen after seeing confirmatory results
+seeds: 200

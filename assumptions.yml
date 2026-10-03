@@ -1,0 +1,21 @@
+# Every economic assumption lives here with a source or [ASSUMPTION]. Code reads, never hard-codes.
+calibration:
+  reconciliation_tolerance: 0.05        # [ASSUMPTION] justify vs reporting differences
+time:
+  steps: 12                             # weekly steps, [ASSUMPTION]
+credit:
+  sigma_shared_range: [0.3, 0.8]        # [VERIFY] map to scorecard AUC ranges (G23)
+  sigma_inhouse_range: [0.5, 1.0]       # [VERIFY]
+  rho_shared_range: [0.0, 1.0]          # swept, ADR-0003
+  lgd_mortgage_base: null               # [VERIFY] Swiss sources
+housing:
+  credit_price_elasticity_range: null   # [VERIFY] G11
+shocks:
+  rate_bp: 200                          # dossier; align with SNB FSR 2026 scenarios [VERIFY]
+  housing_drop: 0.15                    # dossier; [VERIFY]
+  funding_drop: 0.20                    # [ASSUMPTION]
+firesale:
+  price_impact_form: exponential        # spec 5.2
+  depth: null                           # [VERIFY]
+failure:
+  solvency_threshold: 0.0               # alt: regulatory minimum

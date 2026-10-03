@@ -1,0 +1,67 @@
+# 02 — Architecture
+
+Principle: one economic engine in `src/financeos`; every interface (dashboard, simulator, API, paper
+figures) calls it. No economic logic outside the package.
+
+## 1. Package map and contracts
+
+| Module | Key objects / functions | Contract |
+| --- | --- | --- |
+| `theory.one_factor` | `ToyConfig`, `simulate`, `adoption_sweep`, `private_loss` | Implemented. Stylized P1/P2 model. |
+| `data.sources` | `fetch_snb(...)`, `load_pillar3(...)`, `Snapshot` | Downloads raw files, writes `data/raw/<source>/<date>/` + `provenance.json` |
+| `data.build` | `build_bank_table(snapshot) -> pd.DataFrame` | Schema `bank` (docs/03_DATA_SPEC.md); imputed flags |
+| `network.reconstruct` | `maximum_entropy`, `minimum_density`, `ensemble` | Marginals matched, zero diagonal; ensemble seeded |
+| `network.graph` | `DependencyGraph(banks, interbank, providers, data_sources)` | Multilayer view; export to dashboard |
+| `credit.decisions` | `score_and_approve(pool, banks, tech, cfg, rng)` | Implements spec section 2 |
+| `credit.housing` | `update_hpi(...)`, `mortgage_lgd(...)` | Spec section 5.3 |
+| `engine.state` | `@dataclass SystemState` (balance sheets, prices, hpi, flags) | Immutable snapshots per step |
+| `engine.clearing` | `eisenberg_noe(L, e)` | Implemented |
+| `engine.debtrank` | `debtrank(A, E, h0)` | Implemented (diagnostic) |
+| `engine.firesale` | `firesale_round(state, cfg)` | Spec 5.2 |
+| `engine.liquidity` | `deposit_flows(...)`, `liquidity_shortfall(...)` | Spec 5.4 |
+| `engine.aisignal` | `ai_reactions(state, techs, cfg, rng)` | Spec 5.5 |
+| `engine.run` | `run(config, seed) -> RunResult` | Spec section 6; deterministic |
+| `metrics.outcomes` | `outcome_vector(result)`; `delta_l`, `sar`, `tail` | Spec 7-8 |
+| `metrics.indices` | `pc_hhi`, `dc`, `mc`, `ascm`, `abri` | Spec 8 |
+| `counterfactual.adoption` | `best_response_equilibrium`, `social_optimum`, `externality` | Spec 3 |
+| `counterfactual.shapley` | `channel_shapley(config, channels)` | Exact 2^k, efficiency check |
+| `policy.rules` | `Policy` dataclasses -> config overrides | Adoption cap, fallback model, reference portfolio, capital add-on, override |
+| `history.cs2023` | `diagnostic_targets()`, `run_diagnostic()` | Targets fixed before fitting |
+| `climate.regional` | `hazard_collateral_shock(region, severity)` | One region in MVP |
+| `passport.schema` | JSON Schema + `validate`, `generate_synthetic` | No personal data |
+| `simulator.game` | `Game`, `Round`, `score()` | Calls engine.run only |
+| `api` | `financeos.api.run_scenario(...)`; FastAPI app in v2 | Thin wrapper |
+| `experiments` (CLI) | `run <config>`, `figures <results>` | Writes manifest.json |
+
+## 2. Data flow
+
+```
+raw public data -> data.build -> bank table + marginals -> network.reconstruct (ensemble)
+      -> DependencyGraph (+ provider/data layer from Passport or RQ1 proxies)
+      -> engine.run(config: shock, rho, alpha, policy, seed)  <- credit.decisions, credit.housing
+      -> metrics + counterfactual (equilibrium, optimum, Shapley)
+      -> results/<run_id>/ (parquet + manifest.json) -> figures / dashboard / simulator / API
+```
+
+## 3. Repository layout
+
+```
+financeos/
+  CLAUDE.md  README.md  CHANGELOG.md  Makefile  pyproject.toml  assumptions.yml
+  .claude/commands/        next, audit, review, experiment, release
+  src/financeos/           package (see map)
+  tests/                   unit + property + invariant tests
+  experiments/configs/     base, pilot_grid, rq2_confirmatory, policies, ablations
+  schemas/                 decision_passport.schema.json
+  data/{raw,processed,synthetic}/   raw not in git; processed via DVC or hashes
+  results/                 not in git; manifests archived on release
+  apps/dashboard/          Streamlit (MVP)
+  notebooks/               exploration only; nothing in the paper comes from a notebook
+  docs/                    specs, plans, ADRs, outputs/
+  private/                 never in git
+```
+
+## 4. Performance budget
+
+Target < 50 ms per run for N = 25, T = 12 (vectorized NumPy, Numba for the step loop if needed).
+Before any large grid: time 1% sample, extrapolate, report. Use common random numbers across cells.

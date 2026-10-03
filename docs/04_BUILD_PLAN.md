@@ -1,0 +1,72 @@
+# 04 — Build plan (2 Oct 2026 -> 31 Mar 2027)
+
+Rules: one task per PR; tests first; gate must pass before the next milestone's core tasks; extension
+tasks may slip, core tasks may not. Cloud-session credits (250 USD) expire 5 Nov 2026 08:59 CET -> front-load heavy work
+(M0-M2) into cloud sessions. Weekly hours budget: Oct-Jan ~20 h, Feb-Mar ~12 h, Apr-Jun <= 4 h (exam).
+
+## M0 — Bootstrap (2-9 Oct)
+- [x] Repo kit, CLAUDE.md, specs, ADRs, gap register
+- [x] Theory toy model + tests; EN clearing; linear DebtRank; maxent reconstruction
+- [x] CI (GitHub Actions: ruff, mypy, pytest) on a private repo
+- [x] `uv` lockfile; `make check` green in CI
+- [ ] `docs/related_work_search.md` first search pass (all queries logged; verify every URL in 09, G34)
+Acceptance: CI green on a clean clone.
+
+## M1 — Theory note + data v0 (10-23 Oct)
+- [ ] `financeos.config` loader + schema tests (G35) — needed by every later task
+- [ ] Two-bank closed-form/semi-analytic P1/P2 in `theory/two_bank.py` + derivation in `docs/outputs/theory_note.md`
+- [ ] Toy figure: alpha x accuracy-gain heatmap with private-equilibrium and optimum lines
+- [ ] SNB fields audit: which items are bank-level (write result into GAP_REGISTER G10)
+- [ ] `data.sources` + `data.build` for 10 banks with provenance
+Gate G0: toy shows (or fails to show) an interior optimum; result recorded either way.
+
+## M2 — Network + engine core (24 Oct - 4 Nov, cloud deadline)
+- [ ] Minimum-density reconstruction + ensemble generator + tests
+- [ ] `SystemState`, fire-sale round, liquidity/deposit module, failure rules
+- [ ] `engine.run` deterministic loop; all invariants as property tests
+- [ ] Bank table extended to 20-30 banks + rest-of-system node; reconciliation report
+Gate G1: invariants pass; reconciliation within tolerance; nesting test vs toy model passes.
+
+## M3 — AI channel + outcomes (5-20 Nov)
+- [ ] `credit.decisions` (spec 2) with provider groups; `credit.housing`
+- [ ] `engine.aisignal` (spec 5.5)
+- [ ] Outcome vector, DeltaL/SAR/tail, indices PC/MC/DC/ASCM/ABRI
+- [ ] Pilot grid run + runtime extrapolation
+Gate G2: rho-outcome pilot curves for 3 shocks with network bands.
+
+## M4 — Counterfactuals, policies, attribution, demo v0 (21 Nov - 11 Dec)
+- [ ] Best-response equilibrium + social optimum + EXT with bootstrap CIs
+- [ ] Exact Shapley over 5 channels with efficiency check
+- [ ] Policies: adoption cap, fallback model, reference portfolio, capital add-on, override
+- [ ] Ablation suite; Streamlit demo v0 (four worlds story)
+Gate G3: main heatmap with equilibrium/optimum lines reproducible by one command.
+
+## M5 — Extension A + C foundations (12 Dec - 8 Jan)
+- [ ] Passport JSON Schema + validator + synthetic generator; FINMA mapping table in docs
+- [ ] RQ1 pipeline v0 on 10 annual reports with human review queue
+- [ ] CS 2023 diagnostic: targets + event window written and frozen BEFORE any fitting
+- [ ] Climate layer: one regional collateral scenario
+- [ ] Zurich Principles draft v0 (2 pages, voluntary, academic)
+
+## M6 — Extension B + confirmatory run (9-29 Jan)
+- [ ] Flight Simulator MVP (single player, 6 rounds, component scores shown)
+- [ ] `pip install financeos` + API docs (MkDocs)
+- [ ] Freeze `docs/preregistration.md` (date + hash), optionally post to OSF (Suat decides)
+- [ ] Confirmatory run + all figures
+Gate G4: every layer has a working MVP; confirmatory results archived with manifests.
+
+## M7 — Writing + outreach pack (30 Jan - 14 Feb)
+- [ ] Working paper v1; theory note final; methods appendix
+- [ ] 2-page memo, 1-page lay summary EN + DE, 10-slide deck, 12-page proposal
+- [ ] External proofreading (EN, DE); release checklist (`/release`)
+Gate G5: outreach pack v1 frozen 14 Feb (first feedback meetings start 15 Feb).
+
+## M8 — Feedback cycle + v1.0 (15 Feb - 31 Mar)
+- [ ] Apply feedback from each meeting (log in STATUS)
+- [ ] Zurich Principles v1 with legal review input
+- [ ] 15 Mar code freeze; 31 Mar release v1.0 (public only if Suat approves); SSRN posting decision
+Gate G6 ("100%"): section 4 of docs/00_PROJECT_BRIEF.md satisfied.
+
+## After March
+Apr-Jun maintenance only (exam). Jul-Sep: education study design, journal submission prep,
+RQ1 expansion, v2 features (multi-player simulator, hosted API, more institutions).
