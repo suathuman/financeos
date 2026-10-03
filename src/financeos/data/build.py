@@ -1,0 +1,486 @@
+"""Bank table (schema ``bank``, docs/03_DATA_SPEC.md section 7, ADR-0014).
+
+Sample banks come only from verified extract fields (``load_verified``). One rest-of-system node per SNB
+bank category = SNB parent-company aggregate minus the sample banks of that category, so that totals over
+all nodes equal the SNB aggregate "Banks in Switzerland". Consolidation mismatches (group-scope banks
+subtracted from a parent-company aggregate) are reported in ``BankBuild.reconciliation`` and
+``BankBuild.cross_category``, never corrected silently.
+
+Units: amounts in CHF millions, ratios as decimals. Sources: bank annual reports + Pillar 3 at
+31.12.2025 (ADR-0012), SNB snapshot ``data/external/snb/2026-10-03`` (babilpobgua, babilpobgka,
+babilhypisdpua, bastrbwa, verzbankenkonzern).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import yaml
+
+from financeos.data.bank_extracts import ExtractError, load_extract, load_verified
+from financeos.data.snb import (
+    ALL_BANKS,
+    CODE_BY_GROUP,
+    SNB_CATEGORIES,
+    SnbError,
+    cube_dimension_items,
+    load_bank_list,
+    load_cube,
+    verify_snapshot,
+)
+
+REPO = Path(__file__).resolve().parents[3]
+DEFAULT_BANKS_DIR = REPO / "data" / "external" / "banks" / "2025"
+DEFAULT_SNB_LIST = REPO / "data" / "external" / "banks" / "snb_list_2025.yaml"
+DEFAULT_SNB_DIR = REPO / "data" / "external" / "snb" / "2026-10-03"
+
+# Pre-set reconciliation tolerance (spec section 7): totals over all nodes vs SNB A30, relative.
+RECONCILE_RTOL = 1e-9
+
+# bank field -> (extract field, status for sample banks, SNB parent-cube item for rest nodes)
+# Status "proxy" = nearest published line, ADR-0014 point 2. Equity in the cube: see ``_cube_value``.
+SNB_BACKED: dict[str, tuple[str, str, str]] = {
+    "total_assets": ("total_assets", "observed", "TOT"),
+    "equity": ("total_equity", "observed", "EQUITY"),
+    "mortgages": ("mortgage_loans", "observed", "HYP"),
+    "corporate_loans": ("due_from_customers", "proxy", "FKU"),
+    "securities": ("financial_investments", "proxy", "FAN"),
+    "interbank_assets": ("due_from_banks", "observed", "FBA"),
+    "interbank_liabilities": ("due_to_banks", "observed", "VBA"),
+    "customer_deposits": ("customer_deposits", "observed", "VKE"),
+    "liquid_assets": ("liquid_assets", "observed", "FMI"),
+}
+# Fields with no SNB counterpart: observed for sample banks, missing for rest nodes.
+BANK_ONLY: dict[str, str] = {
+    "cet1_ratio": "cet1_ratio",
+    "rwa": "rwa",
+    "hqla": "hqla",
+    "lcr": "lcr",
+    "nsfr": "nsfr",
+    "cet1_capital": "cet1_capital",
+    "leverage_ratio": "leverage_ratio",
+}
+NOT_PUBLISHED = ("deposits_retail", "deposits_wholesale")  # ADR-0014 point 3
+# Liabilities to third parties in the SNB cubes; equity = TOT1 minus their sum (ADR-0014 point 4).
+THIRD_PARTY_LIABILITIES = ("VBA", "WFG1", "VKE", "HGE1", "WBW1", "FFV1", "KOB", "APF", "REA1", "SON1", "RUE")
+
+VALUE_FIELDS = ("total_assets", "equity", "cet1_ratio", "rwa", "hqla", "lcr", "nsfr", "mortgages",
+                "corporate_loans", "securities", "interbank_assets", "interbank_liabilities",
+                "deposits_retail", "deposits_wholesale", "customer_deposits", "liquid_assets",
+                "cet1_capital", "leverage_ratio")
+STATUS_FIELDS = VALUE_FIELDS + ("mortgage_by_region",)
+COLUMNS = ("node_type", "bank_id", "label_public", "group", "snb_category", "scope", "snapshot_date",
+           "total_assets", "equity", "cet1_ratio", "rwa", "hqla", "lcr", "nsfr", "mortgages",
+           "mortgage_by_region", "corporate_loans", "securities", "interbank_assets", "interbank_liabilities",
+           "deposits_retail", "deposits_wholesale", "customer_deposits", "liquid_assets", "cet1_capital",
+           "leverage_ratio", "field_status", "imputed_fields")
+STATUSES = ("observed", "proxy", "assumption", "derived", "missing")
+
+
+class BuildError(ValueError):
+    """Inputs inconsistent (snapshot dates, SNB list match, partition of SNB categories)."""
+
+
+@dataclass(frozen=True)
+class BankBuild:
+    table: pd.DataFrame  # schema ``bank``, one row per node
+    reconciliation: pd.DataFrame  # per SNB category x SNB-backed field (G45)
+    cross_category: pd.DataFrame  # SNB-listed banks inside a group-scope sample bank, other category
+    mortgage_share_year: int  # year of the canton x category shares used (ADR-0014 point 5)
+    home_canton: pd.DataFrame  # cantonal sample banks: home-canton allocation and whether it was capped
+    inputs: dict[str, str]  # input file -> sha256
+
+
+def label_public(bank_id: str) -> str:
+    """Anonymous, stable label (spec 7.4): 'B-' + 4 upper-case hex of sha256('financeos:' + bank_id)."""
+    return "B-" + hashlib.sha256(f"financeos:{bank_id}".encode()).hexdigest()[:4].upper()
+
+
+def _cube_value(cube: dict[tuple[str, ...], float], year: str, item: str, code: str) -> float:
+    def get(i: str) -> float:
+        return cube.get((year, i, "T", code), 0.0)  # absent cell = not published = 0 for that item
+
+    if item == "EQUITY":
+        if (year, "TOT1", "T", code) not in cube:
+            return math.nan
+        return get("TOT1") - sum(get(i) for i in THIRD_PARTY_LIABILITIES)
+    if (year, item, "T", code) not in cube:
+        return math.nan
+    return get(item)
+
+
+def _mortgage_shares(snb_dir: Path, year: int) -> tuple[int, dict[str, dict[str, float]], list[str]]:
+    """Canton shares per SNB category from babilhypisdpua, latest year <= ``year`` with all 26 cantons."""
+    cube = load_cube(snb_dir / "babilhypisdpua.csv")
+    cantons = [c for c in cube_dimension_items(snb_dir / "babilhypisdpua.dimensions.json", "INLANDAUSLAND",
+                                               "CHE") if c != "CHE1"]
+    codes = cube_dimension_items(snb_dir / "babilhypisdpua.dimensions.json", "BANKENGRUPPE")
+    years = sorted({int(k[0]) for k in cube if int(k[0]) <= year}, reverse=True)
+    for y in years:
+        shares: dict[str, dict[str, float]] = {}
+        for code in codes:
+            vals = [cube.get((str(y), k, code)) for k in cantons]
+            if code != "S10" and all(v is not None for v in vals):
+                total = sum(v for v in vals if v is not None)
+                shares[code] = {k: (v or 0.0) / total for k, v in zip(cantons, vals, strict=True)}
+        if shares:
+            return y, shares, cantons
+    raise SnbError("babilhypisdpua: no year with canton x category values")
+
+
+def _allocate_cantonal(
+    banks: dict[str, tuple[float, str]], room: dict[str, float], share: dict[str, float]
+) -> dict[str, dict[str, float]]:
+    """Regional split of cantonal sample banks (ADR-0014 point 5), independent of bank order.
+
+    Pass 1: each bank's mortgages go to its home canton, capped at the category's room there
+    (share_{G10,k} x SNB G10 mortgages). Pass 2: each bank's excess is spread over the other cantons in
+    proportion to the room left after pass 1 (all excesses against the same room vector). If no room is
+    left, category shares are used instead (the report then shows negative cantons). ``room`` is drawn
+    down in place; ``banks`` maps bank_id -> (mortgages, home canton).
+    """
+    out = {b: dict.fromkeys(room, 0.0) for b in banks}
+    for b, (m, canton) in banks.items():
+        out[b][canton] = min(m, max(room[canton], 0.0))
+    for b in banks:
+        for k, v in out[b].items():
+            room[k] -= v
+    left = {k: max(v, 0.0) for k, v in room.items()}
+    for b, (m, canton) in banks.items():
+        excess = m - out[b][canton]
+        if excess <= 0:
+            continue
+        weights = {k: v for k, v in left.items() if k != canton}
+        if sum(weights.values()) <= 0:
+            weights = {k: share[k] for k in weights}
+        wsum = sum(weights.values())
+        for k, w in weights.items():
+            add = excess * w / wsum
+            out[b][k] += add
+            room[k] -= add
+    return out
+
+
+def build(
+    banks_dir: str | Path,
+    snb_dir: str | Path,
+    snb_list: str | Path,
+) -> BankBuild:
+    """Build the bank table, reconciliation report and cross-category list from committed inputs."""
+    banks_dir, snb_dir, snb_list = Path(banks_dir), Path(snb_dir), Path(snb_list)
+    inputs = {f"snb/{k}": v for k, v in verify_snapshot(snb_dir).items()}
+    verified = load_verified(banks_dir)  # raises if any YAML changed since verification
+    extracts = {b: load_extract(banks_dir / f"{b}.yaml") for b in verified}
+    for b, ex in extracts.items():
+        inputs[f"banks/{b}.yaml"] = ex.file_sha256()
+    report_bytes = (banks_dir / "verification.json").read_bytes()
+    inputs["banks/verification.json"] = hashlib.sha256(report_bytes).hexdigest()
+    inputs[f"banks/{snb_list.name}"] = hashlib.sha256(snb_list.read_bytes()).hexdigest()
+    if not extracts:
+        raise BuildError(f"{banks_dir}: no extract files")
+
+    dates = {ex.snapshot_date for ex in extracts.values()}
+    if len(dates) != 1:
+        raise BuildError(f"extracts have different snapshot dates: {sorted(dates)}")
+    snapshot: date = dates.pop()
+    year = str(snapshot.year)
+
+    # SNB bank list: UID, name and category must match each sample bank (identifiers only).
+    match = yaml.safe_load(snb_list.read_text(encoding="utf-8"))
+    listed = load_bank_list(snb_dir / "verzbankenkonzern.en.xlsx", match["sheet"])
+    if not match["sheet"].startswith(year):
+        raise BuildError(f"{snb_list.name}: sheet {match['sheet']!r} is not for {year}")
+    uid_of: dict[str, str | None] = {}
+    for b, ex in extracts.items():
+        entry = match["banks"].get(b)
+        if entry is None:
+            raise BuildError(f"{snb_list.name}: no entry for {b}")
+        uid = entry.get("uid")
+        if uid is not None:
+            lb = listed.get(uid)
+            if lb is None:
+                raise BuildError(f"{b}: UID {uid} not in SNB list {match['sheet']}")
+            if lb.name != entry.get("snb_name") or lb.group != ex.category:
+                raise BuildError(f"{b}: SNB list has {lb.name!r} ({lb.group}), extract says {ex.category}")
+        elif not entry.get("reason"):
+            raise BuildError(f"{snb_list.name}: {b} has no UID and no reason")
+        uid_of[b] = uid
+
+    parent = load_cube(snb_dir / "babilpobgua.csv")
+    group_cube = load_cube(snb_dir / "babilpobgka.csv")
+    share_year, shares, cantons = _mortgage_shares(snb_dir, snapshot.year)
+
+    # Partition check: the nine categories sum to A30 for every SNB-backed item.
+    for field, (_, _, item) in SNB_BACKED.items():
+        total = _cube_value(parent, year, item, ALL_BANKS)
+        parts = sum(_cube_value(parent, year, item, code) for code, _, _ in SNB_CATEGORIES)
+        if not math.isclose(parts, total, rel_tol=RECONCILE_RTOL, abs_tol=1e-6):
+            raise BuildError(f"SNB categories do not sum to A30 for {field}: {parts} vs {total}")
+
+    # Canton room per category: share_{c,k} x SNB_c mortgages; sample allocations draw it down and the
+    # remainder is the rest node's regional split (ADR-0014 point 5).
+    room = {code: {k: _cube_value(parent, year, "HYP", code) * s for k, s in sh.items()}
+            for code, sh in shares.items() if code in CODE_BY_GROUP.values()}
+    home: list[dict[str, Any]] = []
+    home_of: dict[str, str] = {}
+    for b, ex in sorted(extracts.items()):
+        m_b = verified[b]["mortgage_loans"]
+        if ex.category == "cantonal" and m_b is not None:
+            uid = uid_of[b]
+            canton = listed[uid].canton if uid else ""
+            if canton not in cantons:
+                raise BuildError(f"{b}: home canton {canton!r} not a canton code")
+            home_of[b] = canton
+    g10 = CODE_BY_GROUP["cantonal"]
+    cantonal_split = (
+        _allocate_cantonal({b: (float(verified[b]["mortgage_loans"] or 0.0), c) for b, c in home_of.items()},
+                           room[g10], shares[g10])
+        if home_of and g10 in room else {}
+    )
+    rows: list[dict[str, Any]] = []
+    for b in sorted(extracts):
+        ex, vals = extracts[b], verified[b]
+        status: dict[str, str] = {}
+        row: dict[str, Any] = {
+            "node_type": "bank", "bank_id": b, "label_public": label_public(b), "group": ex.category,
+            "snb_category": CODE_BY_GROUP[ex.category], "scope": ex.consolidation, "snapshot_date": snapshot,
+        }
+        for field, (src, st, _) in SNB_BACKED.items():
+            v = vals[src]
+            row[field], status[field] = (math.nan, "missing") if v is None else (float(v), st)
+        for field, src in BANK_ONLY.items():
+            v = vals[src]
+            row[field], status[field] = (math.nan, "missing") if v is None else (float(v), "observed")
+        for field in NOT_PUBLISHED:
+            row[field], status[field] = math.nan, "missing"
+        # Regional mortgages (ADR-0014 point 5).
+        m = row["mortgages"]
+        code = row["snb_category"]
+        region: dict[str, float] | None
+        if math.isnan(m):
+            region = None
+        elif b in cantonal_split:
+            region = cantonal_split[b]
+            canton = home_of[b]
+            home.append({"label": row["label_public"], "canton": canton, "mortgages": m,
+                         "home_alloc": region[canton], "home_share": region[canton] / m if m else math.nan,
+                         "capped": region[canton] < m})
+        elif code in room:
+            region = {k: m * s for k, s in shares[code].items()}
+            for k, v in region.items():
+                room[code][k] -= v
+        else:
+            region = None
+        row["mortgage_by_region"] = region
+        status["mortgage_by_region"] = "missing" if region is None else "assumption"
+        row["field_status"] = status
+        rows.append(row)
+
+    recon: list[dict[str, Any]] = []
+    for code, group, _ in SNB_CATEGORIES:
+        members = [r for r in rows if r["snb_category"] == code]
+        status = {}
+        row = {
+            "node_type": "rest_of_system", "bank_id": f"rest_{group}", "label_public": f"ROS-{code}",
+            "group": group, "snb_category": code, "scope": "snb_parent_aggregate", "snapshot_date": snapshot,
+        }
+        for field, (_, _, item) in SNB_BACKED.items():
+            snb_v = _cube_value(parent, year, item, code)
+            sample = [r[field] for r in members]
+            sample_sum = math.nan if any(math.isnan(x) for x in sample) else float(sum(sample))
+            rest = snb_v - sample_sum
+            row[field] = rest
+            status[field] = "missing" if math.isnan(rest) else "derived"
+            grp_v = _cube_value(group_cube, year, item, code)
+            flags = []
+            if any(r["scope"] == "group" for r in members):
+                flags.append("scope_mix")
+            if rest < -RECONCILE_RTOL * abs(snb_v):
+                flags.append("negative_rest")
+            recon.append({
+                "snb_category": code, "field": field, "snb_parent": snb_v, "snb_group": grp_v,
+                "sample_sum": sample_sum, "rest": rest, "group_minus_parent": grp_v - snb_v,
+                "n_sample": len(members), "sample_labels": ",".join(r["label_public"] for r in members),
+                "sample_scopes": ",".join(r["scope"] for r in members), "issues": ",".join(flags),
+            })
+        for field in BANK_ONLY:
+            row[field], status[field] = math.nan, "missing"
+        for field in NOT_PUBLISHED:
+            row[field], status[field] = math.nan, "missing"
+        m = row["mortgages"]
+        region = None
+        if code in room and not math.isnan(m):
+            region = dict(room[code])
+            if min(region.values()) < -RECONCILE_RTOL * abs(m):
+                entry = next(e for e in recon if e["snb_category"] == code and e["field"] == "mortgages")
+                entry["issues"] = ",".join(x for x in (entry["issues"], "negative_region") if x)
+        row["mortgage_by_region"] = region
+        status["mortgage_by_region"] = "missing" if region is None else "assumption"
+        row["field_status"] = status
+        rows.append(row)
+
+    for r in rows:
+        r["imputed_fields"] = sorted(f for f in STATUS_FIELDS if r["field_status"][f] != "observed")
+    table = pd.DataFrame([{c: r[c] for c in COLUMNS} for r in rows], columns=list(COLUMNS))
+
+    cross: list[dict[str, Any]] = []
+    for r in rows:
+        uid = uid_of.get(r["bank_id"]) if r["node_type"] == "bank" else None
+        if uid is None or r["scope"] != "group":
+            continue
+        for lb in sorted(listed.values(), key=lambda x: x.uid):
+            if lb.parent_uid == uid and lb.uid != uid:
+                cross.append({
+                    "parent_label": r["label_public"], "parent_category": r["snb_category"],
+                    "subsidiary_uid": lb.uid, "subsidiary_category": CODE_BY_GROUP[lb.group],
+                    "other_category": CODE_BY_GROUP[lb.group] != r["snb_category"],
+                })
+    cross_df = pd.DataFrame(cross, columns=["parent_label", "parent_category", "subsidiary_uid",
+                                            "subsidiary_category", "other_category"])
+    home_df = pd.DataFrame(home, columns=["label", "canton", "mortgages", "home_alloc", "home_share",
+                                          "capped"])
+    return BankBuild(table, pd.DataFrame(recon), cross_df, share_year, home_df, dict(sorted(inputs.items())))
+
+
+def build_bank_table(
+    banks_dir: str | Path = DEFAULT_BANKS_DIR,
+    snb_dir: str | Path = DEFAULT_SNB_DIR,
+    snb_list: str | Path = DEFAULT_SNB_LIST,
+) -> pd.DataFrame:
+    """The ``bank`` table (CHF mn, decimals) built from the committed snapshot; see ``build``."""
+    return build(banks_dir, snb_dir, snb_list).table
+
+
+def _canonical(x: Any) -> Any:
+    if isinstance(x, float):
+        return None if math.isnan(x) else float(repr(x)) if math.isfinite(x) else str(x)
+    if isinstance(x, dict):
+        return {str(k): _canonical(v) for k, v in sorted(x.items())}
+    if isinstance(x, list | tuple):
+        return [_canonical(v) for v in x]
+    if isinstance(x, date):
+        return x.isoformat()
+    return x
+
+
+def table_digest(table: pd.DataFrame) -> str:
+    """sha256 of a canonical JSON serialisation (column order, row order, NaN -> null)."""
+    records = [{c: _canonical(rec[c]) for c in table.columns} for rec in table.to_dict(orient="records")]
+    payload = json.dumps({"columns": list(table.columns), "rows": records}, sort_keys=True,
+                         ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+REPORT_FIELDS = ("total_assets", "equity", "mortgages", "interbank_assets", "interbank_liabilities",
+                 "customer_deposits")
+
+
+def _fmt(x: float) -> str:
+    if math.isnan(x):
+        return "n/a"
+    return "0" if abs(x) < 0.5 else f"{x:,.0f}".replace(",", "'")
+
+
+def render_report(bb: BankBuild, manifest: dict[str, Any]) -> str:
+    """Markdown reconciliation report (spec 7.3, G45). Anonymous labels only; numbers from ``bb``."""
+    t = bb.table
+    banks = t[t.node_type == "bank"]
+    lines = [
+        f"# Bank table reconciliation {manifest['snapshot_date']} (generated, do not edit)",
+        "",
+        f"Generated by `scripts/build_bank_table.py` at git `{manifest['git_hash']}`; table digest "
+        f"`{manifest['table_digest'][:16]}`; inputs listed with sha256 in `manifest.json`. Spec "
+        "`docs/03_DATA_SPEC.md` section 7, ADR-0014. CHF mn. Rest node = SNB parent-company cube "
+        "(babilpobgua) minus the sample banks of the category; SNB group = consolidated cube (babilpobgka).",
+        "",
+        "## 1. Sample banks: scope",
+        "",
+        "| label | SNB category | scope | imputed fields |",
+        "| --- | --- | --- | --- |",
+    ]
+    for _, r in banks.sort_values("label_public").iterrows():
+        imputed = ", ".join(r.imputed_fields)
+        lines.append(f"| {r.label_public} | {r.snb_category} | {r.scope} | {imputed} |")
+    lines += ["", "## 2. Reconciliation per SNB category", "",
+              "`scope_mix`: a group-scope bank is subtracted from a parent-company aggregate (G45). "
+              "`negative_rest`: residual below zero, kept as is. `negative_region`: a canton of the rest "
+              "node is negative.", "",
+              "| category | field | SNB parent | SNB group | group - parent | sample | rest | n | issues |",
+              "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
+    rec = bb.reconciliation
+    for _, r in rec[rec.field.isin(REPORT_FIELDS)].iterrows():
+        lines.append(
+            f"| {r.snb_category} | {r.field} | {_fmt(r.snb_parent)} | {_fmt(r.snb_group)} | "
+            f"{_fmt(r.group_minus_parent)} | {_fmt(r.sample_sum)} | {_fmt(r.rest)} | {r.n_sample} | "
+            f"{r['issues']} |")
+    flagged = rec[rec["issues"].str.contains("negative")]
+    lines += ["", "Negative residuals (all fields):", ""]
+    if flagged.empty:
+        lines.append("- none")
+    for _, r in flagged.iterrows():
+        lines.append(f"- {r.snb_category} {r.field}: rest {_fmt(r.rest)} ({r['issues']})")
+    lines += ["", "## 3. SNB-listed banks consolidated by group-scope sample banks", "",
+              "Their balance sheets are inside the sample bank's figures and also inside their own SNB "
+              "category's aggregate: the parent's category rest is understated and the subsidiary's "
+              "category rest overstated by their (unknown) size.", "",
+              "| sample bank | its category | subsidiary category | other category |",
+              "| --- | --- | --- | --- |"]
+    for _, r in bb.cross_category.iterrows():
+        lines.append(f"| {r.parent_label} | {r.parent_category} | {r.subsidiary_category} | "
+                     f"{'yes' if r.other_category else 'no'} |")
+    if bb.cross_category.empty:
+        lines.append("| none | | | |")
+    lines += ["", "## 4. Regional mortgages (ADR-0014 point 5, [ASSUMPTION])", "",
+              f"Canton x category shares from babilhypisdpua {bb.mortgage_share_year} (latest year with "
+              f"category values; snapshot year {manifest['snapshot_date'][:4]}). Cantonal banks: home "
+              "canton first, capped at the cantonal-bank category's amount in that canton.", "",
+              "| label | home canton | mortgages | in home canton | share | capped |",
+              "| --- | --- | ---: | ---: | ---: | --- |"]
+    for _, r in bb.home_canton.sort_values("label").iterrows():
+        lines.append(f"| {r.label} | {r.canton} | {_fmt(r.mortgages)} | {_fmt(r.home_alloc)} | "
+                     f"{r.home_share:.1%} | {'yes' if r.capped else 'no'} |")
+    lines += ["", "## 5. Totals over all nodes vs SNB 'Banks in Switzerland' (A30)", "",
+              "| field | all nodes | relative difference |", "| --- | ---: | ---: |"]
+    for f, d in manifest["reconciliation_a30"].items():
+        lines.append(f"| {f} | {_fmt(d['nodes'])} | {d['rel_diff']:.1e} |")
+    return "\n".join(lines) + "\n"
+
+
+def write_outputs(
+    bb: BankBuild, out_dir: str | Path, report_path: str | Path, git_hash: str
+) -> dict[str, Any]:
+    """Write bank.parquet, reconciliation.csv, manifest.json and the Markdown report; return the manifest."""
+    out_dir, report_path = Path(out_dir), Path(report_path)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    t = bb.table
+    snapshot = str(t.snapshot_date.iloc[0])
+    a30 = {}
+    for f in SNB_BACKED:
+        nodes = float(t[f].sum())
+        snb = float(bb.reconciliation.loc[bb.reconciliation.field == f, "snb_parent"].sum())
+        a30[f] = {"nodes": nodes, "snb": snb, "rel_diff": abs(nodes - snb) / abs(snb) if snb else 0.0}
+    manifest: dict[str, Any] = {
+        "table": "bank", "spec": "docs/03_DATA_SPEC.md section 7", "adr": "ADR-0014",
+        "git_hash": git_hash, "snapshot_date": snapshot, "units": "CHF mn; ratios as decimals",
+        "rows": len(t), "table_digest": table_digest(t), "mortgage_share_year": bb.mortgage_share_year,
+        "reconcile_rtol": RECONCILE_RTOL, "reconciliation_a30": a30, "inputs": bb.inputs,
+    }
+    t.to_parquet(out_dir / "bank.parquet", index=False)
+    bb.reconciliation.to_csv(out_dir / "reconciliation.csv", index=False)
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n",
+                                           encoding="utf-8")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(render_report(bb, manifest), encoding="utf-8")
+    return manifest
+
+
+__all__ = ["BankBuild", "BuildError", "ExtractError", "SnbError", "build", "build_bank_table",
+           "label_public", "render_report", "table_digest", "write_outputs", "COLUMNS", "STATUSES",
+           "RECONCILE_RTOL"]

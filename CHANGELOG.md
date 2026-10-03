@@ -2,6 +2,14 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Data (M1 `data.build`, ADR-0014, spec 03 section 7): `financeos.data.build` builds the `bank` table
+  (CHF mn) from verified extracts only (`load_verified`) plus one rest-of-system node per SNB category
+  (parent cube minus sample; totals over all nodes equal SNB A30 within rtol 1e-9). `field_status` /
+  `imputed_fields` per node (observed, proxy, assumption, derived, missing); anonymous `label_public`;
+  canton split of mortgages (home canton first, capped; 2022 category shares); reconciliation report
+  `docs/reports/bank_reconciliation_2025.md` (G45: scope mix, cross-category subsidiaries, negative
+  residuals). `financeos.data.snb`: offline SNB readers with sha256 provenance check, stdlib xlsx reader.
+  `scripts/build_bank_table.py`, `make data`. GAPs G46-G48 opened. 16 new tests.
 - Data (G43, ADR-0012): per-bank 31.12.2025 extraction files for 10 banks in `data/external/banks/2025/`
   (UBS Switzerland AG, ZKB, Raiffeisen Group, PostFinance, BCV, LUKB, BEKB, SGKB, BKB, Migros Bank), 17
   fields each with PDF page, row label and verbatim cell. `financeos.data.bank_extracts` (schema, cell

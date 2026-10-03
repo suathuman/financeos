@@ -1,4 +1,4 @@
-.PHONY: setup check validate verify-banks pilot figures docs
+.PHONY: setup check validate verify-banks data pilot figures docs
 UV := $(shell command -v uv 2>/dev/null)
 RUN := uv run
 
@@ -12,6 +12,8 @@ check:
 verify-banks:  ## local only: needs the bank PDFs (downloaded into data/raw, git-ignored)
 	$(RUN) python scripts/verify_bank_extracts.py
 	$(RUN) python scripts/bank_extract_columns.py > /dev/null
+data:  ## offline: bank table + reconciliation report from committed inputs (ADR-0014)
+	$(RUN) python scripts/build_bank_table.py
 validate:
 	$(RUN) pytest -q -m "invariant or calibration"
 pilot:

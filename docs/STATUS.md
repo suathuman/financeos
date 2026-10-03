@@ -48,9 +48,20 @@
   base.yaml gained explicit contagion/failure/firesale/time sections copied from assumptions.yml (no new
   numbers). `make check` green: 104 tests.
 
+- 2026-10-03 cloud: M1 `data.build` done (branch m1-data-build, ADR-0014, spec 03 section 7). Bank table
+  = 10 verified banks + 9 rest-of-system nodes (one per SNB category); totals reconcile with SNB A30.
+  Reconciliation report `docs/reports/bank_reconciliation_2025.md`. Findings: (1) SNB canton x category
+  mortgage data end in 2022, so the regional split uses 2022 shares; (2) "100% home canton" (ADR-0010 pt 5)
+  gave negative cantons for the rest node, so home allocation is capped at the category's canton amount
+  (3 banks capped); (3) two group-scope cantonal banks consolidate SNB-listed banks of other categories;
+  (4) Raiffeisen group equals the SNB G25 aggregate, so ROS-G25 is empty with a small negative equity
+  residual. Deposit split not published (G46). `make check` green: 161 tests.
+
 ## Next
+Suat: review ADR-0014 (proxies, regional rule, rest nodes) and the reconciliation report.
 M1 in cloud (code only): two-bank theory (`theory/two_bank.py`) that counts
-the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G43 bank PDF extraction.
+the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G43 bank PDF extraction,
+G45 parent-company figures for group-scope banks, G46 LIQ1 deposit outflow rows.
 
 ## Working rule (G39)
 Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
