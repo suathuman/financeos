@@ -2,6 +2,14 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- `theory.two_bank` (M1, ADR-0012, spec section 10): semi-analytic two-bank version of the one-factor
+  model. Exact x-integrals (composite Gauss-Legendre), finite-pool covariance of the rank rule via the
+  quantile influence function, bivariate-normal failure probabilities (deterministic Plackett/Gauss-Legendre
+  `bvn_cdf`), Gauss-Hermite over a random macro shock. Private cost J_i = E[L_i] + lambda P(F_i), pure-Nash
+  enumeration, social optimum, EXT, three-term welfare decomposition, volatility benchmark (ADR-0009).
+  Cross-checked against `one_factor` Monte Carlo; ADR-0007 invariants; lemmas/propositions as tests
+  (67 new tests). Region scan `experiments/theory_two_bank.py` + `experiments/configs/theory/two_bank.yaml`.
+  Theory note draft v0 in `docs/outputs/theory_note.md`. G36 closed; G46-G48 opened.
 - `financeos.config` (G35, spec section 12, ADR-0011): strict frozen-dataclass schema without defaults,
   `extends` chains with deep merge (lists replace), duplicate-YAML-key and cycle detection, domain checks
   (incl. accuracy_gain XOR sigma_A, sigma_A > 0), grid-key resolution (dotted or unique bare name), Cartesian

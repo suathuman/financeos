@@ -253,3 +253,30 @@ def test_from_toy_maps_fields():
 def test_invalid_config_rejected(bad):
     with pytest.raises(ValueError):
         CFG.with_(**bad)
+
+
+def test_prop2_necessary_condition_holds_on_every_p2_cell():
+    """Theory note Prop. 2: P2 with P_A <= P_H and gamma > 1 needs
+    phi (1 - 2^(1-gamma)) P_A > (mu_H - mu_A) / 2."""
+    found = 0
+    for gain in (0.05, 0.15, 0.3):
+        for rho in (0.5, 0.9, 1.0):
+            for k in (0.04, 0.0444, 0.05):
+                for gamma, phi in ((2.0, 5.0), (3.0, 2.0), (3.0, 5.0)):
+                    cfg = CFG.with_(sigma_A=CFG.sigma_H - gain, rho_A=rho, capital_ratio=k,
+                                    convexity=gamma, failure_cost=phi)
+                    out = analyse(cfg)
+                    aa, hh = out.profiles[("A", "A")], out.profiles[("H", "H")]
+                    if not out.in_p2 or aa.p_fail[0] > hh.p_fail[0]:
+                        continue
+                    found += 1
+                    lhs = phi * (1 - 2 ** (1 - gamma)) * aa.p_fail[0]
+                    assert lhs > (hh.mean_loss[0] - aa.mean_loss[0]) / 2
+    assert found > 0
+
+
+def test_prop3_large_pool_region_empty_with_random_macro_shock():
+    for k in (0.03, 0.045, 0.06):
+        out = analyse(CFG.with_(n_borrowers=2_000_000, macro_sd=0.5, capital_ratio=k, sigma_A=0.75,
+                                rho_A=1.0, convexity=3.0, failure_cost=5.0))
+        assert not out.in_p2 and out.alpha_star == 1.0

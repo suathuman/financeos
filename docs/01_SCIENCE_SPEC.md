@@ -161,7 +161,7 @@ N = 2; choices in ADR-0012; derivation in `docs/outputs/theory_note.md`). Two-ba
 - Bank loss rate L_i = LGD * (defaults among approved) / (approved). Failure F_i = 1[L_i > k]
   (`capital_ratio`). M ~ N(stress_shock, macro_sd^2); macro_sd = 0 is the fixed scenario of one_factor.
 - Private cost J_i = E[L_i] + lambda * P(F_i) (adoption costs equal, c_A = c_H, so they cancel).
-- Social loss (kappa = 0, ADR-0008): W = E[(L_1 + L_2)/2] + phi * E[(F_1 + F_2)/2)^gamma]
+- Social loss (kappa = 0, ADR-0008): W = E[(L_1 + L_2)/2] + phi * E[((F_1 + F_2)/2)^gamma]
   = credit term + phi 2^-gamma (P_1 + P_2) + phi (1 - 2^(1-gamma)) P_12.
 - alpha in {0, 1/2, 1}; private equilibria = all pure Nash equilibria of the 2x2 game; alpha* = largest
   minimiser of W (ties within 1e-9 count for adoption). Two-bank P2 cell: alpha = 1 is an equilibrium and
