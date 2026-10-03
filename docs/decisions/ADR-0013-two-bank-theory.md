@@ -36,7 +36,7 @@ Decision.
    1e-9. A tie never counts as P2.
 7. **Volatility benchmark.** N = 2 analogue Var(e_1 + e_2) and the large-N threshold quoted in ADR-0009
    (rho_A sigma_A^2 > rho_H sigma_H^2, rho_H = 0). The exact form of their social loss was not re-read in
-   this cloud session (no web access): [VERIFY] against the PDF in a local session (G47).
+   the cloud session; checked against the PDF in the local review 2026-10-03 (G47 closed, theory note sec. 5).
 8. **Grid fixed in advance** (`experiments/configs/theory/two_bank.yaml`): accuracy gain 0.05-0.75,
    rho_A 0-1, and a full factorial over gamma, phi, m, macro_sd and k. Every scenario is reported,
    including empty regions. Base values copy the uncalibrated `one_factor.ToyConfig` defaults.

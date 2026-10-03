@@ -141,7 +141,7 @@ The convex cost of an adopter failure, weighted by how likely that failure is, m
 accuracy benefit in expected default losses. Correlation cannot create a wedge when adopters almost never
 fail: then the accuracy benefit dominates. (Proof: insert the two bounds into (2) against alpha' = 1/2,
 whose credit difference is (mu_A - mu_H)/2; against alpha' = 0 the bound is twice as strict.
-Test: `test_prop2_necessary_condition_holds_on_every_p2_cell`.) [VERIFY: algebra reviewed once.]
+Test: `test_prop2_necessary_condition_holds_on_every_p2_cell`.) (Algebra re-derived independently in the local review, 2026-10-03.)
 
 **Proposition 3 (large pools remove the rho channel).** Hold everything but m fixed. As m -> infinity,
 L_i -> mu_i(M) almost surely (law of large numbers; the rank cut-off converges to tau_i).
@@ -166,10 +166,17 @@ is assumed here.
 
 ## 5. Comparison with the volatility threshold (Sahoo & Sahoo, 2026)
 
-[VERIFY: their exact social-loss expression was not re-read in this session; the threshold below is the one
-recorded in ADR-0009 from the full-PDF read.] Their social loss counts the volatility cost of correlated
-errors and, by their own statement (ADR-0009), not the stabilising effect of fewer defaults. Two analogues
-in our notation:
+Their model (checked against the PDF, local session 2026-10-03, G47): bank credit supply is linear in the
+assessment error e_i = sqrt(rho) eta + sqrt(1 - rho) nu_i, Var(L | mu) = b^2 sigma^2 [rho + (1 - rho)/N]
+(their eq. 4), and the social loss is W = k1 sigma^2 + k2 rho sigma^2 (eq. 7, PDF p. 10): k1 sigma^2 is the
+per-institution misallocation cost (the private accuracy benefit), k2 rho sigma^2 the cost of aggregate
+credit volatility. Migration from (sigma0^2, rho0) to (sigma1^2, rho1) raises systemic model error iff
+rho1/rho0 > sigma0^2/sigma1^2 (eq. 8, p. 10). They state that "Equation (7) only attributes the volatility
+cost of correlation and does not attribute any benefits from correlation" and that fewer defaults from a
+better shared model would be stabilising; whether the net effect is stabilising "is an empirical question
+that this framework poses but does not answer" (p. 12). So their loss contains the accuracy benefit as
+misallocation (k1), but not its effect on default losses and failures, which is what (2) adds. Two
+analogues in our notation:
 
 - Large-N threshold (ADR-0009): the correlated technology is socially worse iff rho_A sigma_A^2 >
   rho_H sigma_H^2. Our in-house technology has rho_H = 0 (spec section 2), so this flags **every**
@@ -181,8 +188,9 @@ in our notation:
 
 Where and why our region differs (section 6 gives the numbers):
 
-1. **Accuracy benefit counted.** Delta_credit in (2) is first order in the accuracy gain and always
-   favours adoption; the volatility loss has no such term.
+1. **Accuracy benefit counted in default losses.** Delta_credit in (2) is first order in the accuracy gain
+   and always favours adoption. Their k1 term counts accuracy only as misallocation; the threshold (8)
+   compares volatility alone (S1 > S0) and ignores k1.
 2. **Correlation is costly only through joint failure.** In (2) rho_A enters only via P_12, which is
    bounded by P_A (Prop. 2). A volatility loss charges correlation at every level, even when nobody fails.
 3. **Convexity is required** (Prop. 1); the volatility loss is already quadratic in errors.

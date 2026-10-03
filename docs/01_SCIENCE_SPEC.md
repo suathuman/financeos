@@ -166,7 +166,7 @@ N = 2; choices in ADR-0013; derivation in `docs/outputs/theory_note.md`). Two-ba
 - alpha in {0, 1/2, 1}; private equilibria = all pure Nash equilibria of the 2x2 game; alpha* = largest
   minimiser of W (ties within 1e-9 count for adoption). Two-bank P2 cell: alpha = 1 is an equilibrium and
   W(1) > W(alpha*) + 1e-9. EXT = W(alpha_priv) - W(alpha*).
-- Volatility benchmark (ADR-0009, mapping [VERIFY]): Var(e_1 + e_2) = 2 sigma_H^2, sigma_A^2 + sigma_H^2,
+- Volatility benchmark (ADR-0009; Sahoo & Sahoo eq. 4, 7, 8 checked against the PDF, G47): Var(e_1 + e_2) = 2 sigma_H^2, sigma_A^2 + sigma_H^2,
   2 sigma_A^2 (1 + rho_A) for alpha = 0, 1/2, 1; volatility cell = alpha = 1 is an equilibrium and the
   variance minimiser is < 1. Large-N threshold as stated in ADR-0009: rho_A sigma_A^2 > rho_H sigma_H^2,
   which with rho_H = 0 holds for every rho_A > 0.
