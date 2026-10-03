@@ -17,7 +17,7 @@ Decision.
    alternative (leave missing) would drop most non-mortgage credit from the engine.
 3. Deposit split is not published per bank: `deposits_retail` and `deposits_wholesale` are NaN (status
    `missing`); the verified total is kept as `customer_deposits`. No split share is invented (Hard Rule
-   1); GAP G46.
+   1); GAP G49.
 4. Rest-of-system nodes, one per SNB category (ADR-0010 point 4): SNB parent cube (babilpobgua) minus
    the sample banks in that category; equity = total liabilities minus third-party liabilities. The
    parent cube is used even for group-scope banks (ADR-0010 point 4); the mismatch is shown in the

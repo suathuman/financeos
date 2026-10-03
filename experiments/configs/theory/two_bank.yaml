@@ -1,0 +1,37 @@
+# Two-bank theory scan (spec section 10, ADR-0013, docs/outputs/theory_note.md).
+# Read by experiments/theory_two_bank.py (own strict schema), NOT by financeos.config: this file lives in a
+# subfolder so tests/test_config.py does not glob it. Every value is an uncalibrated mechanism parameter
+# [ASSUMPTION]; `base` copies theory.one_factor.ToyConfig defaults so the scan nests the existing toy.
+run_id: theory_two_bank_v1
+base:
+  sigma_H: 0.8
+  approval_share: 0.6
+  macro_loading: 0.3
+  default_threshold: 1.5
+  stress_shock: 1.0
+  macro_sd: 0.0
+  lgd: 0.45
+  capital_ratio: 0.05
+  n_borrowers: 2000
+  failure_cost: 0.5
+  convexity: 2.0
+  private_failure_cost: 0.0
+# Cells: accuracy_gain g = sigma_H - sigma_A (ADR-0007) x rho_A. g = 0 is excluded (P1 premise sigma_A < sigma_H).
+cells:
+  accuracy_gain: {start: 0.05, stop: 0.75, num: 15}
+  rho_A: {start: 0.0, stop: 1.0, num: 21}
+# Scenarios: full factorial; each value overrides `base`. Capital ratios avoid k*n/lgd being an integer for
+# every n here (n = 0.6*m), so the Monte Carlo check is not hit by exact float ties in one_factor.
+scenarios:
+  convexity: [0.5, 1.0, 2.0, 3.0]
+  failure_cost: [0.5, 2.0, 5.0]
+  n_borrowers: [500, 2000, 8000, 32000]
+  macro_sd: [0.0, 0.5]
+  capital_ratio: [0.035, 0.05, 0.065]
+  private_failure_cost: [0.0]
+# Monte Carlo cross-check with theory.one_factor (2 banks, common random numbers across alpha):
+# max-EXT cell of every scenario with macro_sd = 0 and a non-empty P2 region.
+mc_check:
+  seed: 20261003
+  n_draws: 2000
+  max_n_borrowers: 8000
