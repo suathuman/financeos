@@ -304,7 +304,13 @@ def main(path: Path) -> Path:
                   f"{d['base_alpha_priv_values']} | {d['cells_in_p2_any_scen']} | "
                   f"{d['max_scen_p2_per_cell']} | "
                   f"{d['p2_cell_scen_pairs']} | {d['n_scen']} |")
-    md += ["", f"P2 cells outside the N = 2 volatility region, whole scan: {p2_not_vol}."]
+    priv_counts = cells["alpha_priv"].value_counts().sort_index()
+    a_star_p2 = cells.loc[cells["in_p2"], "alpha_star"].value_counts().sort_index()
+    md += ["", f"P2 cells outside the N = 2 volatility region, whole scan: {p2_not_vol}.",
+           "Social optimum alpha* in P2 cells, whole scan: "
+           + (", ".join(f"alpha* = {a:g}: {n}" for a, n in a_star_p2.items()) or "no P2 cell") + ".",
+           "Largest private equilibrium alpha_priv, whole scan: "
+           + ", ".join(f"{a:g}: {n} cells" for a, n in priv_counts.items()) + "."]
     text = "\n".join(md) + "\n"
     (out_dir / "figure_summary.md").write_text(text)
 
