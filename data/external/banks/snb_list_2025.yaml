@@ -1,0 +1,19 @@
+# Sample bank -> entry in the SNB bank list (verzbankenkonzern.en.xlsx, sheet 2025_Banks_group_entities,
+# snapshot data/external/snb/2026-10-03). Identifiers only, no numbers. `financeos.data.build` checks
+# that the UID exists and that the SNB name and category match (tests/test_data_build.py).
+sheet: 2025_Banks_group_entities
+banks:
+  bcv: {uid: CHE-105.934.376, snb_name: Banque Cantonale Vaudoise}
+  bekb: {uid: CHE-108.955.216, snb_name: Berner Kantonalbank AG}
+  bkb: {uid: CHE-108.954.493, snb_name: Basler Kantonalbank}
+  lukb: {uid: CHE-105.845.092, snb_name: Luzerner Kantonalbank AG}
+  migros: {uid: CHE-105.841.533, snb_name: Migros Bank AG}
+  postfinance: {uid: CHE-114.583.749, snb_name: PostFinance AG}
+  raiffeisen:
+    uid: null
+    reason: >-
+      The 2025 sheet has no Raiffeisen entry; SNB counts the Raiffeisen group as one bank (bastrbwa 2025,
+      Raiffeisen banks: 1). Category G25 is taken from the extract file.
+  sgkb: {uid: CHE-105.845.146, snb_name: St.Galler Kantonalbank AG}
+  ubs_ch: {uid: CHE-412.669.376, snb_name: UBS Switzerland AG}
+  zkb: {uid: CHE-108.954.607, snb_name: Zürcher Kantonalbank}

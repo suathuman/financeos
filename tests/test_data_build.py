@@ -1,0 +1,274 @@
+"""data.build: bank table schema, units, rest-of-system reconciliation, determinism (ADR-0014)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import shutil
+from pathlib import Path
+
+import pandas as pd
+import pytest
+import yaml
+
+from financeos.data import build as B
+from financeos.data.bank_extracts import CELL_UNITS, FIELDS, load_extract, load_verified, parse_cell
+from financeos.data.snb import SNB_CATEGORIES, SnbError, load_bank_list, load_cube
+
+ROOT = Path(__file__).resolve().parents[1]
+BANKS = ROOT / "data" / "external" / "banks" / "2025"
+SNB = ROOT / "data" / "external" / "snb" / "2026-10-03"
+SNB_LIST = ROOT / "data" / "external" / "banks" / "snb_list_2025.yaml"
+CODES = [c for c, _, _ in SNB_CATEGORIES]
+
+
+@pytest.fixture(scope="module")
+def built() -> B.BankBuild:
+    return B.build(BANKS, SNB, SNB_LIST)
+
+
+@pytest.fixture(scope="module")
+def parent_2025() -> dict[tuple[str, ...], float]:
+    return load_cube(SNB / "babilpobgua.csv")
+
+
+# ---------- schema ----------
+
+def test_schema_columns_and_rows(built: B.BankBuild) -> None:
+    t = built.table
+    assert tuple(t.columns) == B.COLUMNS
+    assert (t.node_type == "bank").sum() == len(list(BANKS.glob("*.yaml"))) == 10
+    assert list(t.loc[t.node_type == "rest_of_system", "snb_category"]) == CODES
+    assert list(t.loc[t.node_type == "bank", "bank_id"]) == sorted(t.loc[t.node_type == "bank", "bank_id"])
+    for f in B.VALUE_FIELDS:
+        assert t[f].dtype == "float64", f
+    assert set(t.scope) <= {"group", "parent", "snb_parent_aggregate"}
+    assert t.snapshot_date.astype(str).unique().tolist() == ["2025-12-31"]
+
+
+def test_field_status_and_imputed_fields(built: B.BankBuild) -> None:
+    for _, r in built.table.iterrows():
+        assert set(r.field_status) == set(B.STATUS_FIELDS)
+        assert set(r.field_status.values()) <= set(B.STATUSES)
+        assert r.imputed_fields == sorted(f for f, s in r.field_status.items() if s != "observed")
+        for f in B.VALUE_FIELDS:
+            assert math.isnan(r[f]) == (r.field_status[f] == "missing"), (r.bank_id, f)
+        assert (r.mortgage_by_region is None) == (r.field_status["mortgage_by_region"] == "missing")
+    banks = built.table[built.table.node_type == "bank"]
+    for _, r in banks.iterrows():
+        assert r.field_status["corporate_loans"] == "proxy"
+        assert r.field_status["securities"] == "proxy"
+        assert r.field_status["deposits_retail"] == r.field_status["deposits_wholesale"] == "missing"
+        assert r.field_status["mortgage_by_region"] == "assumption"
+
+
+def test_bank_values_come_from_verified_extracts(built: B.BankBuild) -> None:
+    verified = load_verified(BANKS)
+    banks = built.table[built.table.node_type == "bank"].set_index("bank_id")
+    for b, vals in verified.items():
+        for field, (src, _, _) in B.SNB_BACKED.items():
+            assert banks.loc[b, field] == vals[src], (b, field)
+        for field, src in B.BANK_ONLY.items():
+            assert banks.loc[b, field] == vals[src], (b, field)
+    # ADR-0012 point 7: interbank = due from/to banks, repo excluded
+    assert banks.loc["zkb", "interbank_assets"] == 2525.0
+    assert banks.loc["zkb", "interbank_liabilities"] == 31784.0
+
+
+# ---------- anonymity (Hard Rule 6) ----------
+
+def test_anonymous_labels(built: B.BankBuild) -> None:
+    t = built.table
+    assert t.label_public.is_unique
+    banks = t[t.node_type == "bank"]
+    assert all(re.fullmatch(r"B-[0-9A-F]{4}", x) for x in banks.label_public)
+    assert all(re.fullmatch(r"ROS-[A-Z]\d{2}", x) for x in t[t.node_type == "rest_of_system"].label_public)
+    names = [load_extract(p).name.lower() for p in BANKS.glob("*.yaml")]
+    for label in t.label_public:
+        assert not any(tok in label.lower() for n in names for tok in n.split() if len(tok) > 3)
+    assert B.label_public("zkb") == B.label_public("zkb") != B.label_public("bcv")
+
+
+# ---------- rest of system reconciles with SNB ----------
+
+def test_totals_over_all_nodes_equal_snb_a30(built: B.BankBuild, parent_2025: dict) -> None:
+    t = built.table
+    for field, (_, _, item) in B.SNB_BACKED.items():
+        expected = B._cube_value(parent_2025, "2025", item, "A30")
+        assert math.isfinite(expected)
+        assert t[field].sum() == pytest.approx(expected, rel=B.RECONCILE_RTOL), field
+
+
+def test_per_category_rest_equals_snb_minus_sample(built: B.BankBuild, parent_2025: dict) -> None:
+    t = built.table
+    for code in CODES:
+        nodes = t[t.snb_category == code]
+        for field, (_, _, item) in B.SNB_BACKED.items():
+            snb = B._cube_value(parent_2025, "2025", item, code)
+            assert nodes[field].sum() == pytest.approx(snb, rel=B.RECONCILE_RTOL, abs=1e-6), (code, field)
+
+
+def test_snb_total_assets_cross_check_with_structural_cube(parent_2025: dict) -> None:
+    # Unit check: babilpobgua (CHF mn) total assets equals bastrbwa "Balance sheet total" for all banks.
+    structural = load_cube(SNB / "bastrbwa.csv")
+    assert parent_2025[("2025", "TOT", "T", "A30")] == pytest.approx(structural[("2025", "D0_1", "D1_0")])
+
+
+def test_reconciliation_report_shows_consolidation_mismatch(built: B.BankBuild) -> None:
+    r = built.reconciliation
+    assert len(r) == len(CODES) * len(B.SNB_BACKED)
+    g10 = r[(r.snb_category == "G10") & (r.field == "total_assets")].iloc[0]
+    assert "scope_mix" in g10["issues"]  # group-scope cantonal banks minus parent-company aggregate
+    assert g10["group_minus_parent"] == pytest.approx(g10["snb_group"] - g10["snb_parent"])
+    neg = r[r["issues"].str.contains("negative_rest")]
+    for _, row in neg.iterrows():
+        assert row["rest"] < 0  # kept and flagged, never clipped
+    # Group-scope cantonal banks that consolidate SNB-listed banks of other categories are listed.
+    labels = built.table.set_index("bank_id").label_public
+    other = built.cross_category[built.cross_category.other_category]
+    assert {labels["bkb"], labels["bcv"]} <= set(other.parent_label)
+
+
+# ---------- regional mortgages (ADR-0014 point 5) ----------
+
+def test_mortgage_by_region_sums_and_is_non_negative(built: B.BankBuild) -> None:
+    for _, r in built.table.iterrows():
+        if r.mortgage_by_region is None:
+            assert r.snb_category in ("A10", "G70")
+            continue
+        assert len(r.mortgage_by_region) == 26
+        assert sum(r.mortgage_by_region.values()) == pytest.approx(r.mortgages, rel=1e-9, abs=1e-6)
+        assert min(r.mortgage_by_region.values()) >= -1e-6 * max(1.0, r.mortgages), r.label_public
+
+
+def test_cantonal_banks_home_canton_from_snb_list(built: B.BankBuild) -> None:
+    match = yaml.safe_load(SNB_LIST.read_text(encoding="utf-8"))
+    listed = load_bank_list(SNB / "verzbankenkonzern.en.xlsx", match["sheet"])
+    banks = built.table[(built.table.node_type == "bank") & (built.table.group == "cantonal")]
+    home = built.home_canton.set_index("label")
+    for _, r in banks.iterrows():
+        canton = listed[match["banks"][r.bank_id]["uid"]].canton
+        assert home.loc[r.label_public, "canton"] == canton
+        region = r.mortgage_by_region
+        assert max(region, key=lambda k: region[k]) == canton or bool(home.loc[r.label_public, "capped"])
+    assert built.mortgage_share_year == 2022  # latest year with canton x category values in this snapshot
+
+
+def test_allocate_cantonal_is_order_independent_and_conserving() -> None:
+    share = {"AA": 0.5, "BB": 0.3, "CC": 0.2}
+    banks = {"x": (70.0, "AA"), "y": (40.0, "BB")}
+    room1 = {k: 100.0 * s for k, s in share.items()}
+    room2 = dict(room1)
+    a = B._allocate_cantonal(banks, room1, share)
+    b = B._allocate_cantonal(dict(reversed(list(banks.items()))), room2, share)
+    assert a == b and room1 == room2
+    assert a["x"]["AA"] == 50.0 and a["y"]["BB"] == 30.0  # capped at the category's room
+    for bank, (m, _) in banks.items():
+        assert sum(a[bank].values()) == pytest.approx(m)
+    assert sum(room1.values()) == pytest.approx(100.0 - 110.0)
+
+
+# ---------- determinism ----------
+
+def test_deterministic_output(built: B.BankBuild) -> None:
+    again = B.build(BANKS, SNB, SNB_LIST)
+    pd.testing.assert_frame_equal(built.table, again.table)
+    pd.testing.assert_frame_equal(built.reconciliation, again.reconciliation)
+    assert B.table_digest(built.table) == B.table_digest(again.table)
+    assert built.inputs == again.inputs
+    changed = built.table.copy()
+    changed.loc[0, "total_assets"] += 1.0
+    assert B.table_digest(changed) != B.table_digest(built.table)
+
+
+# ---------- input guards, unit conversion on a synthetic bank ----------
+
+def test_changed_snb_file_is_rejected(tmp_path: Path) -> None:
+    snb = tmp_path / "snb"
+    shutil.copytree(SNB, snb)
+    with (snb / "bastrbwa.csv").open("a", encoding="utf-8") as fh:
+        fh.write("\n")
+    with pytest.raises(SnbError, match="sha256"):
+        B.build(BANKS, snb, SNB_LIST)
+
+
+SHA = "0" * 64
+
+
+def _write_bank(directory: Path, bank_id: str, category: str, total_assets_cell: str, unit: str,
+                status_override: dict[str, str] | None = None) -> None:
+    fields: dict[str, object] = {n: {"value": None, "reason": "not published"} for n in FIELDS}
+    value = parse_cell(total_assets_cell) * CELL_UNITS[unit]
+    fields["total_assets"] = {"value": value, "doc": "ar", "page": 1, "label": "Total",
+                              "cell": total_assets_cell, "cell_unit": unit}
+    fields["cet1_ratio"] = {"value": 0.1494, "doc": "ar", "page": 2, "label": "CET1", "cell": "14.94%",
+                            "cell_unit": "%"}
+    fields["mortgage_loans"] = {"value": 1.5, "doc": "ar", "page": 1, "label": "Hyp", "cell": "1'500",
+                                "cell_unit": "CHF 1000"}
+    data = {
+        "bank_id": bank_id, "name": "Synthetic", "category": category, "snapshot_date": "2025-12-31",
+        "consolidation": "parent",
+        "documents": {"ar": {"title": "AR", "url": "https://example.org/ar.pdf", "sha256": SHA,
+                             "retrieved": "2026-10-03"}},
+        "fields": fields,
+    }
+    path = directory / f"{bank_id}.yaml"
+    path.write_text(yaml.safe_dump(data, sort_keys=False).replace("'2025-12-31'", "2025-12-31"),
+                    encoding="utf-8")
+    report_path = directory / "verification.json"
+    report = json.loads(report_path.read_text()) if report_path.exists() else {"banks": {}}
+    statuses = {n: "pass" for n in ("total_assets", "cet1_ratio", "mortgage_loans")}
+    statuses.update(status_override or {})
+    report["banks"][bank_id] = {"yaml_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                                "fields": statuses}
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+
+
+def _snb_list(tmp_path: Path, banks: dict[str, dict[str, str]]) -> Path:
+    path = tmp_path / "snb_list.yaml"
+    path.write_text(yaml.safe_dump({"sheet": "2025_Banks_group_entities", "banks": banks}), encoding="utf-8")
+    return path
+
+
+def test_unit_conversion_and_unverified_fields(tmp_path: Path) -> None:
+    banks = tmp_path / "banks"
+    banks.mkdir()
+    # Synthetic bank mapped to an existing SNB-list entry (cantonal, ZH) only to satisfy the list check.
+    _write_bank(banks, "synth", "cantonal", "212'345'612", "CHF 1000", {"mortgage_loans": "fail"})
+    lst = _snb_list(tmp_path, {"synth": {"uid": "CHE-108.954.607", "snb_name": "Zürcher Kantonalbank"}})
+    out = B.build(banks, SNB, lst)
+    row = out.table.set_index("bank_id").loc["synth"]
+    assert row.total_assets == pytest.approx(212345.612)  # CHF 1000 -> CHF mn
+    assert row.cet1_ratio == pytest.approx(0.1494)  # % -> decimal
+    assert math.isnan(row.mortgages) and row.field_status["mortgages"] == "missing"  # failed check: unused
+    assert row.mortgage_by_region is None
+    rest = out.table.set_index("bank_id").loc["rest_cantonal"]
+    assert math.isnan(rest.mortgages)  # never a partial subtraction
+    assert math.isnan(rest.equity)  # synthetic bank has no equity
+    assert not math.isnan(rest.total_assets)
+
+
+def test_snb_list_category_mismatch_is_rejected(tmp_path: Path) -> None:
+    banks = tmp_path / "banks"
+    banks.mkdir()
+    _write_bank(banks, "synth", "big", "1'000", "CHF mn")
+    lst = _snb_list(tmp_path, {"synth": {"uid": "CHE-108.954.607", "snb_name": "Zürcher Kantonalbank"}})
+    with pytest.raises(B.BuildError, match="SNB list"):
+        B.build(banks, SNB, lst)
+
+
+def test_write_outputs_round_trip(built: B.BankBuild, tmp_path: Path) -> None:
+    manifest = B.write_outputs(built, tmp_path / "out", tmp_path / "report.md", "test")
+    back = pd.read_parquet(tmp_path / "out" / "bank.parquet")
+    assert list(back.columns) == list(B.COLUMNS) and len(back) == len(built.table)
+    assert back.total_assets.sum() == pytest.approx(built.table.total_assets.sum())
+    saved = json.loads((tmp_path / "out" / "manifest.json").read_text())
+    assert saved["table_digest"] == B.table_digest(built.table) == manifest["table_digest"]
+    assert all(d["rel_diff"] <= B.RECONCILE_RTOL for d in saved["reconciliation_a30"].values())
+    report = (tmp_path / "report.md").read_text()
+    names = [load_extract(p).name for p in BANKS.glob("*.yaml")]
+    assert not any(n in report for n in names)  # labels only (Hard Rule 6)
+    B.write_outputs(built, tmp_path / "out2", tmp_path / "report2.md", "test")
+    assert (tmp_path / "report.md").read_bytes() == (tmp_path / "report2.md").read_bytes()

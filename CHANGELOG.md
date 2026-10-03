@@ -2,6 +2,14 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Data (M1 `data.build`, ADR-0014, spec 03 section 7): `financeos.data.build` builds the `bank` table
+  (CHF mn) from verified extracts only (`load_verified`) plus one rest-of-system node per SNB category
+  (parent cube minus sample; totals over all nodes equal SNB A30 within rtol 1e-9). `field_status` /
+  `imputed_fields` per node (observed, proxy, assumption, derived, missing); anonymous `label_public`;
+  canton split of mortgages (home canton first, capped; 2022 category shares); reconciliation report
+  `docs/reports/bank_reconciliation_2025.md` (G45: scope mix, cross-category subsidiaries, negative
+  residuals). `financeos.data.snb`: offline SNB readers with sha256 provenance check, stdlib xlsx reader.
+  `scripts/build_bank_table.py`, `make data`. GAPs G49-G51 opened. 16 new tests.
 - `theory.two_bank` (M1, ADR-0013, spec section 10): semi-analytic two-bank version of the one-factor
   model. Exact x-integrals (composite Gauss-Legendre), finite-pool covariance of the rank rule via the
   quantile influence function, bivariate-normal failure probabilities (deterministic Plackett/Gauss-Legendre
