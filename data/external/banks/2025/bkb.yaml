@@ -1,0 +1,145 @@
+bank_id: bkb
+name: Basler Kantonalbank (Konzern BKB)
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: "BKB Geschäftsbericht 2025 (incl. Jahresabschluss Konzern BKB and Offenlegung Eigenmittel und Liquidität)"
+    url: "https://www.bkb.ch/de/-/media/bkb/website/pdf/berichte-und-praesentationen/2026/bkb_geschaeftsbericht_2025.pdf"
+    sha256: f3a115483aa60ca3ff0ad52b06011338a4501a5837bfed81e75d50ed7f35ff09
+    retrieved: 2026-10-03
+    language: de
+fields:
+  total_assets:
+    value: 57367.563
+    doc: ar
+    page: 165
+    label: "Total Aktiven"
+    cell: "57 367 563"
+    cell_unit: "CHF 1000"
+  total_equity:
+    value: 4658.884
+    doc: ar
+    page: 168
+    label: "Eigenkapital am Ende"
+    cell: "4 658 884"
+    cell_unit: "CHF 1000"
+    note: "Konsolidierter Eigenkapitalnachweis, column 'Total Eigenkapital' (incl. Reserven für allgemeine Bankrisiken and Konzerngewinn); the balance sheet has no total-equity line."
+  liquid_assets:
+    value: 7851.707
+    doc: ar
+    page: 165
+    label: "Flüssige Mittel"
+    cell: "7 851 707"
+    cell_unit: "CHF 1000"
+  due_from_banks:
+    value: 654.593
+    doc: ar
+    page: 165
+    label: "Forderungen gegenüber Banken"
+    cell: "654 593"
+    cell_unit: "CHF 1000"
+    note: "Excludes Forderungen aus Wertpapierfinanzierungsgeschäften (7 154 761 TCHF, separate line)."
+  due_from_customers:
+    value: 2983.532
+    doc: ar
+    page: 165
+    label: "Forderungen gegenüber Kunden"
+    cell: "2 983 532"
+    cell_unit: "CHF 1000"
+  mortgage_loans:
+    value: 33516.375
+    doc: ar
+    page: 165
+    label: "Hypothekarforderungen"
+    cell: "33 516 375"
+    cell_unit: "CHF 1000"
+  financial_investments:
+    value: 3228.496
+    doc: ar
+    page: 165
+    label: "Finanzanlagen"
+    cell: "3 228 496"
+    cell_unit: "CHF 1000"
+  due_to_banks:
+    value: 7819.129
+    doc: ar
+    page: 165
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "7 819 129"
+    cell_unit: "CHF 1000"
+  customer_deposits:
+    value: 30454.974
+    doc: ar
+    page: 165
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "30 454 974"
+    cell_unit: "CHF 1000"
+  bonds_and_mortgage_bond_loans:
+    value: 11410.321
+    doc: ar
+    page: 165
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "11 410 321"
+    cell_unit: "CHF 1000"
+  cet1_capital:
+    value: 4553.532
+    doc: ar
+    page: 258
+    label: "Hartes Kernkapital (CET1)"
+    cell: "4 553 532"
+    cell_unit: "CHF 1000"
+  rwa:
+    value: 24220.852
+    doc: ar
+    page: 258
+    label: "RWA"
+    cell: "24 220 852"
+    cell_unit: "CHF 1000"
+  cet1_ratio:
+    value: 0.188
+    doc: ar
+    page: 258
+    label: "CET1-Quote"
+    cell: "18,8"
+    cell_unit: "%"
+    note: "Printed with one decimal only."
+  leverage_ratio:
+    value: 0.075
+    doc: ar
+    page: 258
+    label: "Leverage Ratio, ausgedrückt als Tier 1"
+    cell: "7,5"
+    cell_unit: "%"
+    note: "KM1 row 14; printed with one decimal only."
+  hqla:
+    value: 9420.721
+    doc: ar
+    page: 258
+    label: "Zähler der LCR"
+    cell: "9 420 721"
+    cell_unit: "CHF 1000"
+    note: "KM1 row 15, column a headed 31.12.2025 (Q4 2025 value; the report does not state on this page that it is a quarterly average)."
+  lcr:
+    value: 1.289
+    doc: ar
+    page: 258
+    label: "LCR"
+    cell: "128,9"
+    cell_unit: "%"
+    note: "KM1 row 17, Q4 2025 (text on p. 255: 'LCR von 128,9 % im vierten Quartal 2025')."
+  nsfr:
+    value: 1.221
+    doc: ar
+    page: 258
+    label: "NSFR"
+    cell: "122,1"
+    cell_unit: "%"
+    note: "KM1 row 20, 31.12.2025."
+notes: >-
+  BKB publishes its Pillar 3 (Offenlegung Eigenmittel und Liquidität, OffV-FINMA, Kategorie-3) on Konzern level
+  as a chapter of the Geschäftsbericht 2025 (PDF pages 254-293), so all fields use doc 'ar' and group scope
+  (Konzern BKB, consolidated balance sheet PDF page 165). The separate 3-page PDF
+  'geschaeftsbericht-2026-03-offenlegung_20260317.pdf' on bkb.ch only contains the CCA table (capital
+  instruments) and was not used. Stammhaus (parent) figures exist on PDF pages 220-246 but are not used.

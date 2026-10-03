@@ -1,0 +1,151 @@
+bank_id: bcv
+name: Banque Cantonale Vaudoise
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: "BCV Rapport annuel 2025"
+    url: "https://www.bcv.ch/content/dam/bcv/fichiers/publications/publications-institutionnelles/rapports/ra-et-rse/rapports-annuels-et-intermediaires/2025/2025_rapport-annuel-bcv_fr_web.pdf"
+    sha256: 3cc499fdcb53f5fffaa3bd9480a1c1a46fd83d2496fa8670b560c0c5d4972908
+    retrieved: 2026-10-03
+    language: fr
+  p3:
+    title: "Rapport Bâle III final – Pilier 3 au 31.12.2025 (Groupe BCV)"
+    url: "https://mobile.bcv.ch/content/dam/bcv/fichiers/publications/publications-institutionnelles/rapports/ra-et-rse/bale-iii/2026/BCV-26-02-09-Bale-III-Final-Pilier-3-au-31-12-2025.pdf"
+    sha256: bdc7ba4b14a92083e7df096fba43c40ec1704847574ff8075c4d8149bf9a190b
+    retrieved: 2026-10-03
+    language: fr
+fields:
+  total_assets:
+    value: 61620
+    doc: ar
+    page: 123
+    label: "Actifs 10.20/10.21/10.22/10.24"
+    cell: "61 620"
+    cell_unit: CHF mn
+    note: "Bilan consolidé, row 'Actifs' (total assets); column 31.12.25"
+  total_equity:
+    value: 3975
+    doc: ar
+    page: 123
+    label: "Fonds propres"
+    cell: "3 975"
+    cell_unit: CHF mn
+    note: "Bilan consolidé 'Fonds propres' total, includes reserves for general banking risks (666)"
+  liquid_assets:
+    value: 8699
+    doc: ar
+    page: 123
+    label: "Liquidités"
+    cell: "8 699"
+    cell_unit: CHF mn
+  due_from_banks:
+    value: 667
+    doc: ar
+    page: 123
+    label: "Créances sur les banques"
+    cell: "667"
+    cell_unit: CHF mn
+  due_from_customers:
+    value: 6357
+    doc: ar
+    page: 123
+    label: "Créances sur la clientèle"
+    cell: "6 357"
+    cell_unit: CHF mn
+  mortgage_loans:
+    value: 35577
+    doc: ar
+    page: 123
+    label: "Créances hypothécaires"
+    cell: "35 577"
+    cell_unit: CHF mn
+  financial_investments:
+    value: 7449
+    doc: ar
+    page: 123
+    label: "Immobilisations financières"
+    cell: "7 449"
+    cell_unit: CHF mn
+  due_to_banks:
+    value: 3610
+    doc: ar
+    page: 123
+    label: "Engagements envers les banques"
+    cell: "3 610"
+    cell_unit: CHF mn
+  customer_deposits:
+    value: 38257
+    doc: ar
+    page: 123
+    label: "Engagements résultant des dépôts de la clientèle"
+    cell: "38 257"
+    cell_unit: CHF mn
+  bonds_and_mortgage_bond_loans:
+    value: 11143
+    doc: ar
+    page: 123
+    label: "des banques cantonales suisses (BCS)"
+    cell: "11 143"
+    cell_unit: CHF mn
+    note: "Row 'Emprunts et prêts de la Centrale de lettres de gage des banques cantonales suisses (BCS)'; label wraps, number sits on the second line"
+  cet1_capital:
+    value: 3528
+    doc: p3
+    page: 72
+    label: "Fonds propres de base durs (CET1)"
+    cell: "3'528"
+    cell_unit: CHF mn
+    note: "Tableau 32, KM1 (tableau complet), row 1, column a 31.12.25"
+  rwa:
+    value: 19617
+    doc: p3
+    page: 72
+    label: "4 RWA"
+    cell: "19'617"
+    cell_unit: CHF mn
+  cet1_ratio:
+    value: 0.18
+    doc: p3
+    page: 72
+    label: "5 Ratio CET1"
+    cell: "18.0%"
+    cell_unit: "%"
+    note: "Published with one decimal only"
+  leverage_ratio:
+    value: 0.054
+    doc: p3
+    page: 73
+    label: "Ratio de levier, exprimé en Tier 1, en %"
+    cell: "5.4%"
+    cell_unit: "%"
+    note: "KM1 row 14, column a 31.12.25; one decimal only"
+  hqla:
+    value: 11307
+    doc: p3
+    page: 73
+    label: "15 Numérateur du LCR"
+    cell: "11'307"
+    cell_unit: CHF mn
+    note: "KM1 row 15, column a 'T4 2025' (Q4 2025 average). The summary Tableau 2 (p. 6) shows 11'428 = average of the last semester; not used."
+  lcr:
+    value: 1.32
+    doc: p3
+    page: 73
+    label: "17 LCR"
+    cell: "132%"
+    cell_unit: "%"
+    note: "KM1 row 17, column a 'T4 2025' (Q4 2025 average); Tableau 2 shows 133% (semester average), not used. Integer percent only."
+  nsfr:
+    value: 1.2
+    doc: p3
+    page: 73
+    label: "20 NSFR"
+    cell: "120%"
+    cell_unit: "%"
+    note: "KM1 row 20, column a 31.12.25; integer percent only"
+notes: >-
+  Group BCV (consolidated) for both balance sheet (Rapport annuel 2025, 'Comptes du Groupe', Bilan consolidé,
+  printed page 121) and Pillar 3 (KM1 full table, annex Tableau 32). Balance sheet published in CHF millions
+  (integers); KM1 ratios published with 0-1 decimals.

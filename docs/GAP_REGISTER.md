@@ -38,6 +38,6 @@ Owner: S = Suat, C = Claude Code. Status: OPEN / IN PROGRESS / CLOSED (with evid
 | G40 | Database-specific searches (SSRN, arXiv q-fin, NBER, central-bank WPs, Scholar) not yet run | Credibility | C | Run in a local session before the theory note; log queries | M1 | OPEN |
 | G41 | FSB full report and SNB FSR 2026 read | Credibility/Data | C | Done 2026-10-03: FSB lending-correlation quote confirmed (p. 1); SNB has no numeric scenarios -> shock sizes are [ASSUMPTION] with robustness sweep; calibration targets added | — | CLOSED |
 | G42 | Shock magnitudes (+200bp, -15% housing) have no public SNB numeric source | Science | C | Treat as assumptions; sweep (rate 100-300bp, housing 10-25%) in robustness.yaml; cite historical episodes only if verified | M3 | OPEN |
-| G43 | Per-bank extraction from PDFs is manual and error-prone | Data | C | ADR-0010 schema + page-check script; local session (needs web) | M1 | OPEN |
+| G43 | Per-bank extraction from PDFs is manual and error-prone | Data | C | Schema + page check + column review (ADR-0012); 10 banks done 2026-10-03, 170/170 verified; extend to 20-30 banks in M2 | M2 | PARTLY CLOSED |
 | G44 | SNB terms: non-commercial use only | Legal | S | Fine for research; any commercial use needs SNB permission (ADR-0010 point 8) | — | OPEN (watch) |
 | G45 | Parent vs group consolidation mismatch between bank reports and SNB cubes | Data | C | Reconciliation report per bank category | M2 | OPEN |

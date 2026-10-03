@@ -1,0 +1,148 @@
+bank_id: lukb
+name: Luzerner Kantonalbank AG
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: "LUKB Geschäftsbericht 2025"
+    url: "https://www.lukb.ch/.dam/98099d6c-507b-4681-927d-b2140a88ba51/LUKB-Geschaeftsbericht-2025.pdf?20110C"
+    sha256: 5b29500cdabaa3d0e7bcca45d2bdcd39f9917deffe48fe713f0b2b9fb45f8f90
+    retrieved: 2026-10-03
+    language: de
+  p3:
+    title: "LUKB Offenlegungsbericht 2025"
+    url: "https://www.lukb.ch/.dam/55250631-6623-4ea3-9437-ce6a4c967f64/LUKB-Offenlegungsbericht-2025.pdf?1B9712"
+    sha256: 31f2aa32ccccf7635650eb64bc850fa6a47f2ab93fe29fdcba3f341107e7b68c
+    retrieved: 2026-10-03
+    language: de
+fields:
+  total_assets:
+    value: 62249.130
+    doc: ar
+    page: 36
+    label: "Total Aktiven"
+    cell: "62 249 130"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 4224.643
+    doc: ar
+    page: 38
+    label: "Eigenkapital per 31.12.2025"
+    cell: "4 224 643"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis Konzern, Total column; the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (694 354) and Konzerngewinn."
+  liquid_assets:
+    value: 7797.905
+    doc: ar
+    page: 36
+    label: "Flüssige Mittel"
+    cell: "7 797 905"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 658.583
+    doc: ar
+    page: 36
+    label: "Forderungen gegenüber Banken"
+    cell: "658 583"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 5434.950
+    doc: ar
+    page: 36
+    label: "Forderungen gegenüber Kunden"
+    cell: "5 434 950"
+    cell_unit: CHF 1000
+    note: "Sub-line of Kundenausleihungen (46 352 628), excludes mortgages"
+  mortgage_loans:
+    value: 40917.678
+    doc: ar
+    page: 36
+    label: "Hypothekarforderungen"
+    cell: "40 917 678"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 5290.101
+    doc: ar
+    page: 36
+    label: "Finanzanlagen"
+    cell: "5 290 101"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 5706.212
+    doc: ar
+    page: 36
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "5 706 212"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 30009.649
+    doc: ar
+    page: 36
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "30 009 649"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 18053.005
+    doc: ar
+    page: 36
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "18 053 005"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 4090.9
+    doc: p3
+    page: 7
+    label: "Hartes Kernkapital (CET1)"
+    cell: "4 090.9"
+    cell_unit: CHF mn
+    note: "KM1 (Konzern), row 1, column a 31.12.2025"
+  rwa:
+    value: 27904.3
+    doc: p3
+    page: 7
+    label: "4 RWA"
+    cell: "27 904.3"
+    cell_unit: CHF mn
+  cet1_ratio:
+    value: 0.1466
+    doc: p3
+    page: 7
+    label: "CET1-Quote"
+    cell: "14.66 %"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0771
+    doc: p3
+    page: 7
+    label: "Auswirkung einer vorübergehenden Ausnahme von Zentralbankguthaben"
+    cell: "7.71 %"
+    cell_unit: "%"
+    note: "KM1 row 14 'Leverage Ratio, ausgedrückt als Tier-1 in Prozent des LRD, einschliesslich der Auswirkung ...'; label wraps, number on the second line"
+  hqla:
+    value: 8201.4
+    doc: p3
+    page: 8
+    label: "Zähler der LCR"
+    cell: "8 201.4"
+    cell_unit: CHF mn
+    note: "Q4 2025 average (LIQ1 p. 21: simple average of monthly values, 4. Quartal Total der HQLA 8 201)"
+  lcr:
+    value: 1.2969
+    doc: p3
+    page: 8
+    label: "17 LCR"
+    cell: "129.69 %"
+    cell_unit: "%"
+    note: "Q4 2025 average (matches LIQ1 p. 21, 4. Quartal 129.69 %)"
+  nsfr:
+    value: 1.2163
+    doc: p3
+    page: 8
+    label: "20 NSFR"
+    cell: "121.63 %"
+    cell_unit: "%"
+notes: >-
+  Konzern scope throughout: Bilanz Konzern (Geschäftsbericht 2025, PDF p. 36, column 31.12.2025, Werte in
+  1 000 Franken) and KM1 (Konzern) in the Offenlegungsbericht 2025 (Werte in Millionen Franken).
+  pdftotext prints 'Bad FCHECK in flate stream' warnings for the Offenlegungsbericht but text extracts fine.

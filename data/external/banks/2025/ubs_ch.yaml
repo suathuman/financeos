@@ -1,0 +1,145 @@
+bank_id: ubs_ch
+name: UBS Switzerland AG
+category: big
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: UBS Switzerland AG Standalone financial statements and regulatory information for the year ended 31 December 2025
+    url: https://www.ubs.com/content/dam/assets/cc/investor-relations/annual-report/2025/ubs-switzerland-ag-standalone-2025.pdf
+    sha256: 087c6813e9649122ea7448c4333ebca1354a0571ffb0fc0d213d69926664528b
+    retrieved: 2026-10-03
+    language: en
+fields:
+  total_assets:
+    value: 500746
+    doc: ar
+    page: 8
+    label: Total assets
+    cell: "500,746"
+    cell_unit: CHF mn
+  total_equity:
+    value: 23425
+    doc: ar
+    page: 8
+    label: Total equity
+    cell: "23,425"
+    cell_unit: CHF mn
+  liquid_assets:
+    value: 88185
+    doc: ar
+    page: 8
+    label: Cash and balances at central banks
+    cell: "88,185"
+    cell_unit: CHF mn
+    note: UBS English label for the FINMA line 'Flüssige Mittel' (liquid assets).
+  due_from_banks:
+    value: 10109
+    doc: ar
+    page: 8
+    label: Due from banks
+    cell: "10,109"
+    cell_unit: CHF mn
+  due_from_customers:
+    value: 78653
+    doc: ar
+    page: 8
+    label: Due from customers
+    cell: "78,653"
+    cell_unit: CHF mn
+    note: Mortgage loans are a separate balance-sheet line.
+  mortgage_loans:
+    value: 282607
+    doc: ar
+    page: 8
+    label: Mortgage loans
+    cell: "282,607"
+    cell_unit: CHF mn
+  financial_investments:
+    value: 29741
+    doc: ar
+    page: 8
+    label: Financial investments
+    cell: "29,741"
+    cell_unit: CHF mn
+  due_to_banks:
+    value: 82622
+    doc: ar
+    page: 8
+    label: Due to banks
+    cell: "82,622"
+    cell_unit: CHF mn
+  customer_deposits:
+    value: 348604
+    doc: ar
+    page: 8
+    label: Due to customers
+    cell: "348,604"
+    cell_unit: CHF mn
+    note: UBS English label for the FINMA line 'Verpflichtungen aus Kundeneinlagen'.
+  bonds_and_mortgage_bond_loans:
+    value: 31728
+    doc: ar
+    page: 8
+    label: Bonds issued and loans from central mortgage institutions
+    cell: "31,728"
+    cell_unit: CHF mn
+  cet1_capital:
+    value: 21188
+    doc: ar
+    page: 39
+    label: Common Equity Tier 1 (CET1)
+    cell: "21,188"
+    cell_unit: CHF mn
+  rwa:
+    value: 164062
+    doc: ar
+    page: 39
+    label: Total risk-weighted assets (RWA)
+    cell: "164,062"
+    cell_unit: CHF mn
+  cet1_ratio:
+    value: 0.1291
+    doc: ar
+    page: 39
+    label: Common equity tier 1 ratio (%)
+    cell: "12.91"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0542
+    doc: ar
+    page: 39
+    label: exemption of central bank reserves)4
+    cell: "5.42"
+    cell_unit: "%"
+    note: KM1 row 14 (label wraps over two lines; second line ends with footnote 4, which distinguishes it from row 14b with the same value).
+  hqla:
+    value: 115181
+    doc: ar
+    page: 39
+    label: Total high-quality liquid assets (HQLA)
+    cell: "115,181"
+    cell_unit: CHF mn
+    note: Q4 2025 average (KM1 footnote 6, 64 data points).
+  lcr:
+    value: 1.32
+    doc: ar
+    page: 39
+    label: LCR (%)
+    cell: "132.00"
+    cell_unit: "%"
+    note: Q4 2025 average (KM1 footnote 6).
+  nsfr:
+    value: 1.2524
+    doc: ar
+    page: 39
+    label: NSFR (%)
+    cell: "125.24"
+    cell_unit: "%"
+    note: KM1 row 20 (row number not printed), 31.12.25 column.
+notes: >-
+  Legal-entity (standalone) scope: UBS Switzerland AG publishes no consolidated group accounts; KM1 is in
+  the 'UBS Switzerland AG standalone regulatory information' section of the same PDF (pages 38-39), so no
+  separate Pillar 3 document is cited. Balance sheet under Swiss GAAP (FINMA Accounting Ordinance), columns
+  31.12.25 vs 31.12.24. ubs.com returns HTTP 403 (Akamai) to curl/urllib; the PDF was fetched via a browser-like
+  fetcher, so automatic re-download by the verifier may fail.

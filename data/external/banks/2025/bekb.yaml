@@ -1,0 +1,148 @@
+bank_id: bekb
+name: Berner Kantonalbank AG
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: BEKB Geschäftsbericht 2025
+    url: https://report.bekb.ch/2025/app/uploads/BEKB_Geschaeftsbericht_2025_de.pdf
+    sha256: 769295b01dcf5d7bf25f19677ecd2c3331b59660e95ed99881ab1342987b5b7e
+    retrieved: 2026-10-03
+    language: de
+  p3:
+    title: BEKB Offenlegungsbericht 2025 (Offenlegung der Eigenmittel und der Liquidität, OffV-FINMA)
+    url: https://report.bekb.ch/2025/app/uploads/BEKB_Offenlegung_GB_2025_de.pdf
+    sha256: cfa382595fbbe87cd423ddadf3955e6e0fcc9fcaf5a8d089fea6ef276d3cc275
+    retrieved: 2026-10-03
+    language: de
+fields:
+  total_assets:
+    value: 42976.997
+    doc: ar
+    page: 105
+    label: Total Aktiven
+    cell: "42 976 997"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 3082.135
+    doc: ar
+    page: 157
+    label: Total Eigenkapital vor Gewinnverwendung
+    cell: "3 082 135"
+    cell_unit: CHF 1000
+    note: Table 21 (Zusammensetzung des Eigenkapitals), 31.12.2025, incl. Reserven für allgemeine Bankrisiken; the balance sheet itself has no total-equity row.
+  liquid_assets:
+    value: 7528.284
+    doc: ar
+    page: 105
+    label: Flüssige Mittel
+    cell: "7 528 284"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 126.754
+    doc: ar
+    page: 105
+    label: Forderungen gegenüber Banken
+    cell: "126 754"
+    cell_unit: CHF 1000
+    note: Excludes Forderungen aus Wertpapierfinanzierungsgeschäften (35 836 TCHF), a separate line.
+  due_from_customers:
+    value: 1844.296
+    doc: ar
+    page: 105
+    label: Forderungen gegenüber Kunden
+    cell: "1 844 296"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 30099.615
+    doc: ar
+    page: 105
+    label: Hypothekarforderungen
+    cell: "30 099 615"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 2773.958
+    doc: ar
+    page: 105
+    label: Finanzanlagen
+    cell: "2 773 958"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 744.888
+    doc: ar
+    page: 105
+    label: Verpflichtungen gegenüber Banken
+    cell: "744 888"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 28086.692
+    doc: ar
+    page: 105
+    label: Verpflichtungen aus Kundeneinlagen
+    cell: "28 086 692"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 8926.0
+    doc: ar
+    page: 105
+    label: Anleihen und Pfandbriefdarlehen
+    cell: "8 926 000"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 2954.48
+    doc: p3
+    page: 6
+    label: Hartes Kernkapital (CET1)
+    cell: "2 954 480"
+    cell_unit: CHF 1000
+  rwa:
+    value: 16159.205
+    doc: p3
+    page: 6
+    label: RWA
+    cell: "16 159 205"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.1828
+    doc: p3
+    page: 6
+    label: CET1-Quote (%)
+    cell: "18,28"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0665
+    doc: p3
+    page: 6
+    label: Leverate Ratio, ausgedrückt als Tier 1
+    cell: "6,65"
+    cell_unit: "%"
+    note: Label is printed with the typo "Leverate Ratio" in KM1 row 14.
+  hqla:
+    value: 7093.623
+    doc: p3
+    page: 48
+    label: Total der HQLA
+    cell: "7 093 623"
+    cell_unit: CHF 1000
+    note: LIQ1 4. Quartal 2025 average (row 21, weighted). Used instead of KM1 row 15 (7 010 670, p3 page 6), which is not the Q4 average (ADR-0012 point 3).
+  lcr:
+    value: 1.451
+    doc: p3
+    page: 48
+    label: Quote für kurzfristige Liquidität
+    cell: "145,1%"
+    cell_unit: "%"
+    note: LIQ1 4. Quartal 2025 average (row 23). KM1 row 17 shows 141,9% (p3 page 6), not the Q4 average (ADR-0012 point 3).
+  nsfr:
+    value: 1.433
+    doc: p3
+    page: 6
+    label: NSFR (%)
+    cell: "143,3"
+    cell_unit: "%"
+notes: >-
+  BEKB has no material subsidiaries requiring consolidation (AR / P3: keine wesentlichen
+  konsolidierungspflichtigen Tochtergesellschaften); only single-entity (Stammhaus) accounts and
+  Pillar 3 exist, hence consolidation parent. KM1 columns: a = 31.12.2025, c = 30.06.2025, e = 31.12.2024.
+  Balance-sheet columns: 31.12.2025 first, 31.12.2024 second.

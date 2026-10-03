@@ -1,0 +1,151 @@
+bank_id: postfinance
+name: PostFinance AG
+category: other_banking
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: PostFinance AG Geschäftsbericht 2025 (incl. statutarische Jahresrechnung)
+    url: https://geschaeftsbericht.post.ch/25/ar/app/uploads/postfinance-geschaeftsbericht-2025.pdf
+    sha256: e4b6d7672c1a258df28ec7a2b3281c583f37e045b1fe04c572bd23342215797c
+    retrieved: 2026-10-03
+    language: de
+  p3:
+    title: PostFinance AG Offenlegung zu den Eigenmittelvorschriften per 31. Dezember 2025
+    url: https://www.postfinance.ch/content/dam/pfch/doc/440_459/457_00_2_capital_adequacy_disclosure_dec_2025_de.pdf
+    sha256: 6591242cbb63cf590e3da6f5fd5bd6a583637a613d25e701cd6f7405e81e0d4a
+    retrieved: 2026-10-03
+    language: de
+fields:
+  total_assets:
+    value: 104376.0
+    doc: ar
+    page: 54
+    label: Total Aktiven
+    cell: "104 376"
+    cell_unit: CHF mn
+  total_equity:
+    value: 6608.0
+    doc: ar
+    page: 59
+    label: Eigenkapital per 31.12.2025
+    cell: "6 608"
+    cell_unit: CHF mn
+    note: Eigenkapitalnachweis total column (Gesellschaftskapital, Kapitalreserve, Reserven für allgemeine Bankrisiken, Gewinnreserven, Periodenerfolg); balance sheet has no Total Eigenkapital line.
+  liquid_assets:
+    value: 32536.0
+    doc: ar
+    page: 54
+    label: Flüssige Mittel
+    cell: "32 536"
+    cell_unit: CHF mn
+  due_from_banks:
+    value: 1895.0
+    doc: ar
+    page: 54
+    label: Forderungen gegenüber Banken
+    cell: "1 895"
+    cell_unit: CHF mn
+  due_from_customers:
+    value: 11964.0
+    doc: ar
+    page: 54
+    label: Forderungen gegenüber Kund:innen
+    cell: "11 964"
+    cell_unit: CHF mn
+  mortgage_loans:
+    value: 0.0
+    doc: ar
+    page: 54
+    label: Hypothekarforderungen
+    cell: "–"
+    cell_unit: CHF mn
+    note: Printed as '–' (nil) in both columns; PostFinance grants no mortgages itself.
+  financial_investments:
+    value: 55651.0
+    doc: ar
+    page: 54
+    label: Finanzanlagen
+    cell: "55 651"
+    cell_unit: CHF mn
+  due_to_banks:
+    value: 922.0
+    doc: ar
+    page: 54
+    label: Verpflichtungen gegenüber Banken
+    cell: "922"
+    cell_unit: CHF mn
+  customer_deposits:
+    value: 91346.0
+    doc: ar
+    page: 54
+    label: Verpflichtungen aus Kundeneinlagen
+    cell: "91 346"
+    cell_unit: CHF mn
+  bonds_and_mortgage_bond_loans:
+    value: 0.0
+    doc: ar
+    page: 54
+    label: Anleihen und Pfandbriefdarlehen
+    cell: "–"
+    cell_unit: CHF mn
+    note: Printed as '–' (nil) in both columns.
+  cet1_capital:
+    value: 6322.0
+    doc: p3
+    page: 8
+    label: Hartes Kernkapital (CET1)
+    cell: "6 322"
+    cell_unit: CHF mn
+    note: KM1 row 1 total CET1 (incl. CET1 used for gone-concern requirements; going-concern-only CET1 is 4 401).
+  rwa:
+    value: 24946.0
+    doc: p3
+    page: 8
+    label: RWA
+    cell: "24 946"
+    cell_unit: CHF mn
+  cet1_ratio:
+    value: 0.2534
+    doc: p3
+    page: 8
+    label: CET1-Quote
+    cell: "25,34%"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0667
+    doc: p3
+    page: 8
+    label: Leverage Ratio (in Prozent), ohne die Auswirkung
+    cell: "6,67%"
+    cell_unit: "%"
+    note: KM1 row 14b (no row 14 printed; central bank reserves cannot currently be excluded, so 14 = 14b = 14d = 6.67%).
+  hqla:
+    value: 41888.0
+    doc: p3
+    page: 8
+    label: Zähler der LCR
+    cell: "41 888"
+    cell_unit: CHF mn
+    note: KM1 row 15, column 31.12.2025 (Q4 2025 average per KM1 definition).
+  lcr:
+    value: 2.37
+    doc: p3
+    page: 8
+    label: Liquiditätsquote, LCR
+    cell: "237%"
+    cell_unit: "%"
+    note: KM1 row 17, Q4 2025.
+  nsfr:
+    value: 1.91
+    doc: p3
+    page: 8
+    label: Finanzierungsquote, NSFR
+    cell: "191%"
+    cell_unit: "%"
+notes: >-
+  Scope: PostFinance AG legal entity (statutory single-entity accounts under RelV-FINMA); the Pillar 3
+  disclosure is based on the statutory Einzelabschluss (p3 p. 4). Balance sheet columns are ordered
+  31.12.2024 then 31.12.2025; the 2025 (right-hand) column was used. AR is hosted on
+  geschaeftsbericht.post.ch (Swiss Post reporting site); the postfinance.ch annual-report link is only an
+  8-page summary.
