@@ -1,0 +1,404 @@
+"""Contract tests for financeos.config (spec section 12, ADR-0011)."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+import yaml
+
+from financeos.config import (
+    ConfigError,
+    expand_grid,
+    expand_variant,
+    load_config,
+    load_raw,
+    resolve_key,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG_DIR = ROOT / "experiments" / "configs"
+ALL_CONFIGS = sorted(CONFIG_DIR.glob("*.yaml"))
+
+
+def _write(tmp_path: Path, name: str, data: object) -> Path:
+    path = tmp_path / name
+    path.write_text(data if isinstance(data, str) else yaml.safe_dump(data, sort_keys=False))
+    return path
+
+
+@pytest.fixture
+def base_dict() -> dict:
+    return yaml.safe_load((CONFIG_DIR / "base.yaml").read_text())
+
+
+@pytest.fixture
+def child(tmp_path: Path, base_dict: dict):
+    """Write base.yaml into tmp_path and return a function that writes a child extending it."""
+    _write(tmp_path, "base.yaml", base_dict)
+
+    def make(overrides: dict, name: str = "child.yaml") -> Path:
+        return _write(tmp_path, name, {"extends": "base.yaml", **overrides})
+
+    return make
+
+
+# --- every repo config loads -------------------------------------------------------------------
+
+
+def test_repo_has_configs():
+    assert len(ALL_CONFIGS) >= 6
+
+
+@pytest.mark.parametrize("path", ALL_CONFIGS, ids=lambda p: p.name)
+def test_every_repo_config_loads_and_expands(path: Path):
+    cfg = load_config(path)
+    cells = expand_grid(cfg)
+    assert len(cells) >= 1
+    for v in cfg.variants:
+        assert len(expand_variant(cfg, v)) >= 1
+
+
+def test_base_matches_assumptions_file():
+    cfg = load_config(CONFIG_DIR / "base.yaml").model
+    a = yaml.safe_load((ROOT / "assumptions.yml").read_text())
+    assert cfg.shock.size_bp == a["shocks"]["rate_bp"]
+    assert cfg.shock.housing_drop == a["shocks"]["housing_drop"]
+    assert cfg.shock.funding_drop == a["shocks"]["funding_drop"]
+    assert cfg.time.steps == a["time"]["steps"]
+    assert cfg.firesale.price_impact_form == a["firesale"]["price_impact_form"]
+    assert cfg.failure.solvency_threshold == a["failure"]["solvency_threshold"]
+
+
+# --- extends and merging -----------------------------------------------------------------------
+
+
+def test_pilot_extends_base_with_deep_merge():
+    cfg = load_config(CONFIG_DIR / "pilot_grid.yaml")
+    m = cfg.model
+    assert m.network.draws == 3  # overridden
+    assert m.network.method == "ensemble"  # inherited sibling key kept (deep merge)
+    assert m.seeds == 20
+    assert m.shock.size_bp == 200  # inherited
+    assert m.n_banks == 25
+    assert [p.name for p in cfg.chain] == ["base.yaml", "pilot_grid.yaml"]
+
+
+def test_lists_are_replaced_not_merged(child):
+    cfg = load_config(child({"outputs": ["L_sys"]}))
+    assert cfg.model.outputs == ("L_sys",)
+
+
+def test_multi_level_extends(tmp_path, child):
+    child({"seeds": 5}, name="mid.yaml")
+    leaf = _write(tmp_path, "leaf.yaml", {"extends": "mid.yaml", "network": {"draws": 2}})
+    cfg = load_config(leaf)
+    assert cfg.model.seeds == 5
+    assert cfg.model.network.draws == 2
+    assert cfg.model.network.method == "ensemble"
+    assert [p.name for p in cfg.chain] == ["base.yaml", "mid.yaml", "leaf.yaml"]
+
+
+def test_extends_cycle_rejected(tmp_path):
+    _write(tmp_path, "a.yaml", {"extends": "b.yaml"})
+    _write(tmp_path, "b.yaml", {"extends": "a.yaml"})
+    with pytest.raises(ConfigError, match="cycle"):
+        load_raw(tmp_path / "a.yaml")
+
+
+def test_missing_parent_rejected(tmp_path):
+    with pytest.raises(ConfigError, match="not found"):
+        load_raw(_write(tmp_path, "a.yaml", {"extends": "nope.yaml"}))
+
+
+def test_duplicate_yaml_key_rejected(tmp_path):
+    with pytest.raises(ConfigError, match="duplicate"):
+        load_raw(_write(tmp_path, "a.yaml", "seeds: 1\nseeds: 2\n"))
+
+
+def test_non_mapping_file_rejected(tmp_path):
+    with pytest.raises(ConfigError, match="mapping"):
+        load_raw(_write(tmp_path, "a.yaml", "- 1\n- 2\n"))
+
+
+# --- schema strictness -------------------------------------------------------------------------
+
+
+def test_unknown_top_level_key_rejected(child):
+    with pytest.raises(ConfigError, match="unknown key.*n_bank"):
+        load_config(child({"n_bank": 3}))
+
+
+def test_unknown_nested_key_rejected(child):
+    with pytest.raises(ConfigError, match=r"credit.*unknown key.*rho"):
+        load_config(child({"credit": {"rho": 0.5}}))
+
+
+def test_missing_required_key_rejected(tmp_path, base_dict):
+    del base_dict["seeds"]
+    with pytest.raises(ConfigError, match="missing required key.*seeds"):
+        load_config(_write(tmp_path, "base.yaml", base_dict))
+
+
+def test_missing_nested_required_key_rejected(tmp_path, base_dict):
+    del base_dict["channels"]["run"]
+    with pytest.raises(ConfigError, match=r"channels.*missing required key.*run"):
+        load_config(_write(tmp_path, "base.yaml", base_dict))
+
+
+@pytest.mark.parametrize(
+    "overrides, match",
+    [
+        ({"n_banks": True}, "n_banks.*int"),  # bool is not an int
+        ({"n_banks": 2.5}, "n_banks.*int"),
+        ({"n_banks": 0}, "n_banks"),
+        ({"credit": {"rho_A": "0.5"}}, "rho_A.*number"),
+        ({"credit": {"rho_A": 1.5}}, "rho_A"),
+        ({"credit": {"rho_A": -0.1}}, "rho_A"),
+        ({"adoption": {"alpha": 1.01}}, "alpha"),
+        ({"adoption": {"assignment": "by_mood"}}, "assignment"),
+        ({"shock": {"type": "meteor"}}, "shock.type"),
+        ({"shock": {"housing_drop": 1.0}}, "housing_drop"),
+        ({"network": {"draws": 0}}, "draws"),
+        ({"outputs": ["L_sys", "L_sys"]}, "outputs.*duplicate"),
+        ({"outputs": []}, "outputs.*empty"),
+        ({"outputs": ["profit"]}, "outputs"),
+        ({"channels": {"run": "yes"}}, "run.*bool"),
+        ({"policy": "maybe"}, "policy"),
+        ({"failure": {"solvency_threshold": -0.1}}, "solvency_threshold"),
+        ({"failure": {"solvency_threshold": "regulatory_minimum"}}, None),
+        ({"contagion": "debtrank"}, None),
+    ],
+)
+def test_domain_and_type_checks(child, overrides, match):
+    path = child(overrides)
+    if match is None:
+        load_config(path)
+    else:
+        with pytest.raises(ConfigError, match=match):
+            load_config(path)
+
+
+# --- accuracy_gain (spec section 2, ADR-0007) -------------------------------------------------
+
+
+def test_accuracy_gain_defines_sigma_A():
+    c = load_config(CONFIG_DIR / "base.yaml").model.credit
+    assert c.gain == pytest.approx(0.3)
+    assert c.sigma_A_resolved == pytest.approx(0.8 - 0.3)
+
+
+def test_sigma_A_form_gives_same_gain(tmp_path, base_dict):
+    base_dict["credit"] = {"sigma_H": 0.8, "sigma_A": 0.5, "rho_A": 0.8, "providers": 1}
+    c = load_config(_write(tmp_path, "base.yaml", base_dict)).model.credit
+    assert c.gain == pytest.approx(0.3)
+    assert c.sigma_A_resolved == pytest.approx(0.5)
+
+
+def test_all_three_sigma_keys_rejected(child):
+    with pytest.raises(ConfigError, match="exactly one of"):
+        load_config(child({"credit": {"sigma_A": 0.5}}))  # base already has accuracy_gain
+
+
+def test_neither_sigma_A_nor_gain_rejected(tmp_path, base_dict):
+    del base_dict["credit"]["accuracy_gain"]
+    with pytest.raises(ConfigError, match="exactly one of"):
+        load_config(_write(tmp_path, "base.yaml", base_dict))
+
+
+@pytest.mark.parametrize("gain", [-0.1, 0.8, 0.9])
+def test_gain_out_of_range_rejected(child, gain):
+    with pytest.raises(ConfigError, match="accuracy_gain"):
+        load_config(child({"credit": {"accuracy_gain": gain}}))
+
+
+def test_sigma_A_above_sigma_H_rejected(tmp_path, base_dict):
+    base_dict["credit"] = {"sigma_H": 0.5, "sigma_A": 0.6, "rho_A": 0.8, "providers": 1}
+    with pytest.raises(ConfigError, match="sigma_A"):
+        load_config(_write(tmp_path, "base.yaml", base_dict))
+
+
+# --- grid key resolution and expansion -------------------------------------------------------
+
+
+def test_bare_keys_resolve_to_unique_nested_fields():
+    assert resolve_key("rho_A") == ("credit", "rho_A")
+    assert resolve_key("alpha") == ("adoption", "alpha")
+    assert resolve_key("accuracy_gain") == ("credit", "accuracy_gain")
+    assert resolve_key("seeds") == ("seeds",)
+    assert resolve_key("shock.type") == ("shock", "type")
+
+
+@pytest.mark.parametrize("key", ["rho", "shock.kind", "credit", "firesale", "credit.rho_A.x", ""])
+def test_bad_grid_keys_rejected(key):
+    with pytest.raises(ConfigError):
+        resolve_key(key)
+
+
+def test_ambiguous_bare_key_rejected():
+    @dataclass(frozen=True)
+    class A:
+        x: int
+
+    @dataclass(frozen=True)
+    class B:
+        x: int
+
+    @dataclass(frozen=True)
+    class Root:
+        a: A
+        b: B
+
+    with pytest.raises(ConfigError, match="ambiguous"):
+        resolve_key("x", Root)
+    assert resolve_key("a.x", Root) == ("a", "x")
+
+
+def test_pilot_grid_expansion():
+    cfg = load_config(CONFIG_DIR / "pilot_grid.yaml")
+    cells = expand_grid(cfg)
+    assert len(cells) == 3 * 3 * 2 * 2
+    assert [c.index for c in cells] == list(range(len(cells)))
+    first, last = cells[0], cells[-1]
+    assert first.params == {"rho_A": 0.0, "alpha": 0.0, "accuracy_gain": 0.1, "shock.type": "rate"}
+    assert first.config.credit.rho_A == 0.0
+    assert first.config.adoption.alpha == 0.0
+    assert first.config.credit.gain == pytest.approx(0.1)
+    assert first.config.shock.type == "rate"
+    # last key varies fastest
+    assert cells[1].params["shock.type"] == "housing"
+    assert cells[1].params["accuracy_gain"] == 0.1
+    assert last.config.credit.rho_A == 1.0
+    assert last.config.adoption.alpha == 1.0
+    assert last.config.shock.type == "housing"
+    # grid overrides the base scalar, untouched fields stay
+    assert all(c.config.network.draws == 3 for c in cells)
+    assert len({c.cell_id for c in cells}) == len(cells)
+
+
+def test_rq2_grid_size():
+    cells = expand_grid(load_config(CONFIG_DIR / "rq2_confirmatory.yaml"))
+    assert len(cells) == 11 * 11 * 5 * 4
+
+
+def test_expansion_is_deterministic():
+    a = expand_grid(load_config(CONFIG_DIR / "pilot_grid.yaml"))
+    b = expand_grid(load_config(CONFIG_DIR / "pilot_grid.yaml"))
+    assert [c.cell_id for c in a] == [c.cell_id for c in b]
+    assert [c.config for c in a] == [c.config for c in b]
+
+
+def test_no_grid_gives_single_base_cell():
+    cfg = load_config(CONFIG_DIR / "base.yaml")
+    cells = expand_grid(cfg)
+    assert len(cells) == 1
+    assert cells[0].params == {}
+    assert cells[0].config == cfg.model
+
+
+@pytest.mark.parametrize(
+    "grid, match",
+    [
+        ({"rho_A": []}, "empty"),
+        ({"rho_A": 0.5}, "list"),
+        ({"rho_A": [[0.1]]}, "scalar"),
+        ({"rho_A": [0.5, 1.5]}, "rho_A"),  # invalid value inside a cell
+        ({"rho": [0.5]}, "rho"),  # typo
+        ({"rho_A": [0.1, 0.1]}, "duplicate"),
+        ({"rho_A": [0.1], "credit.rho_A": [0.2]}, "same parameter"),
+        ({"sigma_A": [0.5]}, "exactly one of"),  # base gives accuracy_gain
+    ],
+)
+def test_bad_grids_rejected(child, grid, match):
+    with pytest.raises(ConfigError, match=match):
+        load_config(child({"grid": grid}))
+
+
+# --- experiment sections ------------------------------------------------------------------------
+
+
+def test_robustness_variants():
+    cfg = load_config(CONFIG_DIR / "robustness.yaml")
+    names = [v.name for v in cfg.variants]
+    assert len(names) == len(set(names))
+    by_name = {v.name: v for v in cfg.variants}
+    assert by_name["debtrank_contagion"].config.contagion == "debtrank"
+    assert by_name["debtrank_contagion"].config.network.method == "ensemble"
+    assert by_name["horizon_T24"].config.time.steps == 24
+    assert by_name["regulatory_failure_threshold"].config.failure.solvency_threshold == "regulatory_minimum"
+    sweep = expand_variant(cfg, by_name["shock_size_sweep"])
+    assert len(sweep) == 9
+    assert {c.config.shock.size_bp for c in sweep} == {100, 200, 300}
+    assert {c.config.shock.housing_drop for c in sweep} == {0.10, 0.15, 0.25}
+    assert len(expand_variant(cfg, by_name["horizon_T24"])) == 1
+
+
+@pytest.mark.parametrize(
+    "variants, match",
+    [
+        ([{"contagion": "debtrank"}], "name"),
+        ([{"name": "x", "contagon": "debtrank"}], "contagon"),
+        ([{"name": "x", "time": {"steps": 0}}], "steps"),
+        ([{"name": "x"}, {"name": "x"}], "duplicate"),
+        ([{"name": "x", "sweep": {"rho_A": [2.0]}}], "rho_A"),
+    ],
+)
+def test_bad_variants_rejected(child, variants, match):
+    with pytest.raises(ConfigError, match=match):
+        load_config(child({"variants": variants}))
+
+
+def test_policies_typed_by_name():
+    cfg = load_config(CONFIG_DIR / "policies.yaml")
+    assert [p.name for p in cfg.policies] == [
+        "adoption_cap",
+        "fallback_model",
+        "reference_portfolio",
+        "concentration_addon",
+        "human_override",
+    ]
+    assert cfg.policies[0].max_provider_share == 0.4  # type: ignore[union-attr]
+    assert cfg.report_costs == ("accuracy_loss", "credit_supply_change")
+
+
+@pytest.mark.parametrize(
+    "policies, match",
+    [
+        ([{"name": "ban_ai"}], "ban_ai"),
+        ([{"name": "adoption_cap"}], "max_provider_share"),
+        ([{"name": "adoption_cap", "max_provider_share": 1.4}], "max_provider_share"),
+        ([{"name": "human_override", "share": 0.2, "extra": 1}], "extra"),
+        ([{"name": "reference_portfolio", "detection_lag_steps": 1.5}], "int"),
+    ],
+)
+def test_bad_policies_rejected(child, policies, match):
+    with pytest.raises(ConfigError, match=match):
+        load_config(child({"policies": policies}))
+
+
+def test_model_policy_can_be_a_policy_mapping(child):
+    cfg = load_config(child({"policy": {"name": "human_override", "share": 0.3}}))
+    assert cfg.model.policy != "none"
+    assert cfg.model.policy.name == "human_override"  # type: ignore[union-attr]
+
+
+def test_ablation_section():
+    cfg = load_config(CONFIG_DIR / "ablations.yaml")
+    assert cfg.channels_to_ablate == ("ai_correlation", "housing", "firesale", "clearing", "run")
+    assert cfg.cells == ()
+
+
+def test_ablation_cells_validated(child):
+    ok = load_config(child({"cells": [{"rho_A": 0.5, "alpha": 1.0}]}))
+    assert ok.cells[0].config.credit.rho_A == 0.5
+    with pytest.raises(ConfigError, match="rho_A"):
+        load_config(child({"cells": [{"rho_A": 3.0}]}))
+    with pytest.raises(ConfigError, match="ai_corr"):
+        load_config(child({"channels_to_ablate": ["ai_corr"]}))
+
+
+@pytest.mark.parametrize("bad", [float("inf"), float("-inf"), float("nan")])
+def test_non_finite_numbers_rejected(bad: float) -> None:
+    from financeos.config.schema import build
+
+    with pytest.raises(ConfigError, match="finite"):
+        build(float, bad, "credit.sigma_H")

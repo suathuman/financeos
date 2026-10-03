@@ -14,7 +14,7 @@ tasks may slip, core tasks may not. Tags: [CLOUD] = code/tests/experiments (clou
 Acceptance: CI green on a clean clone. **DONE 2026-10-03.**
 
 ## M1 — Theory note + data v0 (10-23 Oct)
-- [ ] [CLOUD] `financeos.config` loader + schema tests (G35) — needed by every later task
+- [x] [CLOUD] `financeos.config` loader + schema tests (G35) — needed by every later task
 - [ ] [CLOUD] Two-bank closed-form/semi-analytic P1/P2 in `theory/two_bank.py` (count accuracy benefit in default losses; compare with Sahoo & Sahoo threshold, ADR-0009) + derivation in `docs/outputs/theory_note.md`
 - [ ] [CLOUD] Toy figure: alpha x accuracy-gain heatmap with private-equilibrium and optimum lines
 - [x] [LOCAL] SNB fields audit: which items are bank-level (G10 closed, ADR-0010)

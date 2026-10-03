@@ -158,3 +158,27 @@ Implemented now: `financeos/theory/one_factor.py` (Monte Carlo toy). To do: clos
 rho and sigma are not observed; interbank exposures are reconstructed; behaviour is rule-based;
 results are mechanism sensitivities for a stylized Swiss system, not forecasts; historical
 counterfactuals are simulations, not recovered facts.
+
+## 12. Configuration contract (`financeos.config`, ADR-0011)
+
+Experiment configs live in `experiments/configs/*.yaml`; the loader is the only way code reads them.
+
+- **Inheritance.** `extends: <file>` (relative to the child's directory) is resolved recursively; cycles
+  and missing parents are errors. Mappings are deep-merged (child wins key by key); lists and scalars are
+  replaced as a whole. Duplicate YAML keys are errors.
+- **No hidden defaults.** The schema has no default values for any parameter. `base.yaml` is the single
+  place where defaults are written, and a test checks it against `assumptions.yml` (shock sizes, horizon,
+  fire-sale form, solvency threshold). Unknown keys and missing required keys are errors.
+- **Domain constraints** (rejected at load time):
+  `n_banks >= 1`; `network.draws >= 1`; `seeds >= 1`; `credit.providers >= 1`; `time.steps >= 1`;
+  `credit.sigma_H > 0`; exactly one of `credit.accuracy_gain` or `credit.sigma_A` (section 2, ADR-0007);
+  `accuracy_gain = g >= 0` and `sigma_A = sigma_H - g > 0` (strictly positive error scale);
+  `0 <= rho_A <= 1` (it enters as sqrt(rho)); `0 <= alpha <= 1`; `shock.size_bp >= 0`;
+  `0 <= shock.housing_drop < 1`; `0 <= shock.funding_drop < 1`; `failure.solvency_threshold` is f_E >= 0
+  (section 4) or `regulatory_minimum`.
+- **Grids.** `grid:` maps parameter keys to non-empty lists of scalars. A key is a dotted path
+  (`shock.type`) or a bare name: a bare name that is a top-level field refers to it, otherwise it must match
+  exactly one nested scalar field (`rho_A` -> `credit.rho_A`); ambiguous or unknown keys are errors. Grid
+  values override the scalar of the same path. Cells are the Cartesian product in file order (last key
+  varies fastest); every cell is validated as a full config. Robustness variants may carry a `sweep:` with
+  the same semantics, applied on top of the variant's overrides.

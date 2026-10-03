@@ -30,7 +30,7 @@ Owner: S = Suat, C = Claude Code. Status: OPEN / IN PROGRESS / CLOSED (with evid
 | G32 | Cloud sessions may have restricted network access (SNB/FINMA downloads) | Delivery | C | Try in first cloud session; else fetch raw data locally and commit provenance only | M1 | OPEN |
 | G33 | P2 decision rule liberal + alpha* selection bias | Science | C | ADR-0008: primary cells, cross-fitting, Holm | — | CLOSED |
 | G34 | Related-work items came from an AI-assisted dossier | Credibility | C | Pass 2 (local, 2026-10-03): all 2026 items exist; titles/authors corrected; 3 OPENED, journals DOI-verified via Crossref; FSB 'lending' claim not on press page, BIS WP1194 'herding' not found -> flagged in 09 | — | CLOSED |
-| G35 | Config loader missing (`extends`, dotted grid keys, unknown-key rejection) | Delivery | C | `financeos.config` with schema tests | M1 | OPEN |
+| G35 | Config loader missing (`extends`, dotted grid keys, unknown-key rejection) | Delivery | C | Done 2026-10-03: `financeos.config` (spec section 12, ADR-0011); all 6 repo configs load; 81 contract tests in tests/test_config.py | — | CLOSED |
 | G36 | Toy P1 compares credit losses only; spec J_i also has own-failure cost; no best-response yet | Science | C | Implement with theory/two_bank.py | M1 | OPEN |
 | G37 | preregistration kappa | Science | C | ADR-0008: kappa = 0 primary, {0.5, 1} secondary | — | CLOSED |
 | G38 | Sahoo & Sahoo (2026) close to our mechanism | Science/Credibility | C | Full PDF read; ADR-0009: P2 not claimed as new; contribution = net effect incl. accuracy benefit + contagion + Swiss calibration | — | CLOSED |
