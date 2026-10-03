@@ -10,6 +10,7 @@ results/<run_id>/:
   panel_data.csv       every plotted cell value
   figure_summary.md    per-panel numbers quoted in the theory note
   manifest.json        git hash, config, source manifest and sha256 of cells.csv, runtime
+The PNG and its manifest are also copied to `outputs.publish_png_to` (theory note figure folder).
 No number is typed by hand: titles, colour limits and annotations are computed from cells.csv.
 """
 from __future__ import annotations
@@ -333,6 +334,8 @@ def main(path: Path) -> Path:
         "matplotlib": matplotlib.__version__, "pandas": pd.__version__, "numpy": np.__version__,
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str))
+    if published:
+        shutil.copyfile(out_dir / "manifest.json", published.with_suffix(".manifest.json"))
     print(text)
     print(f"wrote {out_dir} in {manifest['runtime_seconds']} s")
     return out_dir
