@@ -189,6 +189,7 @@ def main(path: Path) -> Path:
         summary.append({
             rk: rv, ck: cv, "base_scenario": int(bp["scenario"].iloc[0]),
             "base_p2_cells": int(bp["in_p2"].sum()), "base_max_ext": float(bp["ext"].max()),
+            "base_p2_not_vol": int((bp["in_p2"] & ~bp["in_vol"]).sum()),
             "base_alpha_priv_values": " ".join(f"{a:g}" for a in sorted(bp["alpha_priv"].unique())),
             "n_scen": n_scen, "cells_in_p2_any_scen": int((cnt["n_scen_p2"] > 0).sum()),
             "max_scen_p2_per_cell": int(cnt["n_scen_p2"].max()),
@@ -205,8 +206,9 @@ def main(path: Path) -> Path:
     ncol = len(panels)
     fig, axes = plt.subplots(2, ncol, figsize=(3.3 * ncol + 1.2, 7.4), sharex=True, sharey=True,
                              squeeze=False, layout="constrained")
-    cmap_ext = plt.get_cmap("Blues").copy()
-    cmap_cnt = plt.get_cmap("Oranges").copy()
+    # Sequential single-hue ramps, light end trimmed so the smallest P2 value stays distinct from grey.
+    cmap_ext = matplotlib.colors.ListedColormap(plt.get_cmap("Blues")(np.linspace(0.2, 1.0, 256)))
+    cmap_cnt = matplotlib.colors.ListedColormap(plt.get_cmap("Oranges")(np.linspace(0.2, 1.0, 256)))
     empty_colour = "#f2f2f2"
     eq_kw: dict[str, Any] = {"color": "#d62728", "lw": 2.0}
     opt_kw: dict[str, Any] = {"color": "#111111", "lw": 1.6, "ls": "--"}
@@ -267,14 +269,16 @@ def main(path: Path) -> Path:
     handles = [
         Line2D([], [], **eq_kw, label="private equilibrium boundary (none if alpha constant)"),
         Line2D([], [], **opt_kw, label="social optimum boundary (alpha* changes)"),
-        Line2D([], [], **vol_kw, label="volatility benchmark boundary (N = 2, Sahoo & Sahoo analogue)"),
+        Line2D([], [], **vol_kw, label="N = 2 volatility region boundary (Sahoo & Sahoo analogue)"),
         Patch(facecolor=empty_colour, edgecolor="#bbbbbb", label="not in P2"),
     ]
     fig.legend(handles=handles, loc="outside lower center", ncol=2, fontsize=8, frameon=False)
     other = ", ".join(f"{k} = {base[k]:g}" for k in rest_keys)
-    fig.suptitle("Two-bank model: private-social wedge EXT over (accuracy gain, rho_A); "
-                 f"top: base scenario ({other}); bottom: all {sorted(n_scen_all)} scenarios per panel "
-                 f"({', '.join(rest_keys)} varied). Uncalibrated, stylized.", fontsize=9)
+    n_scen_txt = "/".join(str(n) for n in sorted(n_scen_all))
+    fig.suptitle("Two-bank model (uncalibrated, stylized): private-social wedge EXT over "
+                 "(accuracy gain, rho_A)\n"
+                 f"top: base scenario ({other}); bottom: all {n_scen_txt} scenarios per panel "
+                 f"({', '.join(rest_keys)} varied)", fontsize=9)
 
     o = cfg["outputs"]
     written = []
@@ -293,12 +297,14 @@ def main(path: Path) -> Path:
           f"| {rk} | {ck} | base P2 cells | base max EXT | private eq. alpha (base) | cells in P2 in >= 1 "
           "scenario | max scenarios per cell | (cell, scenario) pairs in P2 | scenarios |",
           "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    p2_not_vol = int((cells["in_p2"] & ~cells["in_vol"]).sum())
     for r in summ.itertuples(index=False):
         d = r._asdict()
         md.append(f"| {d[rk]:g} | {d[ck]:g} | {d['base_p2_cells']} | {d['base_max_ext']:.4f} | "
                   f"{d['base_alpha_priv_values']} | {d['cells_in_p2_any_scen']} | "
                   f"{d['max_scen_p2_per_cell']} | "
                   f"{d['p2_cell_scen_pairs']} | {d['n_scen']} |")
+    md += ["", f"P2 cells outside the N = 2 volatility region, whole scan: {p2_not_vol}."]
     text = "\n".join(md) + "\n"
     (out_dir / "figure_summary.md").write_text(text)
 
