@@ -48,9 +48,18 @@
   base.yaml gained explicit contagion/failure/firesale/time sections copied from assumptions.yml (no new
   numbers). `make check` green: 104 tests.
 
+- 2026-10-03 cloud + local review: two-bank theory (`theory/two_bank.py`, ADR-0013, theory note v0, 67
+  tests). Props 1-3: no wedge without convex failure costs; necessary condition (3); the rho channel
+  vanishes in large pools (borrower-level common error averages out). Scan theory_two_bank_v1 (clean,
+  git f588445): P2 in 138 / 90,720 cells (0.15%), only gamma >= 2, m <= 2000, accuracy gain <= 0.15 and
+  rho_A >= 0.75; the volatility benchmark flags 95% of cells. MC check confirms 20/22. Local review:
+  Sahoo mapping checked against the PDF (G47 closed), Prop. 2 algebra re-derived, theory ADR renumbered
+  to 0013.
+
 ## Next
-M1 in cloud (code only): two-bank theory (`theory/two_bank.py`) that counts
-the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G43 bank PDF extraction.
+- Cloud: `data.build` (10-bank table + rest-of-system node, branch m1-data-build), then toy heatmap.
+- Before M3: G46 decision (error structure / granularity), a priori, not by looking at P2.
+- Local: G40 database searches.
 
 ## Working rule (G39)
 Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
@@ -68,7 +77,11 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-03 | Cloud: related-work pass 1 + M1 config loader (PR #1, #2), combined | 4 | 246 |
 
 ## Weak points (hostile referee)
-1. P2 may be read as "convexity assumed". Plan: show EXT -> 0 without convex channels.
+1. P2 may be read as "convexity assumed". Two-bank answer: no wedge for gamma <= 1 (Prop. 1, scan).
+   Engine must show the same with convex channels off.
+5. Two-bank P2 is narrow (0.15% of cells, small pools only, Prop. 3). A referee will ask whether the
+   engine's P2 comes only from granularity or from an assumed non-diversifiable error (G46). Answer must
+   be an a priori modelling choice, documented before results.
 2. rho/sigma not observed. Plan: interval mapping + full sweep.
 3. Network reconstruction uncertainty. Plan: ensemble bands.
 4. "Sahoo & Sahoo already showed this." Answer (ADR-0009): they show the volatility wedge and leave the

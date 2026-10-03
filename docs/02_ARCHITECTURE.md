@@ -9,6 +9,7 @@ figures) calls it. No economic logic outside the package.
 | --- | --- | --- |
 | `config` | `load_config(path) -> ExperimentConfig`, `expand_grid`, `expand_variant`, `resolve_key`, `ConfigError` | Implemented. Spec section 12, ADR-0011: strict schema, no defaults, `extends` deep merge, validated grid cells |
 | `theory.one_factor` | `ToyConfig`, `simulate`, `adoption_sweep`, `private_loss` | Implemented. Stylized P1/P2 model. |
+| `theory.two_bank` | `TwoBankConfig`, `evaluate_profile`, `analyse`, `private_cost`, `bvn_cdf` | Implemented. Semi-analytic two-bank P1/P2 + volatility benchmark (ADR-0013). |
 | `data.sources` | `fetch_snb(...)`, `load_pillar3(...)`, `Snapshot` | Downloads raw files, writes `data/raw/<source>/<date>/` + `provenance.json` |
 | `data.build` | `build_bank_table(snapshot) -> pd.DataFrame` | Schema `bank` (docs/03_DATA_SPEC.md); imputed flags |
 | `network.reconstruct` | `maximum_entropy`, `minimum_density`, `ensemble` | Marginals matched, zero diagonal; ensemble seeded |
