@@ -23,8 +23,9 @@ Gate G0: toy shows (or fails to show) an interior optimum; result recorded eithe
 (2026-10-03: recorded in theory note section 6.1. Interior optimum alpha* = 1/2 in the 138 P2 cells only, all at small accuracy gain and rho_A >= 0.75 in pools m <= 2000; alpha* = 1 everywhere else.)
 
 ## M2 — Network + engine core (24 Oct - 4 Nov, cloud deadline)
-- [ ] Minimum-density reconstruction + ensemble generator + tests
+- [x] Minimum-density reconstruction + ensemble generator + tests (2026-10-03, ADR-0016, spec 03 section 5; ACvP fidelity [VERIFY] G54, totals mismatch G53)
 - [ ] [CLOUD] Theory: extend `theory/two_bank.py` with the model-level error theta (ADR-0017), large-pool limit; theta* boundary over a pre-fixed grid; tests incl. theta = 0 nesting and ADR-0007 invariants
+- [ ] [CLOUD] Reconstruction follow-up: ACvP selection prior variant as main sparse benchmark (ADR-0016 amendment); domestic interbank marginals + external creditor node EXT in `interbank_marginals` and clearing (ADR-0018)
 - [ ] Cross-check `engine.clearing` against NEVA (Barucca et al. 2020, open code) on shared test networks (docs/11 C1)
 - [ ] `SystemState`, fire-sale round, liquidity/deposit module, failure rules
 - [ ] `engine.run` deterministic loop; all invariants as property tests

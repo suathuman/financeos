@@ -47,10 +47,46 @@ deposits. Plus a "rest of system" aggregate node so totals reconcile with SNB ag
 
 ## 5. Interbank network uncertainty
 
-5.1 Maximum entropy (implemented): spreads exposures, tends to understate contagion.
-5.2 Minimum density (Anand, Craig & von Peter 2015): sparse, tends to overstate contagion. [M2]
-5.3 Ensemble: draw K admissible networks between the two (e.g., fitness-model / random sparse patterns
-rescaled by RAS). Report every result as a band over draws; the two benchmarks are the band edges.
+Bilateral exposures are not observed (G09); they are reconstructed from each node's interbank assets
+a_i (row sums) and liabilities l_j (column sums), CHF mn. X[i, j] = lending from i to j. Every method
+(`financeos.network.reconstruct`, ADR-0016) returns X >= 0 with zero diagonal and both marginals exact
+(up to RAS tolerance 1e-10 x total). A reconstruction is never presented as observed exposures.
+
+5.0 Inputs and feasibility. `interbank_marginals(bank table)` takes every row of the section 7 table
+(sample banks and rest-of-system nodes, table order, anonymous labels), errors on a missing value (no
+node is dropped silently) and rescales liabilities to total assets with `reconcile_totals`; the factor is
+returned and must be recorded with every result (G53). Feasible iff totals match (rtol 1e-9) and
+a_i <= T - l_i, l_j <= T - a_j for every node (no node needs to lend to itself); otherwise ValueError.
+Admissible pairs: i != j, a_i > 0, l_j > 0. Density = links / admissible pairs.
+
+5.1 Maximum entropy (Upper & Worms 2004 style): RAS/IPF from the prior a_i l_j / T on all off-diagonal
+pairs. Positive on every admissible pair (density 1); spreads exposures, tends to understate contagion.
+
+5.2 Minimum density (Anand, Craig & von Peter 2015 style; algorithm fidelity [VERIFY], G54):
+1. Remaining volumes r_i = a_i, s_j = l_j. Repeat: among pairs i != j with r_i > 0 and s_j > 0 book the
+   largest possible exposure x = min(r_i, s_j) (ties: lowest row-major index), r_i -= x, s_j -= x. Each
+   booking exhausts a row or a column, so at most (number of non-zero marginals - 1) links.
+2. Diagonal repair: if the fill stops with one node k owing itself r = min(r_k, s_k) > 0, take the largest
+   exposure X[i, j] with i, j != k, move d = min(X[i, j], r) to X[i, k] and X[k, j] (row i and column j
+   unchanged), repeat until r = 0. Feasibility guarantees enough mass outside row/column k
+   (T - a_k - l_k + r >= r), so the repair always finishes; total links <= 2 x non-zero marginals - 2.
+3. Optional R restarts with an explicit seed: the pair is drawn with probability proportional to its
+   possible exposure; the fill with the fewest links wins (ties keep step 1). Default R = 0 (fully
+   deterministic). Exact marginals: no penalty trade-off between sparsity and marginal fit (ADR-0016).
+The minimum-link problem is NP-hard in general, so the result is a sparse upper bound on the true minimum.
+Concentrates exposures; tends to overstate contagion.
+
+5.3 Ensemble (`ensemble(a, l, K, seed)`): K admissible networks with link counts between the benchmarks.
+Draw k: stratified u_k = (k + U_k) / K, target links L_k = ceil(L_md + u_k (L_me - L_md)) where L_md =
+links of 5.2 (R = 0) and L_me = admissible pairs. Support = union of random-order sparse fills (5.2 steps
+1-2 with the pair drawn uniformly) until >= L_k links. Weights = RAS on that support from the prior
+a_i l_j (maximum entropy given the sampled pattern). The union of exact fills carries a strictly positive
+admissible matrix, so RAS converges on it. One generator seeded once per call: same marginals, K and seed
+-> bit-identical draws. The benchmarks are not in the list.
+
+5.4 Reporting. Every network-dependent result is a band: the range over both benchmarks and all K draws.
+Whether the benchmarks are the extremes of an outcome is reported, not assumed (contagion need not be
+monotone in density).
 
 ## 6. RQ1 provider-dependency pipeline (Extension A)
 

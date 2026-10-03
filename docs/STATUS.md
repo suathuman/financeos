@@ -68,6 +68,12 @@
   (BoE/FSB/Huang et al. evidence). theta = model-level error share, reported as threshold theta*, same
   for in-house models, nested at theta = 0. Next theory step: two-bank model with theta (M2).
 
+- 2026-10-03 local review of PR #7 (reconstruction): ACvP paper read (G54 closed). Our greedy favours
+  large-large pairs; ACvP's prior favours large-small pairs; ADR-0016 amended, ACvP-prior variant added
+  as M2 task. G53 decided by ADR-0018: SNB shows domestic interbank claims 114,150 vs liabilities 164,371
+  (CHF mn, 2025, all banks), so network = domestic claims, excess and foreign liabilities owed to an
+  external creditor node EXT; no balance-sheet number changed.
+
 ## Next
 Suat: review ADR-0014 (proxies, regional rule, rest nodes) and the reconciliation report.
 M1 in cloud (code only): two-bank theory (`theory/two_bank.py`) that counts
@@ -88,7 +94,18 @@ G45 parent-company figures for group-scope banks, G49 LIQ1 deposit outflow rows.
   Scan re-run on a clean tree, tables unchanged (runtime 1090 s in the cloud container). `make check` green:
   236 tests.
 
+- 2026-10-03 cloud: M2 task 1 done (branch m2-reconstruction, ADR-0016, spec 03 section 5).
+  `minimum_density` (exact marginals, largest exposure first, diagonal repair, optional seeded restarts),
+  `ensemble` (K draws between the benchmarks: random sparse patterns + RAS, stratified density targets,
+  seeded), `interbank_marginals` from the bank table (liabilities rescaled, factor returned; G53).
+  Example: `uv run python scripts/reconstruct_interbank_example.py --draws 5 --seed 0`. Spec band rule
+  amended: range over benchmarks and draws (extremes reported, not assumed). `make check` green: 256 tests.
+
 ## Next
+- Suat: review ADR-0016 (exact marginals instead of ACvP penalties; ensemble design; G53 rescaling
+  placeholder); merge PR m2-reconstruction.
+- Local: G54 read ACvP (2015) and list differences from ADR-0016; G53 decide on the totals mismatch.
+- Cloud next: M2 task 2 (NEVA cross-check of `engine.clearing`).
 - Suat: review ADR-0015 and Figure 1 (theory note 6.1); merge PR m1-toy-figure.
 - M1 [CLOUD] tasks are all done; remaining M1 work is [LOCAL] (raw downloads, `data.sources`).
 - Before M3: G46 decision (error structure / granularity), a priori, not by looking at P2.
@@ -116,6 +133,7 @@ in local sessions; cloud sessions do code, tests and experiments.
    engine's P2 comes only from granularity or from an assumed non-diversifiable error (G46). Answer must
    be an a priori modelling choice, documented before results.
 2. rho/sigma not observed. Plan: interval mapping + full sweep.
-3. Network reconstruction uncertainty. Plan: ensemble bands.
+3. Network reconstruction uncertainty. Ensemble implemented (ADR-0016); the sparse benchmark is our own
+   exact-marginal variant of ACvP (G54) and liabilities are rescaled proportionally (G53).
 4. "Sahoo & Sahoo already showed this." Answer (ADR-0009): they show the volatility wedge and leave the
    net effect open; we quantify the net effect with default losses and contagion. Must be visible in F2.
