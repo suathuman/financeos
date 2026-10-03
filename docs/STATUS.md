@@ -63,6 +63,11 @@
   Yu (2026, AI outputs less dispersed and systematically shifted: external evidence for G46), NEVA
   (Barucca et al. 2020, clearing cross-check task added to M2). G52 opened (re-identification).
 
+- 2026-10-03 local: G46 closed by ADR-0017. Derivation: under the rank rule only a shared coefficient
+  error survives diversification; its strongest form is a shared misestimation of cyclical sensitivity
+  (BoE/FSB/Huang et al. evidence). theta = model-level error share, reported as threshold theta*, same
+  for in-house models, nested at theta = 0. Next theory step: two-bank model with theta (M2).
+
 ## Next
 Suat: review ADR-0014 (proxies, regional rule, rest nodes) and the reconciliation report.
 M1 in cloud (code only): two-bank theory (`theory/two_bank.py`) that counts

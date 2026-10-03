@@ -2,6 +2,7 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Spec section 2: model-level error (ADR-0017, closes G46); build plan M2 theory task (two-bank with theta).
 - M1 toy figure (ADR-0015): `experiments/theory_two_bank_figure.py` + `experiments/configs/theory/two_bank_figure.yaml`
   re-plot `theory_two_bank_v1` as EXT heatmaps over (accuracy gain, rho_A) for gamma in {2, 3} x m in
   {500, 8000} (base scenario, fixed by config) plus per-cell P2 counts over the other 18 scenarios;

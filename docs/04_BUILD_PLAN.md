@@ -24,6 +24,7 @@ Gate G0: toy shows (or fails to show) an interior optimum; result recorded eithe
 
 ## M2 — Network + engine core (24 Oct - 4 Nov, cloud deadline)
 - [ ] Minimum-density reconstruction + ensemble generator + tests
+- [ ] [CLOUD] Theory: extend `theory/two_bank.py` with the model-level error theta (ADR-0017), large-pool limit; theta* boundary over a pre-fixed grid; tests incl. theta = 0 nesting and ADR-0007 invariants
 - [ ] Cross-check `engine.clearing` against NEVA (Barucca et al. 2020, open code) on shared test networks (docs/11 C1)
 - [ ] `SystemState`, fire-sale round, liquidity/deposit module, failure rules
 - [ ] `engine.run` deterministic loop; all invariants as property tests
