@@ -13,7 +13,8 @@
     zero-diagonal feasibility check with a clear error.
   - Spec fix ADR-0007: the old invariant "rho=0 and alpha=0 identical" was wrong; replaced by two
     correct neutrality invariants (tested). `accuracy_gain` defined as sigma_H - sigma_A.
-  - CI workflow (ruff/mypy/pytest + guard that private/, results/, raw data are never tracked).
+  - CI workflow (ruff/mypy/pytest + private-data guard). Private repo github.com/suathuman/financeos;
+    first CI run green on a clean clone (run 37117715368) -> M0 acceptance met for CI/lockfile.
   - Cloud SessionStart hook installs the environment automatically in cloud sessions.
   - Skeleton configs: ablations.yaml, robustness.yaml. Personal items moved to private/.
 - Smoke check (not a result): toy sweep shows an interior adoption optimum only for gamma = 3 with the
