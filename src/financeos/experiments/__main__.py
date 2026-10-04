@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import datetime as dt
-import os
 import shlex
 import sys
 from pathlib import Path
@@ -46,10 +45,9 @@ def _rel(p: Path) -> str:
 
 
 def default_workers() -> int:
-    try:
-        return len(os.sched_getaffinity(0))
-    except AttributeError:
-        return os.cpu_count() or 1
+    from financeos.experiments.runner import usable_cpus
+
+    return usable_cpus()
 
 
 def rq2_targets() -> list[T.Target]:

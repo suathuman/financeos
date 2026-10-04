@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Review of PR #20: ADR-0048 (decisions after the pilot: single-split P2 test, theta of the primary cells, base
+  and stress tiers, rq2 theta; G114 funding shock unsourced). Portable CPU count in the experiment CLI (macOS).
 - M3 pilot grid run + runtime extrapolation + G99 size check (ADR-0045 pilot grid / experiment CLI / seed registry,
   ADR-0046 unsourced tau_AI sweep, ADR-0047 P2 test size; spec 12 "Experiment section"). New
   `financeos.experiments` CLI: `run <config>` (`make pilot`), `figures`, `extrapolate`, `timing` (`make timing`),

@@ -329,27 +329,23 @@
     max over networks with the extreme networks named, dashed = extreme CI bounds.
   Re-identification: one failed bank's asset share would show in F_a and the deadweight cost; these outcomes are
   suppressed in committed tables of such cells (ADR-0045 pt 10, G52). `make check` green: 780 tests.
+- 2026-10-04 local review of PR #20 (no credit): ADR-0045..0047, pilot and size reports read; the pilot's single
+  failure traced locally to `shock.funding_drop` 0.20 per week exceeding one sample bank's buffer plus holdings
+  (unsourced, G114; the bank is not named anywhere). mypy fix: `os.sched_getaffinity` is Linux-only
+  (`runner.usable_cpus`). ADR-0048 decides G99 (single split; 1,000 seeds for primary cells), G111 (theta 0.2),
+  G112 (base tier reported + stress tier chosen at alpha = 0 only by `pilot_v2`), G110 (theta in rq2) and opens
+  G114. `make check` green (780).
 
 ## Next
-- Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
-  reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
-- Suat: sign off Gate G2 (curves in `docs/results/pilot_v1/figures/`) and decide G112 (where the primary cells sit:
-  set A at the base calibration, or a pre-stated `pilot_v2` on sourced rows where credit losses can trigger
-  failures), G111 (theta of the primary cells), G110 (rq2 size: theta / beta_spread), and the G99 test change.
-- Cloud next (M4): equilibrium / optimum / EXT; if Suat chooses (b) in G112, `pilot_v2` with a rule fixed first.
-  Extend the cross-check when default costs propagate (ADR-0024 consequences, G67).
+- Cloud next: ADR-0048 implementation: single-split P2 test with the size re-check, rq2 theta, `pilot_v2` (alpha = 0
+  only, stress-tier rule of ADR-0048 pt 3), preregistration edits for the freeze. ADR-0049+, G115+.
+- Then (M4): equilibrium / optimum / EXT; extend the cross-check when default costs propagate (ADR-0024, G67).
+- Gate G1: open item is the bank-table extension (20-30 banks, G43, local, ADR-0044 and G105-G109 reserved).
+- Local: G114 funding-shock source; G89 / G91 (CHF depth, Swiss LTV and forced-sale data); G90 (mortgage
+  approval share); G60; G69; G85 (public-signal run threshold); G83 (tau_AI).
 - Open from M3: G74 (monotonicity), G75 (RAS forced zeros).
-- Local: housing sources: eta (G11), origination rate incl. renewals (G95), LTV buckets and forced-sale discount
-  (G96); then the housing robustness rows of G97 (re-marking, loss_steps > 1, regional index).
-- Local: sourced ranges for G64 (price impact/depth), G65 (run), G66 (regulatory minimum), G67 (resolution
-  costs); G83/G84 (AI reaction threshold, misreading scale, lending cut, securities sale) and G85 (public-signal
-  run threshold); G69 (LIQ1 Level 1/2 split); G76 (LGD, baseline PD, macro loading, approval share per segment) and G77
-  (PD sensitivity to rate / house-price shocks).
-- Local: G60 (bank-level domestic/foreign split); extend the bank sample to 20-30 banks (G43); G40
-  database searches; G45 parent-company figures.
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
-- Local: verify the two methodological references added as UNVERIFIED in docs/09 (Holm 1979 for ADR-0043, Acerbi &
-  Tasche 2002 for ADR-0041).
+- Local: verify Holm 1979 and Acerbi & Tasche 2002 (UNVERIFIED in docs/09).
 - G55 fix can ride with a later theory change.
 
 ## Working rule (G39)
@@ -357,9 +353,8 @@ Cloud sessions cannot reach scholarly or regulator hosts. Web verification and d
 in local sessions; cloud sessions do code, tests and experiments.
 
 ## Blockers / decisions for Suat
-- 2026-10-04 pilot: (1) Gate G2 sign-off; (2) G112 primary-cell region (base calibration has no credit-driven
-  failure); (3) G99: the pre-registered P2 test is liberal on engine nulls; change before the freeze (proposal in
-  `docs/preregistration.md`); (4) G110 / G111 rq2 grid and theta of the primary cells. Nothing frozen.
+- 2026-10-04 pilot: Gate G2 sign-off (Suat). G99, G110, G111, G112 decided by Claude in ADR-0048 (reversible by
+  Suat). The pre-registration freeze stays Suat's decision; nothing frozen.
 - ADR-0035 pt 8 decided in review 2026-10-04 (Claude, reversible by Suat): every bank reads the signal (spec 5.5
   "idiosyncratic otherwise"); alpha = 0 switches off only the shared part. The task prompt's "alpha = 0 =>
   channel inert" was wrong: it would break the ADR-0007 invariant sigma_A = sigma_H, rho_A = 0 => alpha

@@ -430,6 +430,12 @@ def contrasts_table(
 # --- manifest ----------------------------------------------------------------------------------------------
 
 
+def usable_cpus() -> int:
+    """CPUs this process may run on (`os.sched_getaffinity` exists on Linux only)."""
+    affinity = getattr(os, "sched_getaffinity", None)
+    return len(affinity(0)) if affinity is not None else os.cpu_count() or 1
+
+
 def machine_info(workers: int) -> dict[str, Any]:
     cpu = ""
     try:
@@ -447,10 +453,7 @@ def machine_info(workers: int) -> dict[str, Any]:
                 break
     except OSError:
         pass
-    try:
-        usable = len(os.sched_getaffinity(0))
-    except AttributeError:
-        usable = os.cpu_count() or 1
+    usable = usable_cpus()
     import scipy
 
     return {
