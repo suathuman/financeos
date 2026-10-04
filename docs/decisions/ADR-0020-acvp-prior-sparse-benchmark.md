@@ -82,3 +82,21 @@ numbers. Page numbers and published parameter values are [VERIFY] (G58).
 New: `ACvPParams`, `ACVP_BASE`, `ACvPResult`, `acvp_sparse`, `acvp_sparse_details`, `band_networks`;
 `_sparse_fill(start=...)`. Config `network.method` accepts `acvp`. G58 opened (pages, parameter values,
 Q on current vs initial volumes, how ACvP handle the diagonal state). G59 opened (dominant node).
+
+## G58 verification (local, 2026-10-04; paper opened: Deutsche Bundesbank DP 02/2014, PDF as used for the ADR-0016 amendment)
+Printed page numbers of the DP:
+- p. 4: objective (3), V(X) = -c sum 1[X_ij > 0] - sum_i (alpha_i AD_i^2 + delta_i LD_i^2), with
+  **bank-specific** weights alpha_i, delta_i; robust beliefs and the logit form (4).
+- p. 5: prior (5), Q_ij proportional to max(AD_i / LD_j, LD_j / AD_i); loading min{AD_i, LD_j}; acceptance
+  if V rises, footnote 2: otherwise accepted with probability exp[theta (V(X + X_ij) - V(X))]; small
+  deletion probability (footnote 3, ergodicity); lambda x min{AD_i, LD_j} with lambda < 1 for less sparse
+  solutions; MD "with lambda = 1" in the Figure 1 example.
+- pp. 13-15: Appendix A and Algorithm 1 (p. 15): deletion with probability epsilon, uniform over existing
+  links; Q is recomputed from the **current** AD^(tau), LD^(tau) after every step (step (P)), so point 1's
+  "current volumes" reading is confirmed. The loop condition is printed as V(X) < 0.999 x sum_i AD_i^(0)
+  (comparing V with a volume; read, as in the text on p. 5, as "until 99.9% of the volume is allocated").
+- **No numerical values** for c, alpha_i, delta_i, theta or epsilon are given in the DP (text searched).
+  So no `acvp_published` row can be built; the base set above stays, and its [ASSUMPTION] labels stay.
+- The DP does not describe the state where only a node owing itself is left; stage 2 (point 2) remains
+  our own rule and is reported (stage-2 share).
+G58 closed by this section.

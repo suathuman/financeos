@@ -74,11 +74,6 @@
   (CHF mn, 2025, all banks), so network = domestic claims, excess and foreign liabilities owed to an
   external creditor node EXT; no balance-sheet number changed.
 
-## Next
-Suat: review ADR-0014 (proxies, regional rule, rest nodes) and the reconciliation report.
-M1 in cloud (code only): two-bank theory (`theory/two_bank.py`) that counts
-the accuracy benefit in default losses (ADR-0009). Local sessions: G40 database searches, G43 bank PDF extraction,
-G45 parent-company figures for group-scope banks, G49 LIQ1 deposit outflow rows.
 - 2026-10-03 cloud + local review: two-bank theory (`theory/two_bank.py`, ADR-0013, theory note v0, 67
   tests). Props 1-3: no wedge without convex failure costs; necessary condition (3); the rho channel
   vanishes in large pools (borrower-level common error averages out). Scan theory_two_bank_v1 (clean,
@@ -132,14 +127,20 @@ G45 parent-company figures for group-scope banks, G49 LIQ1 deposit outflow rows.
   of the network volume, so all reconstructions are near-stars and the band is narrow; likely intragroup
   positions [VERIFY]. `make check` green: 343 tests.
 
+- 2026-10-04 local review of PR #9 (no credit): G58 closed by reading the DP (pages 4, 5, 13-15; no
+  published values for c, alpha_i, delta_i, theta, epsilon; Q on current volumes confirmed; ADR-0020
+  section "G58 verification"). G59 cause verified in UBS Switzerland AG Note 28 (printed p. 33): 76,119 of
+  its 82,622 CHF mn due to banks are owed to the parent bank; with the mirror position the pair is 94% of
+  the big-bank category's domestic claims. ADR-0022: parent-bank positions are removed from the network
+  (kept on balance sheets via EXT / external assets); expected T_A 36,588, T_L 86,809. Merged.
+
 ## Next
-- Suat: review ADR-0020 (base parameters = exact-marginal limit, not published values), ADR-0021 point 4
-  (reading of ADR-0018 4a) and G59 (dominant node, intragroup positions).
-- Local: G58 (ACvP pages, parameter values), G59 (intragroup amounts in annual-report notes), G60
-  (bank-level domestic/foreign split).
-- Cloud next: NEVA cross-check of `engine.clearing` (now with EXT); G55 fix can ride with a later theory change.
-- Local: extend the bank sample to 20-30 banks (G43); G40 database searches; G45 parent-company figures.
+- Cloud next: ADR-0022 in code (parent-bank netting, robustness rows), then NEVA cross-check of
+  `engine.clearing` (with EXT).
+- Local: page-check the ADR-0022 fields after the cloud task; G60 (bank-level domestic/foreign split);
+  extend the bank sample to 20-30 banks (G43); G40 database searches; G45 parent-company figures.
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
+- G55 fix can ride with a later theory change.
 
 ## Working rule (G39)
 Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
