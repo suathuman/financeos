@@ -218,12 +218,25 @@
   step's single fire-sale round. Runs stay capital-triggered in the main specification; the public-signal link is
   an implemented robustness row. dCredit = change in new-lending capacity vs the no-shock run (no origination
   rate needed); in `RunResult`. All four AI parameters and s_run have no source: null in base.yaml, refused
-  (G83-G85). Channel off reproduces the PR #13 outputs bit for bit (stored from the unchanged code before the
-  change). ADR-0007 neutralities hold with the channel on (Hypothesis); alpha = 0 does NOT switch the channel off
+  (G83-G85). Channel off reproduces the PR #13 outputs (stored from the unchanged code before the change; 1e-12
+  in the test, bit for bit checked locally in review). ADR-0007 neutralities hold with the channel on (Hypothesis); alpha = 0 does NOT switch the channel off
   (in-house banks react to their own reading) - see decision below. Monotonicity: reactions in S, direct losses,
   dCredit in k_cut guaranteed and tested; a larger s_sell can lower L_sys and a higher threshold can raise it
   (engine cases, search script), none found for the shock (G87). Design rows G86, dCredit assumptions G88.
   `make check` green: 644 tests.
+
+- 2026-10-04 local (no credit): published values collected for the null engine parameters (G64-G67, G76, G77)
+  in `docs/PARAMETER_SOURCES.md`; key quotes re-checked in the downloaded documents (BCBS 2005, ZKB CR6,
+  FINMA CS report, LiqO Annex 2, CAO Art. 42/42c and Annex 7, Bennett-Unal, RAMSI, Greenwood et al.,
+  Cont-Schaanning). Findings: no source for a capital-ratio run trigger (CS ran at CET1 14.1%); no CHF fire-sale
+  depth; no Swiss shock-to-PD sensitivity (G77 stays a labelled sweep); insurer loss rates include transfers.
+  G76 mapping corrected to beta = 2R. Parameters stay null until the mapping ADR.
+
+- 2026-10-04 local review of PR #15 (no credit): ADR-0035..0037 read. CI was red: the stored PR #13 reference
+  (cloud Linux) and CI Linux differed in the last bit of one credit loss, so "same OS/arch -> bit for bit" was
+  not a valid key. The golden test now compares to 1e-12 everywhere; bit identity of the channel-off path vs
+  the PR #13 code was checked locally (reference regenerated from commit 85c8566 on this machine, exact
+  comparison passed). ADR-0035 pt 8 decided (see decisions). Merged with main (STATUS conflict only).
 
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
@@ -248,13 +261,10 @@ Cloud sessions cannot reach scholarly or regulator hosts. Web verification and d
 in local sessions; cloud sessions do code, tests and experiments.
 
 ## Blockers / decisions for Suat
-- Review ADR-0035 pt 8 (decision under delegation, reversible): the task asked for "alpha = 0 => signal channel
-  has no effect". That conflicts with the CLAUDE.md section 6 invariant "sigma_A = sigma_H and rho_A = 0 =>
-  outcomes do not depend on alpha" as soon as the channel is on: if only adopters react, alpha changes outcomes
-  even when the two technologies coincide. Spec 5.5 says every bank reads the signal ("idiosyncratic
-  otherwise"), so in-house banks react to their own reading and alpha = 0 switches off only the shared part
-  (tested: no shared draw used, rho_A irrelevant). If you prefer "only adopters react", the invariant must be
-  dropped for the channel; say so and it becomes an ADR amendment.
+- ADR-0035 pt 8 decided in review 2026-10-04 (Claude, reversible by Suat): every bank reads the signal (spec 5.5
+  "idiosyncratic otherwise"); alpha = 0 switches off only the shared part. The task prompt's "alpha = 0 =>
+  channel inert" was wrong: it would break the ADR-0007 invariant sigma_A = sigma_H, rho_A = 0 => alpha
+  irrelevant.
 - Otherwise none open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
   ADR-0007 invariants/accuracy_gain, ADR-0008 P2 inference rule + kappa.
 - Publishing the repo stays Suat's decision.
