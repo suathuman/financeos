@@ -137,6 +137,55 @@ fields:
     cell: "125.24"
     cell_unit: "%"
     note: KM1 row 20 (row number not printed), 31.12.25 column.
+  # ADR-0022 intragroup fields (ADR-0023); page-checked locally 2026-10-04.
+  parent_bank_due_from_banks:
+    value: 1443
+    doc: ar
+    page: 35
+    label: "of which: due from / to banks"
+    cell: "1,443"
+    cell_unit: CHF mn
+    note: "Note 28 'Related parties' (printed page 33), table 'Related parties', 31.12.25, row 'of which - due from / to banks' under 'Qualified shareholders' (footnote 1, UBS Group AG and UBS AG), column 'Amounts due from' (ADR-0022)."
+  parent_bank_due_to_banks:
+    value: 76119
+    doc: ar
+    page: 35
+    label: "of which: due from / to banks"
+    cell: "76,119"
+    cell_unit: CHF mn
+    note: "Note 28 'Related parties' (printed page 33), table 'Related parties', 31.12.25, row 'of which - due from / to banks' under 'Qualified shareholders' (footnote 1, UBS Group AG and UBS AG), column 'Amounts due to' (ADR-0022)."
+  subsidiary_due_from_banks:
+    value: 4957
+    doc: ar
+    page: 35
+    label: "of which: due from / to banks"
+    cell: "4,957"
+    cell_unit: CHF mn
+    note: "Note 28 'Related parties' (printed page 33), table 'Related parties', 31.12.25, row 'of which - due from / to banks' under 'Subsidiaries' (footnote 2), column 'Amounts due from' (ADR-0022)."
+  subsidiary_due_to_banks:
+    value: 685
+    doc: ar
+    page: 35
+    label: "of which: due from / to banks"
+    cell: "685"
+    cell_unit: CHF mn
+    note: "Note 28 'Related parties' (printed page 33), table 'Related parties', 31.12.25, row 'of which - due from / to banks' under 'Subsidiaries' (footnote 2), column 'Amounts due to' (ADR-0022)."
+  affiliated_due_from_banks:
+    value: 358
+    doc: ar
+    page: 35
+    label: "of which: due from / to banks"
+    cell: "358"
+    cell_unit: CHF mn
+    note: "Note 28 'Related parties' (printed page 33), table 'Related parties', 31.12.25, row 'of which - due from / to banks' under 'Affiliated entities' (footnote 3), column 'Amounts due from' (ADR-0022)."
+  affiliated_due_to_banks:
+    value: 240
+    doc: ar
+    page: 35
+    label: "of which: due from / to banks"
+    cell: "240"
+    cell_unit: CHF mn
+    note: "Note 28 'Related parties' (printed page 33), table 'Related parties', 31.12.25, row 'of which - due from / to banks' under 'Affiliated entities' (footnote 3), column 'Amounts due to' (ADR-0022)."
 notes: >-
   Legal-entity (standalone) scope: UBS Switzerland AG publishes no consolidated group accounts; KM1 is in
   the 'UBS Switzerland AG standalone regulatory information' section of the same PDF (pages 38-39), so no

@@ -4,7 +4,9 @@
 
 For every bank YAML: download each cited PDF into data/raw/banks/<year>/<bank_id>/ (git-ignored) if
 missing, check its sha256 against the YAML, extract the cited page with `pdftotext -layout`, and check
-that label and cell appear on one line. Also runs cross-field consistency checks (CET1 capital / RWA vs
+that label and cell appear on one line. Intragroup structural zeros (value 0 with a reason, ADR-0023) have
+no page and are recorded as "structural-zero"; `financeos.data.build` checks them against the SNB list.
+Also runs cross-field consistency checks (CET1 capital / RWA vs
 the CET1 ratio). Writes verification.json next to the YAML files; exits 1 if any field fails.
 """
 
@@ -18,7 +20,7 @@ import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
-from financeos.data.bank_extracts import BankExtract, check_page, load_extract
+from financeos.data.bank_extracts import STRUCTURAL_ZERO, BankExtract, check_page, load_extract
 
 ROOT = Path(__file__).resolve().parents[1]
 UA = {"User-Agent": "Mozilla/5.0 (research data verification; FinanceOS)"}
@@ -56,6 +58,9 @@ def verify(ex: BankExtract) -> tuple[dict[str, str], list[str]]:
     for name, fv in ex.fields.items():
         if fv.value is None:
             results[name] = "missing"
+            continue
+        if not fv.sources:  # structural zero (ADR-0023): no cell to check; data.build checks the SNB list
+            results[name] = STRUCTURAL_ZERO
             continue
         statuses = []
         for src in fv.sources:

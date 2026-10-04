@@ -2,6 +2,28 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M2 intragroup netting (ADR-0022 implemented by ADR-0023; spec 03 section 5.0). Extract schema: optional
+  pairs `parent_bank_due_*`, `subsidiary_due_*`, `affiliated_due_*` (CHF mn, related-party note) with
+  structural zeros (value 0 + reason, status `structural-zero` in the page check); `ubs_ch` values from
+  ADR-0022, the nine other banks parent pair 0 ("no parent bank in Switzerland"). **Pending local page
+  check (G63):** the committed extracts no longer match verification.json, so `make data` stops until
+  `make verify-banks` is re-run; no unverified path in `src`, tests use a test-only copy after proving the
+  170 verified values unchanged (`tests/conftest.py`). `data.snb`: `ListedBank.has_parent`, `parent_group`
+  (verzbankenkonzern "highest group entity" columns), `net_intragroup`. `interbank_marginals(...,
+  intragroup=)` with `IntragroupPosition`: bank side + mirror in the parent category's rest node, netted
+  category values and shares, removed liabilities to EXT, removed claims external at book; negative values
+  raise. `data.build`: positions per mode checked against the SNB list, main marginals with parent
+  positions removed, rows `intragroup_kept` (a, bit-identical to PR #9) and `intragroup_group_removed`
+  (b), manifest `intragroup`, report section 6.1-6.3. Config: required `network.intragroup`; robustness rows
+  `network_intragroup_kept`, `network_intragroup_group_removed`; proportional needs `kept`. 2025 (test
+  copy): T_A 36,588, T_L 86,809 CHF mn as ADR-0022 expected; row (b) refused (G61). G61-G63 opened.
+- M2 clearing cross-check (ADR-0024, docs/11 C1): `engine.crosscheck` with NEVA (github.com/marcobardoscia/neva,
+  pinned commit 6ced7f7, optional extra `crosscheck`, LGPLv3, tests/scripts only) in two EXT mappings and an
+  LP/MILP reference (greatest clearing vector = max sum(p) over post-fixed points); shared networks
+  (hand-made with hand-derived answers, random, 2025 band networks + uncalibrated shock scenarios);
+  `tests/test_clearing_crosscheck.py`, `scripts/clearing_crosscheck.py` (`make crosscheck`) ->
+  `docs/reports/clearing_crosscheck.md`. Tolerance 1e-9 x max pbar; max difference 1.1e-14. 36 new tests
+  over both items (379 total).
 - M2 reconstruction follow-up (ADR-0020, ADR-0021; spec 03 sections 5.0, 5.2a, 5.4). Domestic interbank
   marginals of ADR-0018: `data.snb.domestic_shares` reads FBA/VBA domestic and total values per SNB category
   from the committed babilpobgua cube (checks I + A = T, categories = A30); `interbank_marginals(table,

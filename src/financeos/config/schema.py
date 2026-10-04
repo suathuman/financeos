@@ -43,9 +43,14 @@ class NetworkConfig:
     draws: int  # number of reconstructed network draws
     # Interbank marginals (ADR-0018): creditor_exact (main), debtor_exact / proportional (robustness).
     marginals: Literal["creditor_exact", "debtor_exact", "proportional"]
+    # Intragroup positions (ADR-0022, ADR-0023): parent_removed (main), kept (robustness a), group_removed
+    # (robustness b). The proportional placeholder has no EXT, so it needs `kept`.
+    intragroup: Literal["parent_removed", "kept", "group_removed"]
 
     def __post_init__(self) -> None:
         _check(self.draws >= 1, f"draws must be >= 1, got {self.draws}")
+        _check(self.marginals != "proportional" or self.intragroup == "kept",
+               f"marginals proportional needs intragroup kept (ADR-0023), got {self.intragroup}")
 
 
 @dataclass(frozen=True)

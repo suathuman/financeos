@@ -143,6 +143,13 @@ fields:
     label: NSFR
     cell: "130,9%"
     cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023); page-checked locally 2026-10-04.
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
 notes: >-
   Scope: consolidated Raiffeisen Gruppe (Raiffeisen banks + Raiffeisen Schweiz); the Pillar 3 disclosure
   is published for the group and its capital consolidation scope matches the consolidated accounts

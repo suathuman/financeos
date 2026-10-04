@@ -38,6 +38,19 @@ AMOUNT_FIELDS = (
 )
 RATIO_FIELDS = ("cet1_ratio", "leverage_ratio", "lcr", "nsfr")
 FIELDS = AMOUNT_FIELDS + RATIO_FIELDS
+# Optional intragroup interbank positions (ADR-0022, ADR-0023), CHF mn, from the related-party note:
+# "of which: due from / to banks" of the qualified shareholders (parent), subsidiaries and affiliated
+# entities. Given in pairs. A bank without such a counterpart may state value 0 with a ``reason`` and no
+# source ("structural zero"; ``financeos.data.build`` checks the parent case against the SNB list).
+INTRAGROUP_PAIRS: tuple[tuple[str, str], ...] = (
+    ("parent_bank_due_from_banks", "parent_bank_due_to_banks"),
+    ("subsidiary_due_from_banks", "subsidiary_due_to_banks"),
+    ("affiliated_due_from_banks", "affiliated_due_to_banks"),
+)
+INTRAGROUP_FIELDS = tuple(f for pair in INTRAGROUP_PAIRS for f in pair)
+OPTIONAL_FIELDS = INTRAGROUP_FIELDS
+# Status written by the page check for a structural zero (nothing to check on a page).
+STRUCTURAL_ZERO = "structural-zero"
 
 # Factor that converts a parsed cell into the stored unit (CHF mn for amounts, decimal for ratios).
 CELL_UNITS: dict[str, float] = {
@@ -167,6 +180,18 @@ def _field(name: str, raw: Any, docs: dict[str, Any], where: str) -> FieldValue:
         if set(raw) & (_SOURCE_KEYS | {"parts"}):
             raise ExtractError(f"{where}: a missing value cannot cite a source")
         return FieldValue(name, None, (), reason, None)
+    if "reason" in raw:
+        # Structural zero (intragroup fields only): no counterpart exists, so there is no cell to cite.
+        reason = raw["reason"]
+        if name not in INTRAGROUP_FIELDS:
+            raise ExtractError(f"{where}: only intragroup fields may give a value with a 'reason'")
+        if not isinstance(reason, str) or not reason:
+            raise ExtractError(f"{where}: reason must be a non-empty string")
+        if isinstance(value, bool) or value != 0:
+            raise ExtractError(f"{where}: a value with a 'reason' must be 0 (structural zero)")
+        if set(raw) & (_SOURCE_KEYS | {"parts", "manual_check"}):
+            raise ExtractError(f"{where}: a structural zero cannot cite a source")
+        return FieldValue(name, 0.0, (), reason, None)
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise ExtractError(f"{where}: value must be a number")
     if "parts" in raw:
@@ -227,10 +252,15 @@ def load_extract(path: str | Path) -> BankExtract:
     fields_raw = _req(raw, "fields", where)
     if not isinstance(fields_raw, dict):
         raise ExtractError(f"{where}: fields must be a mapping")
-    unknown, missing = set(fields_raw) - set(FIELDS), set(FIELDS) - set(fields_raw)
+    unknown = set(fields_raw) - set(FIELDS) - set(OPTIONAL_FIELDS)
+    missing = set(FIELDS) - set(fields_raw)
     if unknown or missing:
         raise ExtractError(f"{where}: unknown fields {sorted(unknown)}, missing fields {sorted(missing)}")
-    fields = {n: _field(n, fields_raw[n], docs, f"{where}: fields.{n}") for n in FIELDS}
+    for pair in INTRAGROUP_PAIRS:
+        if (pair[0] in fields_raw) != (pair[1] in fields_raw):
+            raise ExtractError(f"{where}: give both or neither of {list(pair)}")
+    names = FIELDS + tuple(n for n in OPTIONAL_FIELDS if n in fields_raw)
+    fields = {n: _field(n, fields_raw[n], docs, f"{where}: fields.{n}") for n in names}
     return BankExtract(
         bank_id=bank_id,
         name=str(_req(raw, "name", where)),
@@ -276,7 +306,9 @@ def load_verified(directory: str | Path) -> dict[str, dict[str, float | None]]:
     """Field values that passed the page check, per bank; others are None.
 
     Uses ``verification.json`` written by ``scripts/verify_bank_extracts.py``. A bank whose YAML changed
-    after verification (sha256 mismatch) is rejected as a whole.
+    after verification (sha256 mismatch) is rejected as a whole. A structural zero (intragroup field,
+    value 0 with a reason, no source) is used only if the check recorded it as ``STRUCTURAL_ZERO`` for
+    this very file. Optional fields absent from the YAML are absent from the result.
     """
     directory = Path(directory)
     report = json.loads((directory / "verification.json").read_text(encoding="utf-8"))
@@ -286,6 +318,9 @@ def load_verified(directory: str | Path) -> dict[str, dict[str, float | None]]:
         entry = report["banks"].get(ex.bank_id)
         if entry is None or entry["yaml_sha256"] != ex.file_sha256():
             raise ExtractError(f"{path.name}: not verified or changed since verification; rerun the check")
-        ok = {n for n, status in entry["fields"].items() if status in ("pass", "pass-manual")}
+        status = entry["fields"]
+        ok = {n for n, fv in ex.fields.items() if fv.sources and status.get(n) in ("pass", "pass-manual")}
+        ok |= {n for n, fv in ex.fields.items()
+               if status.get(n) == STRUCTURAL_ZERO and fv.value == 0 and not fv.sources and fv.reason}
         out[ex.bank_id] = {n: (fv.value if n in ok else None) for n, fv in ex.fields.items()}
     return out

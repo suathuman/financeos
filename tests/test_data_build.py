@@ -25,8 +25,8 @@ CODES = [c for c, _, _ in SNB_CATEGORIES]
 
 
 @pytest.fixture(scope="module")
-def built() -> B.BankBuild:
-    return B.build(BANKS, SNB, SNB_LIST)
+def built(banks_dir: Path) -> B.BankBuild:
+    return B.build(banks_dir, SNB, SNB_LIST)  # banks_dir: tests/conftest.py (ADR-0023)
 
 
 @pytest.fixture(scope="module")
@@ -64,8 +64,8 @@ def test_field_status_and_imputed_fields(built: B.BankBuild) -> None:
         assert r.field_status["mortgage_by_region"] == "assumption"
 
 
-def test_bank_values_come_from_verified_extracts(built: B.BankBuild) -> None:
-    verified = load_verified(BANKS)
+def test_bank_values_come_from_verified_extracts(built: B.BankBuild, banks_dir: Path) -> None:
+    verified = load_verified(banks_dir)
     banks = built.table[built.table.node_type == "bank"].set_index("bank_id")
     for b, vals in verified.items():
         for field, (src, _, _) in B.SNB_BACKED.items():
@@ -172,8 +172,8 @@ def test_allocate_cantonal_is_order_independent_and_conserving() -> None:
 
 # ---------- determinism ----------
 
-def test_deterministic_output(built: B.BankBuild) -> None:
-    again = B.build(BANKS, SNB, SNB_LIST)
+def test_deterministic_output(built: B.BankBuild, banks_dir: Path) -> None:
+    again = B.build(banks_dir, SNB, SNB_LIST)
     pd.testing.assert_frame_equal(built.table, again.table)
     pd.testing.assert_frame_equal(built.reconciliation, again.reconciliation)
     assert B.table_digest(built.table) == B.table_digest(again.table)
@@ -281,7 +281,12 @@ def test_write_outputs_round_trip(built: B.BankBuild, tmp_path: Path) -> None:
     assert main["total_claims_domestic_T_A"] < main["total_liabilities_domestic_T_L"]
     assert set(main["nodes"]["ext_liabilities"]) == set(built.table.label_public)
     assert set(main["category_shares"]["categories"]) == {*CODES, "A30"}
-    assert "## 6. Interbank network marginals (ADR-0018)" in report and "EXT total" in report
+    assert "## 6. Interbank network marginals (ADR-0018, ADR-0022)" in report and "EXT total" in report
+    assert "### 6.1 Intragroup positions removed" in report and "intragroup_group_removed" in report
+    ig = saved["intragroup"]
+    assert ig["main_mode"] == "parent_removed" and len(ig["positions"]["parent_removed"]) == 1
+    assert set(ig["variants"]) == {"intragroup_kept"}
+    assert "negative" in ig["variant_errors"]["intragroup_group_removed"]
     B.write_outputs(built, tmp_path / "out2", tmp_path / "report2.md", "test")
     assert (tmp_path / "report.md").read_bytes() == (tmp_path / "report2.md").read_bytes()
 

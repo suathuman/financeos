@@ -551,6 +551,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+crosscheck = [
+    { name = "neva" },
+]
 data = [
     { name = "duckdb" },
     { name = "polars" },
@@ -587,6 +590,7 @@ requires-dist = [
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "networkx", marker = "extra == 'viz'", specifier = ">=3.2" },
+    { name = "neva", marker = "extra == 'crosscheck'", git = "https://github.com/marcobardoscia/neva?rev=6ced7f709a99e219db6861dd79e1c79d64f2a548" },
     { name = "numba", marker = "extra == 'perf'", specifier = ">=0.60" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", specifier = ">=2.1" },
@@ -600,7 +604,7 @@ requires-dist = [
     { name = "scipy", specifier = ">=1.11" },
     { name = "streamlit", marker = "extra == 'viz'", specifier = ">=1.35" },
 ]
-provides-extras = ["dev", "data", "viz", "perf", "docs"]
+provides-extras = ["dev", "data", "viz", "perf", "docs", "crosscheck"]
 
 [[package]]
 name = "fonttools"
@@ -1569,6 +1573,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/dc/76/3af777226b63a5e64
 wheels = [
     { url = "https://files.pythonhosted.org/packages/7e/cd/fe58041e9011f307c490e3e17dd48cc516448f7c698a3f2d9d9d65d7e6a8/networkx-3.7-py3-none-any.whl", hash = "sha256:e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0", size = 2142205, upload-time = "2026-09-21T16:45:14.609Z" },
 ]
+
+[[package]]
+name = "neva"
+version = "0.3"
+source = { git = "https://github.com/marcobardoscia/neva?rev=6ced7f709a99e219db6861dd79e1c79d64f2a548#6ced7f709a99e219db6861dd79e1c79d64f2a548" }
 
 [[package]]
 name = "numba"

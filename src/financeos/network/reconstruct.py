@@ -10,12 +10,13 @@ ensemble: K admissible networks whose link counts lie between the two benchmarks
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
 import numpy as np
 
-from financeos.data.snb import DomesticShares
+from financeos.data.snb import DomesticShares, net_intragroup
 
 # Remaining volume at or below ZERO_RTOL * total counts as exhausted in the sparse fill (CHF mn rounding
 # noise, not data). Far below the 1e-9 total-mismatch tolerance of `check_feasible`.
@@ -24,6 +25,28 @@ ZERO_RTOL = 1e-12
 
 MarginalsMethod = Literal["creditor_exact", "debtor_exact", "proportional"]
 MARGINALS_METHODS: tuple[str, ...] = ("creditor_exact", "debtor_exact", "proportional")
+# Which intragroup positions leave the network (ADR-0022, ADR-0023): parent-bank positions (main), none
+# (robustness a, PR #9 behaviour), parent + subsidiary + affiliated positions (robustness b).
+INTRAGROUP_MODES: tuple[str, ...] = ("parent_removed", "kept", "group_removed")
+
+
+@dataclass(frozen=True)
+class IntragroupPosition:
+    """Interbank positions of a sample bank with one group counterpart, removed from the network.
+
+    `due_from` (CHF mn) = the bank's claims on the counterpart, `due_to` = its liabilities to it (related-
+    party note, "of which: due from / to banks"). The counterpart reports the mirror positions in its own
+    due to / due from banks [ASSUMPTION ADR-0022 point 2] and sits in the rest-of-system node of
+    `counterpart_category` (SNB code). `kind`: "parent" (counterpart category from the SNB list column
+    "Bank category of highest group entity"), "subsidiary" or "affiliated" (own category, ADR-0022 point 4).
+    """
+
+    label: str
+    category: str
+    counterpart_category: str
+    due_from: float
+    due_to: float
+    kind: str
 
 
 @dataclass(frozen=True)
@@ -47,6 +70,13 @@ class InterbankMarginals:
 
     `factor`: creditor_exact T_A / T_L (in-network share of domestic liabilities), debtor_exact T_L / T_A
     (claims scale), proportional the `reconcile_totals` factor. Record `provenance()` with every result.
+
+    Intragroup positions (ADR-0022, creditor_exact / debtor_exact only): `intragroup_assets` /
+    `intragroup_liabilities` are the reported claims / liabilities taken out before the domestic split
+    (a sample bank's own positions with its group counterpart, and the mirror positions in the rest node of
+    the counterpart's category). The removed claims stay external assets at book; the removed liabilities
+    are owed to EXT (included in `ext_liabilities`). Then reported_assets = assets - asset_reclass +
+    foreign_assets + intragroup_assets. None when no position is removed (bit-identical to ADR-0018 only).
     """
 
     labels: tuple[str, ...]
@@ -65,6 +95,9 @@ class InterbankMarginals:
     total_claims_domestic: float = math.nan
     total_liabilities_domestic: float = math.nan
     share_source: dict[str, Any] | None = None
+    intragroup_assets: np.ndarray | None = None
+    intragroup_liabilities: np.ndarray | None = None
+    intragroup: tuple[IntragroupPosition, ...] = ()
 
     @property
     def ext_liabilities(self) -> np.ndarray:
@@ -74,6 +107,8 @@ class InterbankMarginals:
             out = out + self.ext_domestic
         if self.foreign_liabilities is not None and self.method != "proportional":
             out = out + self.foreign_liabilities
+        if self.intragroup_liabilities is not None:
+            out = out + self.intragroup_liabilities
         return out
 
     def provenance(self) -> dict[str, Any]:
@@ -89,6 +124,7 @@ class InterbankMarginals:
             "network_volume": float(self.assets.sum()), "factor": self.factor,
             "ext_total": float(self.ext_liabilities.sum()),
             "category_shares": self.share_source,
+            "intragroup_adr": "ADR-0022", "intragroup_positions": [asdict(p) for p in self.intragroup],
             "nodes": {
                 "network_assets": per_node(self.assets), "network_liabilities": per_node(self.liabilities),
                 "claims_share": per_node(self.claims_share),
@@ -98,6 +134,8 @@ class InterbankMarginals:
                 "ext_domestic": per_node(self.ext_domestic),
                 "ext_liabilities": per_node(self.ext_liabilities),
                 "asset_reclass": per_node(self.asset_reclass),
+                "intragroup_assets": per_node(self.intragroup_assets),
+                "intragroup_liabilities": per_node(self.intragroup_liabilities),
             },
         }
 
@@ -119,6 +157,7 @@ def reconcile_totals(assets: np.ndarray, liabilities: np.ndarray) -> tuple[np.nd
 
 def interbank_marginals(table: Any, shares: DomesticShares | None = None, *,
                         method: MarginalsMethod = "creditor_exact",
+                        intragroup: Sequence[IntragroupPosition] = (),
                         label_column: str = "label_public") -> InterbankMarginals:
     """Network marginals from the `financeos.data.build` bank table (ADR-0018, ADR-0021; spec 03 5.0).
 
@@ -131,6 +170,13 @@ def interbank_marginals(table: Any, shares: DomesticShares | None = None, *,
     nodes of a category add up to the SNB domestic value. T_A = sum a_i, T_L = sum l_i; both main
     methods need T_L >= T_A (true in the data, ADR-0018 facts) and raise otherwise.
     See `InterbankMarginals` for the three methods.
+
+    `intragroup` (ADR-0022 point 2, ADR-0023; needs the column node_type): each position takes `due_from` /
+    `due_to` out of the bank's reported claims / liabilities and the mirror amounts (`due_to` / `due_from`)
+    out of the rest node of `counterpart_category`; the category values of `shares` are netted by the same
+    amounts (`financeos.data.snb.net_intragroup`) and the shares recomputed, so a rest node's domestic
+    estimate = netted category value - the sample banks' netted estimates. A negative netted value raises
+    ValueError (never clipped). Not defined for `proportional` (ValueError). Empty = ADR-0018 unchanged.
     """
     if method not in MARGINALS_METHODS:
         raise ValueError(f"method must be one of {MARGINALS_METHODS}, got {method!r}")
@@ -142,6 +188,9 @@ def interbank_marginals(table: Any, shares: DomesticShares | None = None, *,
     if bad:
         raise ValueError(f"interbank marginals missing for {bad}; fill or drop them explicitly")
     if method == "proportional":
+        if intragroup:
+            raise ValueError("intragroup netting is not defined for the proportional placeholder "
+                             "(ADR-0023); use creditor_exact or debtor_exact")
         liab, factor = reconcile_totals(a_rep, l_rep)
         check_feasible(a_rep, liab)
         return InterbankMarginals(labels=labels, assets=a_rep, liabilities=liab, factor=factor,
@@ -152,12 +201,28 @@ def interbank_marginals(table: Any, shares: DomesticShares | None = None, *,
     if np.any(a_rep < 0) or np.any(l_rep < 0):
         raise ValueError("reported interbank positions must be non-negative")
     codes = [str(c) for c in table["snb_category"]]
+    ig_a = ig_l = None
+    a_net, l_net = a_rep, l_rep
+    if intragroup:
+        ig_a, ig_l = _intragroup_removals(table, labels, codes, intragroup)
+        a_net, l_net = a_rep - ig_a, l_rep - ig_l
+        neg = [lab for lab, x, y in zip(labels, a_net, l_net, strict=True) if x < 0 or y < 0]
+        if neg:
+            raise ValueError(f"intragroup netting makes reported interbank positions negative for {neg} "
+                             "(ADR-0022 point 2)")
+        cat_a = dict.fromkeys(codes, 0.0)
+        cat_l = dict(cat_a)
+        for c, x, y in zip(codes, ig_a, ig_l, strict=True):
+            cat_a[c] += float(x)
+            cat_l[c] += float(y)
+        shares = net_intragroup(shares, {c: x for c, x in cat_a.items() if x},  # SnbError is a ValueError
+                                {c: x for c, x in cat_l.items() if x})
     s_a = np.array([shares.claims_share(c) for c in codes])
     s_l = np.array([shares.liabilities_share(c) for c in codes])
-    dom_a = a_rep * s_a
-    dom_l = l_rep * s_l
-    foreign_a = a_rep - dom_a
-    foreign_l = l_rep - dom_l
+    dom_a = a_net * s_a
+    dom_l = l_net * s_l
+    foreign_a = a_net - dom_a
+    foreign_l = l_net - dom_l
     t_a, t_l = float(dom_a.sum()), float(dom_l.sum())
     if t_a <= 0:
         raise ValueError("total domestic interbank claims must be positive")
@@ -178,7 +243,37 @@ def interbank_marginals(table: Any, shares: DomesticShares | None = None, *,
         labels=labels, assets=assets, liabilities=liab, factor=factor, method=method,
         reported_assets=a_rep, reported_liabilities=l_rep, claims_share=s_a, liabilities_share=s_l,
         foreign_assets=foreign_a, foreign_liabilities=foreign_l, ext_domestic=ext_dom, asset_reclass=reclass,
-        total_claims_domestic=t_a, total_liabilities_domestic=t_l, share_source=shares.as_dict())
+        total_claims_domestic=t_a, total_liabilities_domestic=t_l, share_source=shares.as_dict(),
+        intragroup_assets=ig_a, intragroup_liabilities=ig_l, intragroup=tuple(intragroup))
+
+
+def _intragroup_removals(table: Any, labels: tuple[str, ...], codes: list[str],
+                         positions: Sequence[IntragroupPosition]) -> tuple[np.ndarray, np.ndarray]:
+    """Per-node reported claims / liabilities removed by `positions` (bank side + rest-node mirror)."""
+    if "node_type" not in table:
+        raise ValueError("intragroup netting needs the column node_type (bank / rest_of_system)")
+    kinds = [str(x) for x in table["node_type"]]
+    index = {lab: i for i, lab in enumerate(labels)}
+    ig_a, ig_l = np.zeros(len(labels)), np.zeros(len(labels))
+    for p in positions:
+        i = index.get(p.label)
+        if i is None or kinds[i] != "bank":
+            raise ValueError(f"intragroup position for {p.label!r}: no sample bank with this label")
+        if codes[i] != p.category:
+            raise ValueError(f"intragroup position for {p.label!r}: category {p.category} but the table "
+                             f"says {codes[i]}")
+        if not (math.isfinite(p.due_from) and math.isfinite(p.due_to)) or p.due_from < 0 or p.due_to < 0:
+            raise ValueError(f"intragroup position for {p.label!r}: amounts must be finite and >= 0")
+        rest = [k for k, (c, t) in enumerate(zip(codes, kinds, strict=True))
+                if c == p.counterpart_category and t == "rest_of_system"]
+        if len(rest) != 1:
+            raise ValueError(f"intragroup position for {p.label!r}: need exactly one rest node of category "
+                             f"{p.counterpart_category}, found {len(rest)}")
+        ig_a[i] += p.due_from
+        ig_l[i] += p.due_to
+        ig_a[rest[0]] += p.due_to  # the counterpart's claim on the bank (mirror of the bank's liability)
+        ig_l[rest[0]] += p.due_from
+    return ig_a, ig_l
 
 
 def check_feasible(assets: np.ndarray, liabilities: np.ndarray, rtol: float = 1e-9) -> None:

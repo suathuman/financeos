@@ -142,6 +142,13 @@ fields:
     label: "20 NSFR"
     cell: "121.63 %"
     cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023); page-checked locally 2026-10-04.
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
 notes: >-
   Konzern scope throughout: Bilanz Konzern (Geschäftsbericht 2025, PDF p. 36, column 31.12.2025, Werte in
   1 000 Franken) and KM1 (Konzern) in the Offenlegungsbericht 2025 (Werte in Millionen Franken).

@@ -137,6 +137,13 @@ fields:
     cell: "122,1"
     cell_unit: "%"
     note: "KM1 row 20, 31.12.2025."
+  # ADR-0022 intragroup fields (ADR-0023); page-checked locally 2026-10-04.
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
 notes: >-
   BKB publishes its Pillar 3 (Offenlegung Eigenmittel und Liquidität, OffV-FINMA, Kategorie-3) on Konzern level
   as a chapter of the Geschäftsbericht 2025 (PDF pages 254-293), so all fields use doc 'ar' and group scope

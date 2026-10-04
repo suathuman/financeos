@@ -134,11 +134,27 @@
   the big-bank category's domestic claims. ADR-0022: parent-bank positions are removed from the network
   (kept on balance sheets via EXT / external assets); expected T_A 36,588, T_L 86,809. Merged.
 
+- 2026-10-04 cloud (branch m2-intragroup-neva): ADR-0022 coded (ADR-0023) and clearing cross-check done
+  (ADR-0024). Intragroup: extract fields (parent / subsidiary / affiliated pairs, structural zeros), parent
+  link and category from the SNB list (verzbankenkonzern; the column is not in verzbanken.en.xlsx), netted
+  category values and shares, removed liabilities to EXT, robustness rows. 2025 main (test-only copy of the
+  pending fields): T_A 36,588, T_L 86,809 CHF mn = ADR-0022 expectation; largest node share 0.218 / 0.441
+  (was 0.987); max single exposure 0.099-0.218 of the volume over the band (row (a): 0.39-0.40). Row (b)
+  refused: big-bank domestic claims would be -1,383 (G61). Cross-check: NEVA installed from GitHub (pinned)
+  + LP/MILP reference; hand-made, random and 2025 networks with shock scenarios; max difference 1.1e-14 vs
+  tolerance 1e-9 (docs/reports/clearing_crosscheck.md). `make check` green: 379 tests.
+
+- 2026-10-04 local review of PR #10 (no credit): G63 done: `make verify-banks` passes all ADR-0022
+  cells (ubs_ch 23/23; nine banks 17 + 2 structural zeros), column review confirms the 31.12.25 columns;
+  the test-only copy path (conftest, `without_adr0022_block`, cross-check fallback) removed; reports
+  regenerated on a clean tree (main-spec networks; cross-check max difference 1.6e-14). G61 decided from
+  the SNB list (ADR-0022 amendment): row (b) dropped; G62 not needed. Merged.
+
 ## Next
-- Cloud next: ADR-0022 in code (parent-bank netting, robustness rows), then NEVA cross-check of
-  `engine.clearing` (with EXT).
-- Local: page-check the ADR-0022 fields after the cloud task; G60 (bank-level domestic/foreign split);
-  extend the bank sample to 20-30 banks (G43); G40 database searches; G45 parent-company figures.
+- Cloud next: `SystemState`, fire-sale round, liquidity module, failure rules (M2); extend the cross-check
+  when default costs enter the engine (ADR-0024 consequences).
+- Local: G60 (bank-level domestic/foreign split); extend the bank sample to 20-30 banks (G43); G40
+  database searches; G45 parent-company figures.
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
 - G55 fix can ride with a later theory change.
 
@@ -157,6 +173,7 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-03 | Local bootstrap (not cloud) | 0 | 250 |
 | 2026-10-03 | Cloud: related-work pass 1 + M1 config loader (PR #1, #2), combined | 4 | 246 |
 | 2026-10-04 | Cloud: data.build, two-bank theory, toy figure, reconstruction, theta theory (PR #3-#8), combined; reconstruction follow-up started | 25 | 221 |
+| 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
 1. P2 may be read as "convexity assumed". Two-bank answer: no wedge for gamma <= 1 (Prop. 1, scan).
@@ -171,8 +188,9 @@ in local sessions; cloud sessions do code, tests and experiments.
    be an a priori modelling choice, documented before results.
 2. rho/sigma not observed. Plan: interval mapping + full sweep.
 3. Network reconstruction uncertainty. Band = maxent, ACvP-prior, greedy, ensemble (ADR-0020); domestic
-   marginals with an external creditor (ADR-0018). But the 2025 network is dominated by one node (G59), so
-   the band is narrow for a structural reason a referee will question (intragroup positions?), and the
-   ACvP parameters are the exact-marginal limit, not published values (G58).
+   marginals with an external creditor (ADR-0018); intragroup parent positions removed (ADR-0022/0023), so
+   the network is no longer a star (largest node 0.218 of claims). Remaining: the netting rests on
+   [ASSUMPTION]s (positions domestic, one share per category, G60), row (b) dropped as unsupported by the data (G61), and the
+   ACvP parameters are the exact-marginal limit (no published values, G58 closed).
 4. "Sahoo & Sahoo already showed this." Answer (ADR-0009): they show the volatility wedge and leave the
    net effect open; we quantify the net effect with default losses and contagion. Must be visible in F2.

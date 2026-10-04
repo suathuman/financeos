@@ -141,6 +141,13 @@ fields:
     label: NSFR (%)
     cell: "125.7 %"
     cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023); page-checked locally 2026-10-04.
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
 notes: >-
   Group scope: SGKB AG plus 100% subsidiary St.Galler Kantonalbank Deutschland AG. Pillar 3 KM1 on p3 page 2
   is at group level (a separate Stammhaus KM1 is on page 25, not used). Konzernbilanz columns are printed

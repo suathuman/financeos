@@ -12,14 +12,15 @@ figures) calls it. No economic logic outside the package.
 | `theory.two_bank` | `TwoBankConfig`, `evaluate_profile`, `analyse`, `analyse_profiles`, `private_cost`, `bvn_cdf` | Implemented. Semi-analytic two-bank P1/P2 + volatility benchmark (ADR-0013). |
 | `theory.two_bank_theta` | `ThetaConfig`, `evaluate_profile`, `analyse`, `tech_outcome`, `simulate_mc` | Implemented. Two-bank model with model-level error theta, large-pool limit; explicit-borrower MC check (ADR-0017, ADR-0019). |
 | `data.sources` | `fetch_snb(...)`, `load_pillar3(...)`, `Snapshot` | Downloads raw files, writes `data/raw/<source>/<date>/` + `provenance.json` |
-| `data.build` | `build(banks_dir, snb_dir, snb_list) -> BankBuild`, `build_bank_table(...) -> pd.DataFrame`, `write_outputs`, `table_digest` | Implemented. Schema `bank` (docs/03_DATA_SPEC.md section 7, ADR-0014): verified extracts + rest-of-system nodes per SNB category; field_status/imputed flags; reconciliation report (G45) |
-| `data.snb` | `verify_snapshot`, `load_cube`, `load_bank_list`, `read_xlsx_sheet`, `domestic_shares -> DomesticShares` | Implemented. Offline readers for the committed SNB snapshot; sha256 checked against provenance.json; domestic interbank shares per SNB category (ADR-0018, ADR-0021) |
-| `network.reconstruct` | `interbank_marginals(table, shares, method) -> InterbankMarginals` (domestic marginals, EXT amounts, `provenance()`), `maximum_entropy`, `acvp_sparse` / `acvp_sparse_details` (`ACvPParams`, `ACVP_BASE`), `minimum_density` (greedy), `ensemble`, `band_networks` | Marginals matched, zero diagonal, non-negative; ACvP and ensemble seeded (spec 03 section 5, ADR-0016, ADR-0018, ADR-0020, ADR-0021) |
+| `data.build` | `build(banks_dir, snb_dir, snb_list) -> BankBuild`, `build_bank_table(...) -> pd.DataFrame`, `write_outputs`, `table_digest` | Implemented. Schema `bank` (docs/03_DATA_SPEC.md section 7, ADR-0014): verified extracts + rest-of-system nodes per SNB category; field_status/imputed flags; reconciliation report (G45); intragroup positions per mode checked against the SNB list, interbank marginals main + robustness rows (ADR-0022, ADR-0023) |
+| `data.snb` | `verify_snapshot`, `load_cube`, `load_bank_list` (`ListedBank.has_parent`, `parent_group`), `read_xlsx_sheet`, `domestic_shares -> DomesticShares`, `net_intragroup` | Implemented. Offline readers for the committed SNB snapshot; sha256 checked against provenance.json; domestic interbank shares per SNB category (ADR-0018, ADR-0021), netted for intragroup positions (ADR-0022, ADR-0023) |
+| `network.reconstruct` | `interbank_marginals(table, shares, method, intragroup=positions) -> InterbankMarginals` (domestic marginals, EXT amounts, removed intragroup positions, `provenance()`), `IntragroupPosition`, `maximum_entropy`, `acvp_sparse` / `acvp_sparse_details` (`ACvPParams`, `ACVP_BASE`), `minimum_density` (greedy), `ensemble`, `band_networks` | Marginals matched, zero diagonal, non-negative; ACvP and ensemble seeded (spec 03 section 5, ADR-0016, ADR-0018, ADR-0020, ADR-0021) |
 | `network.graph` | `DependencyGraph(banks, interbank, providers, data_sources)` | Multilayer view; export to dashboard |
 | `credit.decisions` | `score_and_approve(pool, banks, tech, cfg, rng)` | Implements spec section 2 |
 | `credit.housing` | `update_hpi(...)`, `mortgage_lgd(...)` | Spec section 5.3 |
 | `engine.state` | `@dataclass SystemState` (balance sheets, prices, hpi, flags) | Immutable snapshots per step |
-| `engine.clearing` | `eisenberg_noe(L, e, external_liabilities=ext)`, `external_payments` | Implemented. Optional external creditor column EXT (ADR-0018, ADR-0021); bit-identical without it |
+| `engine.clearing` | `eisenberg_noe(L, e, external_liabilities=ext)`, `external_payments` | Implemented. Optional external creditor column EXT (ADR-0018, ADR-0021); bit-identical without it; cross-checked (ADR-0024) |
+| `engine.crosscheck` | `neva_clearing`, `lp_clearing`, `handmade_cases`, `random_case`, `cases_2025`, `compare`, `CROSSCHECK_RTOL` | Implemented. Independent references for `engine.clearing` (NEVA, optional extra `crosscheck`; LP/MILP); used by tests and `make crosscheck` only, never by the engine |
 | `engine.debtrank` | `debtrank(A, E, h0)` | Implemented (diagnostic) |
 | `engine.firesale` | `firesale_round(state, cfg)` | Spec 5.2 |
 | `engine.liquidity` | `deposit_flows(...)`, `liquidity_shortfall(...)` | Spec 5.4 |
@@ -40,7 +41,7 @@ figures) calls it. No economic logic outside the package.
 ## 2. Data flow
 
 ```
-raw public data -> data.build -> bank table + domestic marginals + EXT (manifest) -> network.reconstruct (band)
+raw public data -> data.build -> bank table + domestic marginals (intragroup netted) + EXT (manifest) -> network.reconstruct (band)
       -> DependencyGraph (+ provider/data layer from Passport or RQ1 proxies)
       -> engine.run(config: shock, rho, alpha, policy, seed)  <- credit.decisions, credit.housing
       -> metrics + counterfactual (equilibrium, optimum, Shapley)

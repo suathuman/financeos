@@ -2,7 +2,7 @@
 # every parameter is stated here. tests/test_config.py pins the values tagged (assumptions.yml) to that file.
 n_banks: 25
 include_rest_of_system: true
-network: {method: ensemble, draws: 20, marginals: creditor_exact}   # ADR-0018 main; band ADR-0020
+network: {method: ensemble, draws: 20, marginals: creditor_exact, intragroup: parent_removed}   # ADR-0018/0022 main; band ADR-0020
 shock: {type: rate, size_bp: 200, housing_drop: 0.15, funding_drop: 0.20}   # magnitudes [ASSUMPTION] (assumptions.yml shocks, G42)
 credit: {sigma_H: 0.8, accuracy_gain: 0.3, rho_A: 0.8, providers: 1}   # sigma_A = sigma_H - accuracy_gain (ADR-0007)
 adoption: {alpha: 0.7, assignment: by_size}

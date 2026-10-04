@@ -17,6 +17,9 @@ data = ["polars>=1.0", "duckdb>=1.0", "pyarrow>=15", "pymupdf>=1.24"]
 viz = ["plotly>=5", "streamlit>=1.35", "networkx>=3.2", "matplotlib>=3.8"]
 perf = ["numba>=0.60"]
 docs = ["mkdocs>=1.6", "mkdocs-material>=9"]
+crosscheck = [
+    "neva",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/financeos"]
@@ -43,3 +46,6 @@ select = ["E", "F", "W", "B", "NPY", "UP"]
 python_version = "3.12"
 ignore_missing_imports = true
 warn_unused_ignores = true
+
+[tool.uv.sources]
+neva = { git = "https://github.com/marcobardoscia/neva", rev = "6ced7f709a99e219db6861dd79e1c79d64f2a548" }

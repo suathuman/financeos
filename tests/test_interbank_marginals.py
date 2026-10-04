@@ -47,11 +47,14 @@ def _check_split(m, rtol: float = 1e-12) -> None:
     """No reported balance-sheet number changes (ADR-0018 points 2-3, 4a)."""
     assert m.reported_assets is not None and m.reported_liabilities is not None
     assets_back = m.assets - m.asset_reclass + m.foreign_assets
+    if m.intragroup_assets is not None:  # ADR-0022: removed intragroup claims stay external assets
+        assets_back = assets_back + m.intragroup_assets
     assert np.allclose(assets_back, m.reported_assets, rtol=rtol, atol=1e-9 * m.reported_assets.sum())
     liab_back = m.liabilities + m.ext_liabilities
     assert np.allclose(liab_back, m.reported_liabilities, rtol=rtol, atol=1e-9 * m.reported_liabilities.sum())
     for x in (m.assets, m.liabilities, m.foreign_assets, m.foreign_liabilities, m.ext_domestic,
-              m.asset_reclass, m.ext_liabilities):
+              m.asset_reclass, m.ext_liabilities, *(y for y in (m.intragroup_assets, m.intragroup_liabilities)
+                                                    if y is not None)):
         assert np.all(x >= -1e-9 * m.reported_assets.sum())
 
 
@@ -199,10 +202,10 @@ def test_marginals_property(seed, n, method):
 # ---------- the 2025 bank table end to end ----------
 
 @pytest.fixture(scope="module")
-def table_2025() -> pd.DataFrame:
-    from financeos.data.build import DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST, build
+def table_2025(banks_dir: Path) -> pd.DataFrame:
+    from financeos.data.build import DEFAULT_SNB_DIR, DEFAULT_SNB_LIST, build
 
-    return build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST).table
+    return build(banks_dir, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST).table  # banks_dir: conftest (ADR-0023)
 
 
 @pytest.mark.calibration

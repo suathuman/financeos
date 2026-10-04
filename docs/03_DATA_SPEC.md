@@ -69,11 +69,27 @@ positions only:
   are reclassified from the bank's non-interbank assets (`asset_reclass`); foreign liabilities -> EXT.
 - `proportional` (robustness, ADR-0018 4b = old placeholder): reported totals, liabilities rescaled to
   total assets with `reconcile_totals`, no EXT.
-`InterbankMarginals.provenance()` (method, T_A, T_L, factor, category shares, per-node EXT amounts) is
-written to the bank-table manifest and must be recorded with every result. Feasible iff totals match
+- Intragroup positions (ADR-0022, ADR-0023; `intragroup=` positions, config `network.intragroup`): a
+  sample bank whose SNB-list "UID of the highest group entity in Switzerland" (verzbankenkonzern) differs
+  from its own UID has a parent link; the parent's category c' is that list's "Bank category of highest
+  group entity". Its positions with the parent (extract fields `parent_bank_due_from_banks` /
+  `parent_bank_due_to_banks`, related-party note, page-checked; 0 with a reason for banks without a link)
+  leave the network before the domestic split: the bank's reported claims / liabilities lose due_from /
+  due_to, the rest node of c' loses the mirror amounts, the category FBA / VBA values (domestic and total)
+  and A30 lose the same sums (`data.snb.net_intragroup`), shares are recomputed, so each rest node =
+  netted category value - the sample banks' netted estimates. Removed liabilities are owed to EXT; removed
+  claims stay external assets at book; no reported line changes. Any negative netted value raises. Main
+  `parent_removed`; robustness `kept` (a). `group_removed` (b: also `subsidiary_*` and `affiliated_*`
+  pairs, counterpart = own category) is implemented but not a robustness row: the 2025 data do not support it
+  (ADR-0022 amendment, G61). Not defined for `proportional` (needs `kept`).
+`InterbankMarginals.provenance()` (method, T_A, T_L, factor, category shares incl. the netting, removed
+intragroup positions, per-node EXT amounts) is written to the bank-table manifest and must be recorded with
+every result. Feasible iff totals match
 (rtol 1e-9) and a_i <= T - l_i, l_j <= T - a_j for every node (no node needs to lend to itself);
 otherwise ValueError. Admissible pairs: i != j, a_i > 0, l_j > 0. Density = links / admissible pairs.
 In clearing (`engine.clearing`, spec 01) EXT is a creditor column: p_bar_i = sum_j L_ij + ext_i.
+Cross-checked against NEVA and an LP/MILP reference to 1e-9 x max p_bar (ADR-0024,
+docs/reports/clearing_crosscheck.md).
 
 5.1 Maximum entropy (Upper & Worms 2004 style): RAS/IPF from the prior a_i l_j / T on all off-diagonal
 pairs. Positive on every admissible pair (density 1); spreads exposures, tends to understate contagion.
