@@ -190,6 +190,12 @@ N = 2; choices in ADR-0013; derivation in `docs/outputs/theory_note.md`). Two-ba
 - Property to carry into the engine design (theory note, Prop. 3): with borrower-level common errors and
   a fixed approval share, rho_A changes only the *joint* distribution of bank losses, through portfolio
   granularity; in the large-pool limit (m -> infinity) the rho channel vanishes (G46).
+- Model-level error (ADR-0017, ADR-0019; `theory/two_bank_theta.py`): same game, welfare, P2 and tie rules,
+  with the error law of section 2 including theta, evaluated in the large-pool limit (no `n_borrowers`).
+  beta_j = beta + delta z_j with z_j = +/-1 (probability 1/2, independent of x_j and the errors)
+  [ASSUMPTION]; delta = `beta_spread`. Given (M, b_i) the loss rate is deterministic, so rho_A acts only
+  through corr(b_1, b_2). theta* = smallest grid theta at which a cell is in P2 (grid resolution, no
+  interpolation). theta = 0 with delta = 0 is the m -> infinity limit of `two_bank` (nesting test).
 
 ## 11. Known limits (must appear in every paper/proposal)
 
