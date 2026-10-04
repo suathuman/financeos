@@ -318,7 +318,7 @@ def test_load_verified_structural_zero_needs_its_status(tmp_path: Path):
 
 
 def test_committed_extracts_have_verified_intragroup_fields():
-    """The ADR-0022 fields of every committed extract passed the local page check (or are structural zeros)."""
+    """Every committed extract's ADR-0022 fields passed the local page check (or are structural zeros)."""
     out = load_verified(COMMITTED_BANKS)
     for bank, values in out.items():
         assert values["parent_bank_due_from_banks"] is not None, bank

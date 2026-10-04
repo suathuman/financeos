@@ -338,7 +338,7 @@ def test_robustness_variants():
     # ADR-0022 point 4 rows; main = parent_removed
     assert by_name["debtrank_contagion"].config.network.intragroup == "parent_removed"
     assert by_name["network_intragroup_kept"].config.network.intragroup == "kept"
-    assert by_name["network_intragroup_group_removed"].config.network.intragroup == "group_removed"
+    assert "network_intragroup_group_removed" not in by_name  # row (b) dropped (ADR-0022 amendment, G61)
     assert by_name["network_intragroup_kept"].config.network.marginals == "creditor_exact"
     assert by_name["regulatory_failure_threshold"].config.failure.solvency_threshold == "regulatory_minimum"
     sweep = expand_variant(cfg, by_name["shock_size_sweep"])
