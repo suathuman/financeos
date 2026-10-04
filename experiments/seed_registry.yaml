@@ -1,0 +1,7 @@
+# Seed blocks used outside the confirmatory run (ADR-0045 pt 4). The experiment CLI refuses a pilot / exploratory
+# run whose seeds are not inside a block of its role, and a confirmatory run whose seeds overlap ANY block
+# (pre-registration: pilot seeds never reused). Append only; never edit or delete a block that was run.
+blocks:
+  - {name: pilot_v1, role: pilot, start: 1000000, count: 20}          # pilot_grid.yaml (ADR-0045)
+  - {name: pilot_v1_exploratory, role: exploratory, start: 1000000, count: 20}   # pilot_ai_unsourced.yaml (ADR-0046)
+  - {name: g99_size_v1, role: size_check, start: 2000000, count: 4000}   # P2 test size pool (ADR-0047)

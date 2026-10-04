@@ -606,3 +606,12 @@ Experiment configs live in `experiments/configs/*.yaml`; the loader is the only 
   values override the scalar of the same path. Cells are the Cartesian product in file order (last key
   varies fastest); every cell is validated as a full config. Robustness variants may carry a `sweep:` with
   the same semantics, applied on top of the variant's overrides.
+- **Experiment section (ADR-0045).** A config run by the experiment CLI (`python -m financeos.experiments run`)
+  carries `experiment:` with `run_id` (plain directory name), `role` in {`pilot`, `confirmatory`,
+  `exploratory`}, `label`, `seed_start` and `network_seed` (>= 0), `bootstrap` {`resamples` >= 1, `seed` >= 0},
+  `mc_applicants` {`m` >= 2, `seed` >= 0} and `unsourced` (list of grid / config keys whose values have no source;
+  each must resolve like a grid key). All keys required, no defaults; the section is not part of the model.
+  Seeds of the run = `seed_start` ... `seed_start + seeds - 1`; every cell uses the same seeds and the same band
+  (built once from `network_seed`), and the CLI refuses cells with different network sections. Seed registry
+  `experiments/seed_registry.yaml`: pilot / exploratory seeds must lie in a registered block of that role, and a
+  confirmatory run's seeds must not touch any registered block (pre-registration: pilot seeds never reused).

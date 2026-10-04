@@ -1,0 +1,19 @@
+# Pilot variant with the AI-signal channel ON and an UNSOURCED tau_AI sweep (ADR-0046). Every output of this run
+# carries the label "unsourced: ai_signal.reaction_threshold". Exploratory: no primary-cell candidate comes from it.
+# kappa, k_cut, s_sell at their ADR-0039 base values (s_sell = 0: no AI-driven selling); runs not linked to the
+# public signal (G85). Same pilot seeds and network seed as pilot_grid.yaml, so its cells pair with the main pilot.
+extends: pilot_grid.yaml
+channels: {ai_signal: true}
+grid:
+  accuracy_gain: [0.1, 0.3]
+  shock.type: [rate, housing, liquidity, combined]
+  theta: [0.0, 0.2]
+  beta_spread: [0.1]
+  ai_signal.reaction_threshold: [0.001, 0.01, 0.1]   # UNSOURCED decade grid (ADR-0046 pt 1, G83)
+  rho_A: [0.0, 0.5, 1.0]
+  alpha: [0.0, 0.5, 1.0]
+experiment:
+  run_id: pilot_v1_ai_unsourced
+  role: exploratory
+  label: unsourced_ai_signal
+  unsourced: [ai_signal.reaction_threshold]

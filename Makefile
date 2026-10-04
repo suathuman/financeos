@@ -1,4 +1,4 @@
-.PHONY: setup check validate verify-banks data crosscheck state-report pilot figures docs
+.PHONY: setup check validate verify-banks data crosscheck state-report pilot size-check timing figures docs
 UV := $(shell command -v uv 2>/dev/null)
 RUN := uv run
 
@@ -20,8 +20,16 @@ state-report:  ## offline: t = 0 system state, residual flags, no-shock check (A
 	$(RUN) python scripts/system_state_report.py
 validate:
 	$(RUN) pytest -q -m "invariant or calibration"
-pilot:
-	@echo "financeos.experiments CLI not built yet (build plan M3)"; exit 1
+pilot:  ## pilot grid + labelled unsourced AI sweep (ADR-0045/0046) -> results/ (raw) + docs/results/ (committed)
+	$(RUN) python -m financeos.experiments run experiments/configs/pilot_grid.yaml $(ARGS)
+	$(RUN) python -m financeos.experiments run experiments/configs/pilot_ai_unsourced.yaml $(ARGS)
+	$(RUN) python -m financeos.experiments archive results/pilot_v1
+	$(RUN) python -m financeos.experiments archive results/pilot_v1_ai_unsourced
+size-check:  ## G99: size / power of the P2 test on the ADR-0007 neutral null (ADR-0047)
+	$(RUN) python -m financeos.experiments size-check $(ARGS)
+	$(RUN) python -m financeos.experiments archive results/g99_size_v1
+timing:  ## seconds per run on this machine + confirmatory extrapolation (writes nothing)
+	$(RUN) python -m financeos.experiments timing experiments/configs/pilot_grid.yaml
 figures:
 	@echo "financeos.experiments figures not built yet (build plan M4)"; exit 1
 docs:
