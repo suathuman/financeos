@@ -13,18 +13,19 @@ credit:                                       # spec 2 and 2.1; sigma_A = sigma_
   beta_spread: 0.1      # [ASSUMPTION] swept (G57); ADR-0019 base
   macro_sd: 0.0         # fixed scenario (ADR-0032 pt 4)
   loss_steps: 1         # [ASSUMPTION] scenario loss booked at step 1 (ADR-0032 pt 5, G78)
-  # Segment parameters: no sourced value (G76, G77) (assumptions.yml); CreditShock.from_config refuses null.
-  mortgage: {approval_share: null, macro_loading: null, default_threshold: null, lgd: null,
-             macro_per_bp: null, macro_per_housing_drop: null}
-  corporate: {approval_share: null, macro_loading: null, default_threshold: null, lgd: null,
-              macro_per_bp: null, macro_per_housing_drop: null}
+  # Segment parameters: sourced with the mappings of ADR-0038 (assumptions.yml); derived values from
+  # scripts/calibrate_parameters.py (tests/test_parameter_mapping.py)
+  mortgage: {approval_share: 0.97, macro_loading: 0.3, default_threshold: 3.552059164, lgd: 0.21,
+             macro_per_bp: 0.007725580765, macro_per_housing_drop: 10.30077435}
+  corporate: {approval_share: 0.97, macro_loading: 0.3855673583, default_threshold: 3.120564135, lgd: 0.309,
+              macro_per_bp: 0.007725580765, macro_per_housing_drop: 10.30077435}
 adoption: {alpha: 0.7, assignment: by_size}
 channels: {clearing: true, firesale: true, housing: true, run: true, ai_signal: true, default_costs: true}
 policy: none
 contagion: eisenberg_noe                      # ADR-0002 primary; debtrank only as robustness variant
-failure: {solvency_threshold: 0.0, deadweight_cost_rate: null}   # f_E spec 4; c_dw no source (G67) (assumptions.yml)
-firesale: {price_impact_form: exponential, impact: null, depth: null}   # spec 5.2; no source (G64) (assumptions.yml)
-deposit_run: {capital_threshold: null, outflow_share: null,       # spec 5.4; no source (G65) (assumptions.yml)
+failure: {solvency_threshold: 0.0, deadweight_cost_rate: 0.10}   # f_E spec 4; c_dw ADR-0038 pt 9 (assumptions.yml)
+firesale: {price_impact_form: exponential, impact: 1.0, depth: 345808.5619}   # spec 5.2; ADR-0038 pts 1-2 (assumptions.yml)
+deposit_run: {capital_threshold: 0.08, outflow_share: 0.02428439204,   # spec 5.4; ADR-0038 pts 5-6 (assumptions.yml)
               on_public_signal: false, signal_threshold: null}  # ADR-0036: runs not linked to S (main); s_run no source (G85)
 public_signal: {observable: price}            # public stress index S_t (spec 5.5.1, ADR-0035 pt 1)
 # AI-signal channel (spec 5.5.1, ADR-0035): no sourced value (G83, G84) (assumptions.yml); engine.run refuses

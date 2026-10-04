@@ -1,9 +1,8 @@
 # Parameter sources for the engine's unsourced parameters (G64-G67, G76, G77)
 
-Evidence file, not a decision. It records which published values exist for the parameters that are null in
+Evidence file, not a decision (the mapping is ADR-0038). It records which published values exist for the parameters that are null in
 `assumptions.yml` and `experiments/configs/base.yaml`. The mapping to model units and the chosen base values and
-sweep ranges come in a separate ADR. Until that ADR is merged, every one of these parameters stays null and
-`engine.run` keeps refusing the channel (ADR-0030, ADR-0032 pt 6).
+sweep ranges are ADR-0038 (2026-10-04), which set the base values in `assumptions.yml` and `base.yaml`.
 
 Search date: 2026-10-04 (local session, no cloud credit). Status per row:
 - **CHECKED**: Claude downloaded the document in the local session and found the quoted text on the stated
@@ -23,7 +22,7 @@ is authoritative.
 | Cont & Schaanning (2016 rev.), "Fire sales, indirect contagion and systemic stress-testing". https://www.systemicrisk.ac.uk/sites/default/files/images/1.Eric%20Shaanning%20paper.pdf | depth D = c ADV sqrt(tau) / sigma; exponential impact with a price floor | c = 0.4 ("one standard deviation price move for 40% of average daily trading volume"), tau = 20 days, floor B at 50% of the price | PDF p. 17 (c), p. 19 (floor); Table 3 depths per sovereign bond market | CHECKED (c, floor); Table 3 OPENED |
 | Duarte & Eisenbach, "Fire-sale spillovers and systemic risk", NY Fed SR 645 (rev. 2019). https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr645.pdf | linear, relative impacts only | relative to Treasuries = 1: agency 3, ABS 7, equities 11, residential RE loans 12, C&I/CRE/consumer loans 15; corporate bonds 7.5 bp per USD 10bn (citing Ellul et al. 2011) | Table 4 (p. 25), fn. 11 | OPENED |
 | Mirza, Moccero, Palligkinis & Pancaro, ECB WP 2491 (2020). https://www.ecb.europa.eu/pub/pdf/scpwps/ecb.wp2491~9c8deab24b.en.pdf | linear; equities by Amihud ratio | corporate bonds 1e-13 per EUR; Amihud 1e-12 means EUR 10bn of sales lower the price by 1% | pp. 22-23 | OPENED |
-| Coen, Lepore & Schaanning, BoE SWP 793 (2019) | Cont-Schaanning depth, c = 0.3, tau = 5 days | median asset: -0.6% per GBP 1bn over 5 days (2017 calibration) vs -4% (2008 calibration) | p. 22 | OPENED |
+| Coen, Lepore & Schaanning, BoE SWP 793 (2019) | Cont-Schaanning depth, c = 0.3, tau = 5 days | median asset: -0.6% per GBP 1bn over 5 days (2017 calibration) vs -4% (2008 calibration); "main results ... based on the 2008 calibration" | PDF p. 23 (EBA workshop copy) | CHECKED |
 | Caccioli, Ferrara & Ramadiah, BoE SWP 878 (rev. 2022) | 0.5 (1 - exp(-beta / (0.5 delta))), 50% floor | delta in GBP bn: equities 338.75, corporate bonds 55.46, government bonds 338.75 | Table 10, p. 23 | OPENED |
 | Cifuentes, Ferrucci & Shin, BoE WP 264 (2005) | p = exp(-alpha sum s_i) | alpha set so that selling all illiquid assets of banks halves the price | eq. 5, p. 19 | OPENED |
 
@@ -35,7 +34,7 @@ SIX turnover and volatility data (not yet collected).
 
 | Source | Values | Location | Status |
 | --- | --- | --- | --- |
-| Liquidity Ordinance (LiqO, SR 952.06), Annex 2, status 1 Jan 2025. https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2012/883/20250101/en/html/fedlex-data-admin-ch-eli-cc-2012-883-20250101-en-html-1.html | 30-day outflow rates: retail stable 5%, retail less stable 10%, retail deposits above CHF 1.5m 20%; small business 5 / 10%; operational 5% (fully insured) / 25%; non-financial corporates and sovereigns 20 / 40%; financial institutions 100% (OPENED for the wholesale rows) | Annex 2, items 1.1.1, 1.1.2, 1.2 | CHECKED (retail rows) |
+| Liquidity Ordinance (LiqO, SR 952.06), Annex 2, status 1 Jan 2025. https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2012/883/20250101/en/html/fedlex-data-admin-ch-eli-cc-2012-883-20250101-en-html-1.html | 30-day outflow rates: retail stable 5%, retail less stable 10%, retail deposits above CHF 1.5m 20%; small business 5 / 10%; operational 5% (fully insured) / 25%; non-financial corporates and sovereigns 20 / 40%; financial institutions 100% | Annex 2, items 1.1-2.6 | CHECKED |
 | FINMA, "Lessons Learned from the CS Crisis", 19 Dec 2023. https://www.finma.ch/en/~/media/finma/dokumente/dokumentencenter/myfinma/finma-publikationen/cs-bericht/20231219-finma-bericht-cs.pdf | Oct 2022 outflows "around CHF 92 billion", roughly the LCR-modelled CHF 91bn; Q4 2022 total deposit outflows CHF 138bn; March 2023 daily outflows CHF 1.6bn (13 Mar), 2.7bn (14 Mar), 13.2bn (15 Mar), then about 17.1bn and 10.1bn (17 Mar) | PDF p. 63; pp. 36-37 | CHECKED |
 | Credit Suisse 4Q22 earnings release, SEC Exhibit 99.1, 9 Feb 2023 | end-4Q22 CET1 ratio 14.1%, average LCR 144% | release text | OPENED |
 | Federal Reserve (Barr), Review of the supervision of SVB, 28 Apr 2023. https://www.federalreserve.gov/publications/files/svb-review-20230428.pdf | "On March 9, SVB lost over $40 billion in deposits"; expected over $100bn more on 10 March, about 85% of the deposit base | PDF p. 18 | OPENED |
@@ -78,12 +77,12 @@ about 12% with overhead) are deadweight in the sense of ADR-0028 pt 5; using 25-
 
 | Source | Values | Location | Status |
 | --- | --- | --- | --- |
-| BCBS (2005), An Explanatory Note on the Basel II IRB Risk Weight Functions. https://www.bis.org/publications/explanatory-note-basel-ii-irb-risk-weight-functions.pdf | residential mortgages "Correlation (R) = 0.15"; corporate R between limits 12% and 24%; SME size adjustment lowers R by up to 0.04 | PDF p. 18 (mortgages), p. 17 (corporate) | CHECKED |
+| BCBS (2005), An Explanatory Note on the Basel II IRB Risk Weight Functions. https://www.bis.org/publications/explanatory-note-basel-ii-irb-risk-weight-functions.pdf | residential mortgages "Correlation (R) = 0.15"; corporate R between limits 12% and 24%; SME size adjustment lowers R by up to 0.04; "The confidence level is fixed at 99.9%" (section 5.1) | PDF p. 18 (mortgages), p. 17 (corporate), p. 15 (confidence) | CHECKED |
 | Zürcher Kantonalbank, Offenlegung per 30.06.2025, table CR6 (IRB). https://www.zkb.ch/media/zkb/dokumente/investor-relations/zkb_offenlegung_2025_q2_de.pdf | subtotal retail mortgages (grundpfandgesicherte Positionen): EAD CHF 75,087m, average PD 0.4%, average LGD 21.0%; corporates other financing (F-IRB): average PD 1.0%, LGD 30.9% | PDF p. 56 | CHECKED |
 | same, per 30.06.2026. https://www.zkb.ch/media/zkb/dokumente/investor-relations/zkb_offenlegung_2026_q2_de_web.pdf | mortgages PD 0.4%, LGD 20.7%; corporates other PD 0.9%, LGD 31.2% | PDF p. 60 | CHECKED |
 | BCBS (2017), Basel III: Finalising post-crisis reforms | F-IRB LGD 40% for senior unsecured corporate claims; LGD floor 5% for residential mortgages | paras 70-71, p. 75 | OPENED |
 | SNB Financial Stability Report 2026 | credit loss expenses 0.04% and impaired loans 0.9% of outstanding loans (flows and stocks, not default rates); 75th-percentile loan-to-income 6.9 for owner-occupied property | p. 31 | OPENED |
-| SECO, Finanzierung der KMU in der Schweiz 2021 | 3% of SME credit applications rejected (97% approved); 6% in 2016; only about a third of firms needing credit applied | pp. 43-44, p. 5 | OPENED |
+| SECO, Finanzierung der KMU in der Schweiz 2021 | 3% of SME credit applications rejected (97% approved); 6% in 2016; only about a third of firms needing credit applied | PDF p. 43 (97%); pp. 44, 5 | CHECKED (97%) |
 
 Not found: a published Swiss sensitivity of default rates to an interest-rate or house-price shock (G77). The
 SNB describes its stress scenarios qualitatively and does not publish elasticities. The loadings

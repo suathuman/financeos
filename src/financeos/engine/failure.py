@@ -52,11 +52,17 @@ def clear(state: SystemState, *, enabled: bool = True) -> ClearingOutcome:
                            ext_liabilities=ext.copy(), enabled=enabled)
 
 
+# Minimum total capital, 8% of risk-weighted assets: Capital Adequacy Ordinance (SR 952.03) Art. 42(1)(b),
+# status 24 Jan 2025 (ADR-0038 pt 8). NW is total equity, so the total-capital ratio is the matching measure.
+REGULATORY_MINIMUM_TOTAL_CAPITAL = 0.08
+
+
 def resolve_solvency_threshold(value: float | str) -> float:
-    """f_E as a number >= 0 (spec 4.2). `regulatory_minimum` has no sourced value yet (G66) and raises."""
+    """f_E as a number >= 0 (spec 4.2); `regulatory_minimum` = 0.08 of RWA (ADR-0038 pt 8)."""
     if isinstance(value, str):
-        raise ValueError(f"solvency threshold {value!r} has no sourced value in the repo (G66); "
-                         "record one with an ADR before using it")
+        if value == "regulatory_minimum":
+            return REGULATORY_MINIMUM_TOTAL_CAPITAL
+        raise ValueError(f"unknown solvency threshold {value!r}")
     f = float(value)
     if not (np.isfinite(f) and f >= 0):
         raise ValueError("solvency threshold f_E must be a finite number >= 0")

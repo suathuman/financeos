@@ -50,8 +50,9 @@ def test_clearing_off_pays_in_full_and_nw_is_book_equity():
 def test_solvency_threshold_rules():
     assert resolve_solvency_threshold(0.0) == 0.0
     assert resolve_solvency_threshold(0.05) == 0.05
-    with pytest.raises(ValueError, match="G66"):
-        resolve_solvency_threshold("regulatory_minimum")
+    assert resolve_solvency_threshold("regulatory_minimum") == 0.08  # CAO Art. 42(1)(b), ADR-0038 pt 8
+    with pytest.raises(ValueError, match="unknown"):
+        resolve_solvency_threshold("other")
     with pytest.raises(ValueError):
         resolve_solvency_threshold(-0.01)
 
