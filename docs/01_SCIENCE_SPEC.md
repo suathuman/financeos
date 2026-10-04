@@ -143,7 +143,9 @@ nominal; NW_i < 0 iff i defaults or its senior creditors lose).
   in the step it first fails (monotone in the failed set); a separate L_sys component, not fed back
   into clearing in this version (Rogers-Veraart propagation is the 5.1 robustness spec and needs the
   ADR-0024 cross-check first). c_dw has no sourced value (G67).
-- What a failed bank does afterwards (resolution, lending stop) is set with `engine.run`.
+- What a failed bank does afterwards is set with `engine.run` (6.1, ADR-0029): no resolution action is
+  modelled; it keeps clearing and stays subject to the deposit and fire-sale rules (G72). The lending stop
+  comes with the credit layer (M3).
 
 ## 5. Amplification channels (each switchable for ablation)
 
@@ -192,6 +194,34 @@ alternative contagion specification for robustness. Never stacked on top of Eise
    -> deposit flows -> fire-sale round -> clearing -> update equity/liquidity -> failure checks.
 5. Record outcome vector (section 7) and channel bookkeeping for attribution.
 
+### 6.1 Deterministic loop (`engine.run`, ADR-0029; config keys ADR-0030)
+
+`run(config, state, network, shock, seed)`: `state` is a t = 0 `SystemState` (4.1) with fresh bookkeeping,
+`network` one reconstructed network X (X[i, j] = i lends to j) with the state's marginals, `shock` the shock
+input. Until the credit layer exists (M3) the shock input gives the direct credit losses per node and step
+(CHF mn, mortgages and corporate loans); in M3 `credit.decisions` produces the same input. Funding shock:
+`shock.funding_drop` x customer deposits for every node at step 1 when `shock.type` is `liquidity` or
+`combined`; `rate` and `housing` act only through credit losses; a `liquidity` shock has no credit losses.
+Steps t = 1..T (T = `time.steps`, the maximum number of rounds), one pass per step:
+
+  (a) book the step's direct credit losses (2; housing update and AI-signal reactions follow here in M3);
+  (b) clearing as valuation (no state change): NW after the step's losses, the run trigger's input;
+  (c) deposit flows: funding shock (t = 1) + runs (5.4) on sample banks with NW / RWA < tau_run, capped at
+      deposits; no public distress signal in this version (G71);
+  (d) liquidity waterfall: buffer at par -> fire-sale round on the remaining need (5.2) -> unmet need (5.4);
+  (e) clearing after the mark-to-market (5.1); (f) failure checks (4.2), absorbing; deadweight costs for
+      banks failing for the first time.
+
+So spec order 4 (losses -> deposit flows -> fire sale -> clearing -> failure checks) is kept; (b) only
+values the state. A bank pushed below tau_run by this step's fire sale is run on in the next step (one
+step = the reaction lag) [ASSUMPTION]. Failed banks keep clearing and stay subject to the same deposit and
+fire-sale rules (no resolution regime modelled, G72). Stop: after step t the run stops early if t is at
+or after the shock's last step, no bank failed for the first time, and the step's credit losses plus
+outflows are <= `time.convergence_tol` x the largest t = 0 total assets; with tolerance 0 this is an exact
+fixed point (the step changed nothing, so every later step would repeat it). Otherwise it runs to T.
+`run_band` runs one config over the networks of the reporting band (03 section 5.4) and reports every
+outcome as a range with the networks at its ends; no network is preferred.
+
 ## 7. Outcome vector (never collapse to one number without reporting components)
 
 | Symbol | Definition |
@@ -210,6 +240,16 @@ other liabilities) sum_i [max(-NW_i, 0) - (p_bar_i - p_i)], each minus its initi
 costs. Without deadweight costs this equals direct credit losses + fire-sale mark-to-market losses
 (Eisenberg-Noe clearing moves losses between claimants and creates none), so with every amplification
 channel and default costs off L_sys = sum of direct credit losses (tested).
+
+Per run (`engine.run.RunResult`, ADR-0029): F_n counts failed sample banks (rest nodes never fail); F_a = t = 0
+book total assets of failed sample banks / those of all sample banks; failures are split by trigger
+(solvency, liquidity) with the step of each bank's first failure; TTF = first step with a failure (inf if
+none); LiqShort = sum over steps and nodes of the unmet need; the price path (t = 0..steps run), the
+clearing shortfall, `ros_insolvent` nodes and the number of steps are returned. dCredit needs the credit
+layer (M3); Tail is a statistic over seeds x networks, not a run output. L_sys is monotone in a larger
+credit shock within one step and, without fire sales and runs, over several steps (tested); with fire sales
+over several steps it is not guaranteed: units sold earlier escape later price falls, so their loss falls on
+outside buyers (ADR-0029 point 8, G74). Direct losses are monotone.
 
 ## 8. Measures
 
@@ -246,6 +286,11 @@ Two-bank and N-bank versions of sections 2-3 with a convex failure cost phi * (f
 Goal: test analytically or semi-analytically whether P2 requires gamma > 1 (convexity) and characterize
 how the region depends on (sigma_A, sigma_H, rho_A, gamma, granularity). The full engine must reproduce
 the toy model's qualitative result when all extra channels are off (nesting test).
+Engine nesting test (ADR-0031): two isolated sample banks with loan book Lb and equity k x Lb, every
+amplification channel off, deadweight costs on with rate c, T = 1, the toy's per-draw loss rates as direct
+credit losses. Then per draw engine failures = toy failures and L_sys / (2 Lb) = toy system loss at gamma = 1
+with phi = c x total assets / Lb, so the engine reproduces Prop. 1 (no wedge without convexity). gamma > 1 is
+not nested: in the engine convexity can only come from the amplification channels.
 
 Implemented: `theory/one_factor.py` (Monte Carlo toy, N banks) and `theory/two_bank.py` (semi-analytic,
 N = 2; choices in ADR-0013; derivation in `docs/outputs/theory_note.md`). Two-bank definitions:
@@ -298,6 +343,13 @@ Experiment configs live in `experiments/configs/*.yaml`; the loader is the only 
   `0 <= rho_A <= 1` (it enters as sqrt(rho)); `0 <= alpha <= 1`; `shock.size_bp >= 0`;
   `0 <= shock.housing_drop < 1`; `0 <= shock.funding_drop < 1`; `failure.solvency_threshold` is f_E >= 0
   (section 4) or `regulatory_minimum`.
+- **Engine parameters (ADR-0030).** `firesale.impact` theta >= 0 and `firesale.depth` > 0 (CHF mn, one
+  value for every asset class); `deposit_run.capital_threshold` tau_run (finite, on NW / RWA) and
+  `deposit_run.outflow_share` omega in [0, 1]; `failure.deadweight_cost_rate` c_dw in [0, 1];
+  `time.convergence_tol` >= 0. These keys are required and may be `null` (written, never omitted): a null
+  value means "no sourced value" (G64, G65, G67), and `engine.run` refuses a config whose switched-on
+  channel needs a null value. `channels.housing` / `channels.ai_signal` on, `contagion: debtrank`,
+  `price_impact_form: linear` and `regulatory_minimum` are refused by `engine.run` until implemented.
 - **Grids.** `grid:` maps parameter keys to non-empty lists of scalars. A key is a dotted path
   (`shock.type`) or a bare name: a bare name that is a top-level field refers to it, otherwise it must match
   exactly one nested scalar field (`rho_A` -> `credit.rho_A`); ambiguous or unknown keys are errors. Grid

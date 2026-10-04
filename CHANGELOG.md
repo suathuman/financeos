@@ -2,6 +2,30 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M2 `engine.run` (spec 01 section 6.1 added, sections 4.2, 7, 10, 12 extended; ADR-0029 loop, ADR-0030 config
+  keys, ADR-0031 nesting test). `engine.run.run(config, state, network, shock, seed)`: per step credit losses ->
+  valuation clearing (run trigger) -> deposit flows (funding shock at step 1 for `liquidity`/`combined`, runs)
+  -> buffer -> fire-sale round -> clearing -> failure checks + deadweight; up to T = `time.steps`, stops at an
+  exact fixed point (`time.convergence_tol` 0); failed banks keep clearing and stay subject to the rules (no
+  resolution regime); no public distress signal yet. `RunResult` with L_sys components, direct and MTM losses,
+  F_n, F_a, failures by trigger and step, TTF, LiqShort, unmet need per step, price path, clearing shortfall,
+  `ros_insolvent`, step records, final state, manifest (git hash, config, seed, parameters, sha256 of state /
+  network / shock, caller data hashes). `ShockInput` protocol + `DirectLossShock` (direct credit losses per
+  node and step; M3's credit layer implements the same protocol). `band_for_config` + `run_band` (ranges with
+  the networks at the ends). `financeos.provenance` (`git_hash`, `digest`). Config: new keys
+  `firesale.impact/depth`, section `deposit_run` (`capital_threshold`, `outflow_share`),
+  `failure.deadweight_cost_rate`, `time.convergence_tol`; required but nullable (`_required_nullable` in the
+  schema builder); base.yaml writes null for every unsourced value; `engine.run` refuses switched-on channels
+  with null parameters (G64/G65/G67), housing/AI-signal on (M3), debtrank, linear fire-sale form,
+  `regulatory_minimum` (G66), n_banks or rest-node mismatch (G73). **base.yaml is not runnable by design** until
+  those are resolved. Tests (83 new, 518 total): every CLAUDE.md section 6 invariant as a Hypothesis property on
+  multi-step runs (no shock, clearing fixed point every step, band networks match marginals, bit-identity,
+  channels off -> L_sys = direct, ADR-0007 neutrality on the run interface, monotonicity of direct losses, one
+  step, and multi-step without fire sales and runs), conservation L_sys = direct + MTM, scale invariance
+  (CHF x 1e-3 and x 1e6), T = 1 equals the reviewed one-step chain, exact early stop = run to the horizon, all
+  16 channel combinations, refusals, 2025 no-shock band (main marginals, 6 networks), and the nesting test
+  (draw-by-draw identity with `one_factor`, agreement with `two_bank` within 4 SE, Prop. 1 reproduced). G71-G75
+  opened.
 - M2 engine core pieces (spec 01 sections 4.1, 4.2, 5.2, 5.4 added, section 7 L_sys accounting clarified;
   ADR-0025..0028). `engine.state`: `SystemState` (frozen dataclass, read-only arrays, CHF mn, source per
   field), `build_state(table, marginals, X)` (residual lines keep book equity = reported equity; HQLA buffer;

@@ -34,3 +34,7 @@ the LCR and the order spec 4 states.
 ## Consequences
 G65 opened (tau_run, omega; sourced range or a documented sweep before results). G49 stays open: a sourced
 retail/wholesale split would let flighty deposits differ from stable ones.
+
+Follow-up 2026-10-04: the timing of the funding shock (step 1, shock types `liquidity` and `combined`) and the
+NW used by the run trigger (valuation clearing after the step's credit losses) are fixed by ADR-0029 points 2-3;
+the public distress signal is not set yet (ADR-0029 point 6, G71).

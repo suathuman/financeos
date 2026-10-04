@@ -171,11 +171,27 @@
   f_E = 0 kept as conservative main choices. Fixed 7 ruff E501 lines in `scripts/system_state_report.py`
   (CI was red; report output unchanged), report regenerated on a clean tree. Merged.
 
+- 2026-10-04 cloud (branch m2-engine-run): `engine.run` done, spec first (6.1 added; 4.2, 7, 10, 12 extended)
+  with ADR-0029 (loop), ADR-0030 (config keys), ADR-0031 (nesting test). Per step: credit losses -> valuation
+  clearing (run trigger) -> deposit flows (funding shock at step 1 for liquidity/combined; runs) -> buffer ->
+  fire sale -> clearing -> failure checks + deadweight; up to T = `time.steps` ("max rounds"; no second key),
+  exact fixed-point stop (`time.convergence_tol` 0). Choices: one pass per step (reaction lag = one step), failed
+  banks keep clearing and stay under the rules (no resolution regime, G72), no public distress signal (G71).
+  Shock input = protocol; M2 gives direct credit losses (`DirectLossShock`), M3 `credit.decisions` plugs in.
+  New config keys are required but nullable; base.yaml keeps every unsourced value null, so **engine.run
+  refuses base.yaml as is** (G64/G65/G67, housing/AI on, n_banks 25 vs 10: G73). `run_band` reports ranges with
+  the networks at the ends. All CLAUDE.md section 6 invariants are Hypothesis properties on multi-step runs;
+  scale test x1e6; nesting test vs the toy passes (draw-by-draw identity with `one_factor`, `two_bank` within 4
+  SE, Prop. 1 reproduced). Findings: multi-step L_sys monotonicity with fire sales is not guaranteed (G74);
+  maxent RAS fails when marginals force a zero pair (G75, random states only). `make check` green: 518 tests.
+
 ## Next
-- Cloud next: `engine.run` deterministic loop (spec 6) on top of these pieces; config keys for the new
-  parameters (fire-sale impact/depth, run threshold/share, deadweight rate) with null = channel refused
-  (ADR-0011: no hidden defaults); network band per run; extend the cross-check when default costs propagate
+- Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
+  reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
+- Cloud next (M3): `credit.decisions` as a `ShockInput` (spec 2, large-pool limit, theta of ADR-0017), then
+  `engine.aisignal` (defines the public signal, G71); extend the cross-check when default costs propagate
   (ADR-0024 consequences, G67).
+- Before the pilot: G73 (pilot config that the engine can run), G74 (monotonicity), G75 (RAS forced zeros).
 - Local: sourced ranges for G64 (price impact/depth), G65 (run), G66 (regulatory minimum), G67 (resolution
   costs); G69 (LIQ1 Level 1/2 split).
 - Local: G60 (bank-level domestic/foreign split); extend the bank sample to 20-30 banks (G43); G40
@@ -200,8 +216,12 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: data.build, two-bank theory, toy figure, reconstruction, theta theory (PR #3-#8), combined; reconstruction follow-up started | 25 | 221 |
 | 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10), combined; system-state task started | 16 | 205 |
 | 2026-10-04 | Cloud: SystemState, fire-sale, liquidity, failure rules (m2-system-state) | (Suat to fill) | - |
+| 2026-10-04 | Cloud: engine.run loop, invariants, nesting test (m2-engine-run) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+8. Engine behaviour rules without sources: one pass per step (runs react with a one-step lag), no resolution
+   regime (G72), no public distress signal (G71). Each was chosen as the option with no new parameter; a
+   referee may ask for the within-step cascade and a resolution variant as robustness rows.
 7. The amplification channels the P4 boundary depends on (fire-sale depth/impact, run threshold/share,
    deadweight costs) have no sourced parameter yet (G64, G65, G67). Until they do, any engine result with
    these channels on is a sweep over assumptions, and the main fire-sale motive is liquidity only (G68).

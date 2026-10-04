@@ -142,6 +142,11 @@ class ChannelsConfig:
 class FailureConfig:
     # f_E in "E_i <= f_E * RWA_i" (spec section 4), or the regulatory minimum alternative
     solvency_threshold: float | Literal["regulatory_minimum"]
+    # c_dw: deadweight cost per failed bank as a share of its t = 0 total assets (ADR-0028 pt 5); null = no
+    # sourced value (G67), refused by engine.run when channels.default_costs is on (ADR-0030)
+    deadweight_cost_rate: float | None
+
+    _required_nullable = ("deadweight_cost_rate",)
 
     def __post_init__(self) -> None:
         if not isinstance(self.solvency_threshold, str):
@@ -149,19 +154,53 @@ class FailureConfig:
                 self.solvency_threshold >= 0,
                 f"solvency_threshold must be >= 0, got {self.solvency_threshold}",
             )
+        if self.deadweight_cost_rate is not None:
+            _unit("deadweight_cost_rate", self.deadweight_cost_rate)
 
 
 @dataclass(frozen=True)
 class FiresaleConfig:
     price_impact_form: Literal["exponential", "linear"]  # spec 5.2
+    # theta_k (dimensionless) and depth_k (CHF mn), one value for every asset class (ADR-0026, ADR-0030);
+    # null = no sourced value (G64), refused by engine.run when channels.firesale is on
+    impact: float | None
+    depth: float | None
+
+    _required_nullable = ("impact", "depth")
+
+    def __post_init__(self) -> None:
+        if self.impact is not None:
+            _check(self.impact >= 0, f"impact must be >= 0, got {self.impact}")
+        if self.depth is not None:
+            _check(self.depth > 0, f"depth must be > 0, got {self.depth}")
+
+
+@dataclass(frozen=True)
+class DepositRunConfig:
+    """Deposit run (spec 5.4, ADR-0027): tau_run on NW / RWA and omega = share of deposits lost per step.
+
+    null = no sourced value (G65), refused by engine.run when channels.run is on (ADR-0030).
+    """
+
+    capital_threshold: float | None
+    outflow_share: float | None
+
+    _required_nullable = ("capital_threshold", "outflow_share")
+
+    def __post_init__(self) -> None:
+        if self.outflow_share is not None:
+            _unit("outflow_share", self.outflow_share)
 
 
 @dataclass(frozen=True)
 class TimeConfig:
-    steps: int  # T, number of model steps (weekly)
+    steps: int  # T, number of model steps (weekly) = maximum number of rounds of engine.run (ADR-0029)
+    # early stop of engine.run: step change <= tol x largest t = 0 balance sheet; 0 = exact fixed point
+    convergence_tol: float
 
     def __post_init__(self) -> None:
         _check(self.steps >= 1, f"steps must be >= 1, got {self.steps}")
+        _check(self.convergence_tol >= 0, f"convergence_tol must be >= 0, got {self.convergence_tol}")
 
 
 # --- policies (spec RQ3; parameters are placeholders until M4 defines them in the spec) ---------
@@ -241,6 +280,7 @@ class ModelConfig:
     contagion: Literal["eisenberg_noe", "debtrank"]  # ADR-0002: never stacked
     failure: FailureConfig
     firesale: FiresaleConfig
+    deposit_run: DepositRunConfig
     time: TimeConfig
     seeds: int  # number of Monte Carlo seeds per cell
     outputs: tuple[OutputName, ...]
@@ -258,7 +298,8 @@ class ModelConfig:
 # --- generic strict builder ---------------------------------------------------------------------
 
 # Fields typed ``X | None`` are optional *alternatives* (e.g. sigma_A vs accuracy_gain): they may be
-# omitted and then are None. Every other field is required.
+# omitted and then are None, unless the class lists them in ``_required_nullable`` (ADR-0030: required key,
+# null allowed). Every other field is required.
 
 
 @functools.cache
@@ -330,7 +371,12 @@ def _build_dataclass(cls: type, value: Any, path: str) -> Any:
     unknown = sorted(set(value) - set(fields))
     if unknown:
         raise ConfigError(f"{_where(path)}unknown key(s) {unknown}; allowed: {sorted(fields)}")
-    missing = [k for k, t in fields.items() if k not in value and not is_optional(t)]
+    # `_required_nullable` (ADR-0030): may be null but must be written, so a missing key never means null
+    required_nullable = getattr(cls, "_required_nullable", ())
+    missing = [
+        k for k, t in fields.items()
+        if k not in value and (not is_optional(t) or k in required_nullable)
+    ]
     if missing:
         raise ConfigError(f"{_where(path)}missing required key(s) {missing}")
     kwargs = {

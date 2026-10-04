@@ -26,7 +26,8 @@ figures) calls it. No economic logic outside the package.
 | `engine.liquidity` | `RunParams`, `funding_shock_outflow`, `run_outflow`, `total_outflow`, `pay_from_buffer`, `meet_outflows -> LiquidityStep` (unmet = liquidity shortfall), `lcr_proxy` | Implemented. Spec 5.4, ADR-0027: outflows on customer deposits; buffer -> fire sale -> unmet; run switchable; no parameter defaults (G65) |
 | `engine.failure` | `clear(state, enabled) -> ClearingOutcome`, `check_failures`, `apply_failures`, `resolve_solvency_threshold`, `deadweight_costs`, `claimant_losses`, `systemic_loss -> LossBreakdown` | Implemented. Spec 4.2 and 7, ADR-0028: EN clearing with EXT via `engine.clearing`; solvency NW <= f_E RWA, liquidity failure; banks only fail, rest nodes reported; L_sys counted once per claimant (conserves losses) |
 | `engine.aisignal` | `ai_reactions(state, techs, cfg, rng)` | Spec 5.5 |
-| `engine.run` | `run(config, seed) -> RunResult` | Spec section 6; deterministic |
+| `engine.run` | `run(config, state, network, shock, seed, data_hashes=) -> RunResult`, `EngineParams.from_config`, `EngineConfigError`, `ShockInput` (protocol), `DirectLossShock`, `with_network`, `band_for_config`, `run_band -> BandResult` (`OutcomeRange`), `StepRecord`, `SCALAR_OUTCOMES` | Implemented (M2). Spec 6.1 and 7, ADR-0029/0030: credit losses -> valuation clearing -> deposit flows -> buffer -> fire sale -> clearing -> failure checks per step, up to T = `time.steps`, exact fixed-point stop; refuses null parameters of switched-on channels and unimplemented channels; outcome components + manifest (git, config, seed, input hashes); band ranges with the networks at the ends; nesting test vs the toy (ADR-0031) |
+| `provenance` | `git_hash`, `digest` | Implemented. Manifest helpers (sha256 over dtype, shape, bytes) |
 | `metrics.outcomes` | `outcome_vector(result)`; `delta_l`, `sar`, `tail` | Spec 7-8 |
 | `metrics.indices` | `pc_hhi`, `dc`, `mc`, `ascm`, `abri` | Spec 8 |
 | `counterfactual.adoption` | `best_response_equilibrium`, `social_optimum`, `externality` | Spec 3 |
@@ -44,7 +45,8 @@ figures) calls it. No economic logic outside the package.
 ```
 raw public data -> data.build -> bank table + domestic marginals (intragroup netted) + EXT (manifest) -> network.reconstruct (band)
       -> DependencyGraph (+ provider/data layer from Passport or RQ1 proxies)
-      -> engine.run(config: shock, rho, alpha, policy, seed)  <- credit.decisions, credit.housing
+      -> engine.run(config, state, network, shock, seed) [run_band over the band]  <- shock input: direct
+         credit losses (M2), credit.decisions + credit.housing (M3)
       -> metrics + counterfactual (equilibrium, optimum, Shapley)
       -> results/<run_id>/ (parquet + manifest.json) -> figures / dashboard / simulator / API
 ```
