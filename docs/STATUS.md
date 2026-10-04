@@ -242,9 +242,7 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-03 | Cloud: related-work pass 1 + M1 config loader (PR #1, #2), combined | 4 | 246 |
 | 2026-10-04 | Cloud: data.build, two-bank theory, toy figure, reconstruction, theta theory (PR #3-#8), combined; reconstruction follow-up started | 25 | 221 |
 | 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10), combined; system-state task started | 16 | 205 |
-| 2026-10-04 | Cloud: SystemState, fire-sale, liquidity, failure rules (m2-system-state) | (Suat to fill) | - |
-| 2026-10-04 | Cloud: engine.run loop, invariants, nesting test (m2-engine-run) | (Suat to fill) | - |
-| 2026-10-04 | Cloud: credit.decisions (m3-credit-decisions) | (Suat to fill) | - |
+| 2026-10-04 | Cloud: SystemState etc., engine.run, credit.decisions (PR #11-#13), combined; AI-signal task started | 22 | 183 |
 
 ## Weak points (hostile referee)
 9. The credit layer's segment parameters and shock loadings have no source (G76, G77), so until they do, every
