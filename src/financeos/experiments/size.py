@@ -23,7 +23,16 @@ from financeos.config.schema import ModelConfig
 from financeos.credit.decisions import CreditShock
 from financeos.engine.run import run
 from financeos.engine.state import SystemState
-from financeos.metrics.inference import DRAW_PREFIX, FWER, SUPPORT_SHARE, holm, p2_test
+from financeos.metrics.inference import (
+    DRAW_PREFIX,
+    FWER,
+    SUPPORT_SHARE,
+    TIE_RTOL,
+    cross_fit,
+    halves,
+    holm,
+    p2_test,
+)
 
 
 class SizeCheckError(ValueError):
@@ -113,6 +122,36 @@ class Setting:
     planted: float = 0.0  # gap W(1) - W(planted_alpha) planted by lowering that alpha's losses (CHF mn)
     planted_alpha: float = 0.5
     networks: tuple[str, ...] | None = None  # None = every network of the pool
+    method: str = "fixed"  # "fixed" = pre-registered p2_test; "reselect" = G99 proposal (not registered)
+
+
+def _largest_argmin(w: np.ndarray) -> np.ndarray:
+    """Per column of w (alphas ascending x resamples): index of the largest alpha within the relative tie
+    tolerance of the minimum (same rule as `metrics.inference.select_alpha`)."""
+    tol = TIE_RTOL * np.maximum(1.0, np.max(np.abs(w), axis=0))
+    mask = (w - np.min(w, axis=0)) <= tol
+    return np.asarray(w.shape[0] - 1 - np.argmax(mask[::-1], axis=0))
+
+
+def p2_test_reselect(losses: Mapping[float, Any], *, resamples: int, rng: np.random.Generator) -> float:
+    """G99 PROPOSAL, not the pre-registered rule: the ADR-0043 cross-fitted statistic T with a paired
+    bootstrap that repeats both selections inside every resample (kappa 0); p = (1 + #{T* - T >= T}) /
+    (B + 1)."""
+    alphas = tuple(sorted(float(a) for a in losses))
+    arr = np.array([np.asarray(losses[a], dtype=float) for a in alphas])
+    t = cross_fit(losses).gap
+    ia, ib = halves(arr.shape[1])
+    h = ia.size
+    ra = ia[rng.integers(0, h, size=(resamples, h))]
+    rb = ib[rng.integers(0, h, size=(resamples, h))]
+    wa = arr[:, ra].mean(axis=-1)  # (alphas, resamples)
+    wb = arr[:, rb].mean(axis=-1)
+    one = alphas.index(1.0)
+    cols = np.arange(resamples)
+    gap_b = wb[one] - wb[_largest_argmin(wa), cols]
+    gap_a = wa[one] - wa[_largest_argmin(wb), cols]
+    t_star = 0.5 * (gap_a + gap_b)
+    return (1.0 + float(np.sum(t_star - t >= t))) / (resamples + 1.0)
 
 
 _REP_CTX: list[Any] = []
@@ -139,7 +178,10 @@ def _replication(args: tuple[Setting, int, int, int]) -> dict[str, Any]:
             if setting.planted:
                 losses[setting.planted_alpha] = losses[setting.planted_alpha] - setting.planted
             brng = np.random.default_rng(np.random.SeedSequence(seed, spawn_key=(rep, ci, col, 1)))
-            pvals[cell][k] = p2_test(losses, kappa=0.0, resamples=resamples, rng=brng).p_value
+            if setting.method == "reselect":
+                pvals[cell][k] = p2_test_reselect(losses, resamples=resamples, rng=brng)
+            else:
+                pvals[cell][k] = p2_test(losses, kappa=0.0, resamples=resamples, rng=brng).p_value
     return {"rep": rep, "p": pvals}
 
 

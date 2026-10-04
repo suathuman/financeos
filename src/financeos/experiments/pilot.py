@@ -143,6 +143,23 @@ def _band(out: RunOutput, cond: Mapping[str, Any], outcome: str) -> list[float]:
     return vals
 
 
+def failure_diagnostic(out: RunOutput) -> list[str]:
+    """Counts of runs by (F_n, solvency failures, liquidity failures, first failure step) per shock type:
+    counts only, no asset share or bank (G52)."""
+    lines = []
+    shocks = [s for s in ("rate", "housing", "liquidity", "combined")
+              if any(c.params.get("shock.type") == s for c in out.cells)]
+    for shock in shocks:
+        cells = [c for c in out.cells if c.params.get("shock.type") == shock]
+        cols = [np.concatenate([np.asarray(c.runs.values[k]).ravel() for c in cells])
+                for k in ("F_n", "F_solvency", "F_liquidity", "TTF")]
+        combos, counts = np.unique(np.column_stack(cols), axis=0, return_counts=True)
+        parts = [f"F_n {a:g} (solvency {b:g}, liquidity {c:g}, first failure step {d:g}): {n} runs"
+                 for (a, b, c, d), n in zip(combos, counts, strict=True)]
+        lines.append(f"- {shock}: " + "; ".join(parts) + f" (of {int(counts.sum())})")
+    return lines
+
+
 def advance_warnings(out: RunOutput, housing_drop: float) -> list[str]:
     """Pilot numbers behind the warnings stated in advance (ADR-0045 pt 9). Text lines with values from the
     runs."""

@@ -146,6 +146,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         per_shock=per_shock,
         figures=[_rel(f) for f in figs if f.suffix == ".png"],
         extra=extra,
+        failures=P.failure_diagnostic(out),
     )
     (out_dir / "report.md").write_text(text + "\n", encoding="utf-8")
     files["report.md"] = out_dir / "report.md"
@@ -212,6 +213,7 @@ SIZE_BLOCK = "g99_size_v1"
 SIZE_SHOCKS = ("rate", "combined")
 SIZE_RESAMPLES = 9999
 SIZE_SEED = 2_000_000
+PROPOSAL_RESAMPLES = 1999  # G99 proposal check only (cost: every resample repeats both selections)
 POWER_NETWORKS = ("maxent", "greedy", "draw_000")
 POWER_MULTIPLES = (0.5, 1.0, 2.0, 4.0)
 
@@ -262,43 +264,36 @@ def cmd_size(args: argparse.Namespace) -> int:
     settings = [
         S.Setting("confirmatory shape: 200 seeds, 11 alphas", 200, rq2_alphas, args.replications),
         S.Setting("pilot shape: 20 seeds, 3 alphas", 20, pilot_alphas, args.replications),
+        S.Setting("PROPOSAL reselect, confirmatory shape", 200, rq2_alphas, args.replications,
+                  method="reselect"),
+        S.Setting("PROPOSAL reselect, pilot shape", 20, pilot_alphas, args.replications, method="reselect"),
     ]
     frames = []
     for i, s in enumerate(settings):
-        p, timing[s.name] = S.timed(
-            S.run_setting, s, pools, names, seed=SIZE_SEED + i, resamples=SIZE_RESAMPLES, workers=args.workers
-        )
-        frames.append(p)
+        b = PROPOSAL_RESAMPLES if s.method == "reselect" else SIZE_RESAMPLES
+        p, timing[s.name] = S.timed(S.run_setting, s, pools, names, seed=SIZE_SEED + i, resamples=b,
+                                    workers=args.workers)
+        frames.append(p.assign(method=s.method, resamples=b))
         print(f"{s.name}: {timing[s.name]:.0f} s", flush=True)
     size_p = pd.concat(frames, ignore_index=True)
-    size_rates = S.rates(size_p)
+    size_rates = S.rates(size_p.drop(columns=["method", "resamples"]))
     # power: planted gap W(1) - W(0.5) = k sd(L_sys) / sqrt(n), on three networks (ADR-0047 pt 4c)
     power_rows = []
     n = 200
-    for shock in SIZE_SHOCKS:
-        for j, k in enumerate(POWER_MULTIPLES):
-            col = [names.index(x) for x in POWER_NETWORKS]
-            sd = float(np.std(pools[shock][:, col], ddof=1))
-            delta = k * sd / np.sqrt(n)
-            s = S.Setting(
-                f"power {shock} k={k}",
-                n,
-                rq2_alphas,
-                max(1, args.replications // 2),
-                planted=delta,
-                networks=POWER_NETWORKS,
-            )
-            p, _ = S.timed(
-                S.run_setting,
-                s,
-                {shock: pools[shock]},
-                names,
-                seed=SIZE_SEED + 100 + 10 * j,
-                resamples=SIZE_RESAMPLES,
-                workers=args.workers,
-            )
-            r = S.rates(p).iloc[0].to_dict()
-            power_rows.append({"shock": shock, "k": k, "planted_gap_chf_mn": delta, "sd_l_sys_pool": sd, **r})
+    for method in ("fixed", "reselect"):
+        b = PROPOSAL_RESAMPLES if method == "reselect" else SIZE_RESAMPLES
+        for shock in SIZE_SHOCKS:
+            for j, k in enumerate(POWER_MULTIPLES):
+                col = [names.index(x) for x in POWER_NETWORKS]
+                sd = float(np.std(pools[shock][:, col], ddof=1))
+                delta = k * sd / np.sqrt(n)
+                s = S.Setting(f"power {method} {shock} k={k}", n, rq2_alphas, max(1, args.replications // 2),
+                              planted=delta, networks=POWER_NETWORKS, method=method)
+                p, _ = S.timed(S.run_setting, s, {shock: pools[shock]}, names, seed=SIZE_SEED + 100 + 10 * j,
+                               resamples=b, workers=args.workers)
+                r = S.rates(p).iloc[0].to_dict()
+                power_rows.append({"method": method, "shock": shock, "k": k, "planted_gap_chf_mn": delta,
+                                   "sd_l_sys_pool": sd, "resamples": b, **r})
     power = pd.DataFrame(power_rows)
     size_p.to_csv(out_dir / "pvalues.csv", **CSV)
     size_rates.to_csv(out_dir / "size.csv", **CSV)
@@ -314,7 +309,8 @@ def cmd_size(args: argparse.Namespace) -> int:
         "neutrality checked bit for bit on 3 seeds before use. Each replication draws disjoint seeds per "
         f"alpha without replacement; B = {SIZE_RESAMPLES}; {reps} replications per size setting. Rejection = "
         "p <= 0.05 (one-cell Holm threshold). The per-network SE treats networks as independent (they share "
-        "seeds, so it is a lower bound).",
+        "seeds, so it is a lower bound). Settings named PROPOSAL use the G99 alternative (selection repeated "
+        f"inside every resample, B = {PROPOSAL_RESAMPLES}); it is not the pre-registered rule.",
         "",
         "## Size",
         "",
@@ -323,6 +319,7 @@ def cmd_size(args: argparse.Namespace) -> int:
     lines += R.md_table(
         power[
             [
+                "method",
                 "shock",
                 "k",
                 "planted_gap_chf_mn",

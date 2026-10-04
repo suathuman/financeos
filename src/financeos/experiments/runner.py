@@ -77,6 +77,13 @@ BAND_FIELDS = (
     "undefined",
 )
 RunMetric = Callable[[RunResult, ShockInput], float]
+# G52 / Hard Rule 6: with 1 or 2 failed sample banks, F_a is the failed banks' asset share and the deadweight
+# cost is c_dw x their total assets (recoverable as L_sys - direct - mtm), so they would re-identify a
+# bank from the public table. In a cell where any run has 0 < F_n < MIN_FAILED they are suppressed in every
+# committed table (ADR-0045 pt 10); the raw runs.npz is not committed.
+MIN_FAILED = 3
+SUPPRESSED = ("F_a", "L_deadweight", "mtm_loss", "direct_credit_loss")
+SUPPRESSED_NOTE = "suppressed (G52: fewer than 3 failed banks in some run)"
 
 
 class ExperimentError(ValueError):
@@ -170,6 +177,12 @@ def band_row(b: BandEstimate) -> dict[str, Any]:
     }
 
 
+def few_failures(runs: CellRuns) -> bool:
+    """True if some run of the cell has 0 < F_n < MIN_FAILED (G52 suppression rule)."""
+    f = np.asarray(runs.values["F_n"])
+    return bool(np.any((f > 0) & (f < MIN_FAILED)))
+
+
 def summarize(
     runs: CellRuns, *, resamples: int, seed: int, steps: int
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -187,6 +200,12 @@ def summarize(
         {"outcome": o, "statistic": st, "n_seeds": runs.n_seeds, **band_row(b)}
         for (o, st), b in bands.items()
     ]
+    if few_failures(runs):
+        for r in rows:
+            if r["outcome"] in SUPPRESSED:
+                r |= {k: (float("nan") if k in ("min", "max", "ci_low", "ci_high") else "")
+                      for k in BAND_FIELDS}
+                r["undefined"] = SUPPRESSED_NOTE
     per_net = []
     for k in runs.networks:
         row: dict[str, Any] = {"network": k}

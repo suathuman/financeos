@@ -81,6 +81,13 @@ band per network seed shared by every cell it compares. The pre-registration say
    channel is the scenario's LGD effect; s_sell = 0 (the AI channel sells nothing; in the unsourced sweep it acts
    through k_cut on lending capacity only). The report prints the pilot numbers that show each of them.
 
+10. **Re-identification rule (G52; added after the first pilot run, presentation only).** The first run showed
+    cells where exactly one sample bank fails in every run. Then F_a is that bank's asset share and the deadweight
+    cost is c_dw x its total assets (also recoverable as L_sys - direct - mtm), which identifies the bank from the
+    public table. In every cell where some run has 0 < F_n < 3, the committed tables suppress F_a, L_deadweight,
+    mtm_loss and direct_credit_loss (value NaN, note "suppressed (G52 ...)"); counts (F_n, failure type, first
+    failure step) stay. No number changes; `runs.npz` (not committed) keeps every value. This rule moves no result.
+
 ## Why
 The pilot must be runnable with sourced numbers only, so the one unsourced channel is off in the main pilot and
 gets its own labelled run (ADR-0046). Seeds, band and bootstrap settings are written in the config and the

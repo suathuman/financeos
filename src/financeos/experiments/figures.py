@@ -18,6 +18,7 @@ import pandas as pd
 SERIES = ("#2a78d6", "#eb6834", "#1baf7a")  # categorical slots 1-3 (validated all-pairs, light surface)
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 SHOCK_ORDER = ("rate", "housing", "liquidity", "combined")
+EQUAL_RTOL = 1e-9  # band narrower than this (relative): the extreme network names carry no information
 
 
 def _merge(run_dir: Path, table: str) -> pd.DataFrame:
@@ -43,8 +44,8 @@ def band_panel(
 ) -> list[dict[str, Any]]:
     """Shaded band min..max of the point estimates per line value (both edges drawn) and, dashed, the extreme
     95% bootstrap CI bounds over the networks; extreme network names at the last x for the line value
-    `annotate` ("all networks equal" when the band has zero width). Lines that coincide are named in the
-    panel. Returns the plotted rows (figure data)."""
+    `annotate` ("networks equal" when the band is narrower than EQUAL_RTOL). Lines that coincide are named in
+    the panel. Returns the plotted rows (figure data)."""
     out = []
     drawn: list[tuple[Any, pd.DataFrame]] = []
     for i, lv in enumerate(line_vals):
@@ -60,8 +61,8 @@ def band_panel(
             ax.plot(d[x], d["ci_high"], color=col, lw=0.8, ls="--", alpha=0.8)
         if lv == annotate:
             last = d.iloc[-1]
-            if last["min"] == last["max"]:
-                ax.annotate("all networks equal", (last[x], last["max"]), xytext=(4, 4),
+            if abs(last["max"] - last["min"]) <= EQUAL_RTOL * max(1.0, abs(last["max"])):
+                ax.annotate("networks equal (rel. 1e-9)", (last[x], last["max"]), xytext=(4, 4),
                             textcoords="offset points", fontsize=6.5, color=INK2)
             else:
                 ax.annotate(f"max: {last['argmax']}", (last[x], last["max"]), xytext=(4, 4),
@@ -134,16 +135,13 @@ def rho_figure(
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.965), ncol=len(lv), fontsize=7.5,
                frameon=False)
     fig.suptitle(title, fontsize=9, color=INK, y=0.995)
-    fig.text(
-        0.5,
-        0.035,
-        "Band = min and max of the point estimates over the networks (maxent, ACvP, greedy, ensemble "
-        "draws), never averaged; dashed = extreme 95% bootstrap CI bounds over the networks. " + note,
-        ha="center",
-        fontsize=6.5,
-        color=INK2,
-    )
-    fig.tight_layout(rect=(0, 0.06, 1, 0.94))
+    import textwrap
+
+    foot = ("Band = min and max of the point estimates over the networks (maxent, ACvP, greedy, ensemble "
+            "draws), never averaged; dashed = extreme 95% bootstrap CI bounds over the networks. " + note)
+    fig.text(0.5, 0.012, "\n".join(textwrap.wrap(foot, 190)), ha="center", va="bottom", fontsize=6.5,
+             color=INK2)
+    fig.tight_layout(rect=(0, 0.07, 1, 0.94))
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150, facecolor=SURFACE)
     plt.close(fig)

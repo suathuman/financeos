@@ -93,6 +93,7 @@ def render(
     per_shock: pd.DataFrame,
     figures: Sequence[str],
     extra: Sequence[str] = (),
+    failures: Sequence[str] = (),
 ) -> str:
     rt = man["runtime"]
     mach = man["machine"]
@@ -135,6 +136,8 @@ def render(
                 "unsourced variant's report for what it does with tau_AI swept.")
         warnings = [*warnings, note]
     lines += [*warnings, ""]
+    if failures:
+        lines += ["## Failures (counts only, G52)", ""] + list(failures) + [""]
     p3 = prop3_check(contrasts, cells)
     if p3:
         lines += ["## Prop. 3 check (theta = 0: no rho channel in the large-pool engine)", ""] + p3 + [""]

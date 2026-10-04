@@ -339,3 +339,38 @@ def test_archive_copies_outputs_and_refuses_raw_and_big_files(tmp_path, monkeypa
     assert got == ["r1/figures/f.png", "r1/manifest.json"]
     monkeypatch.setattr(cli, "ARCHIVE_MAX_BYTES", 0)
     assert cli.main(["archive", str(run)]) == 2
+
+
+def _hand_cell(f_n):
+    from financeos.metrics.outcomes import CellRuns
+
+    n = len(f_n)
+    f = np.asarray(f_n, float)[:, None]
+    vals = {"L_sys": np.arange(n, dtype=float)[:, None] + 1.0, "F_n": f, "F_a": 0.04 * (f > 0),
+            "dCredit": np.zeros((n, 1)), "LiqShort": np.zeros((n, 1)), "any_failure": (f > 0) * 1.0,
+            "TTF": np.where(f > 0, 1.0, np.inf), "L_deadweight": 6.0 * (f > 0), "mtm_loss": np.ones((n, 1)),
+            "direct_credit_loss": np.ones((n, 1)), "HPI": np.ones((n, 1))}
+    return CellRuns(seeds=tuple(range(n)), networks=("draw_000",), values=vals, system_assets=1e3)
+
+
+@pytest.mark.parametrize("f_n, hidden", [([0, 1, 0, 0], True), ([0, 2, 2, 0], True), ([0, 0, 0, 0], False),
+                                         ([3, 4, 3, 5], False)])
+def test_g52_suppression_of_reidentifying_outcomes(f_n, hidden):
+    rows, _ = X.summarize(_hand_cell(f_n), resamples=19, seed=0, steps=1)
+    by = {(r["outcome"], r["statistic"]): r for r in rows}
+    for o in X.SUPPRESSED:
+        r = by[(o, "mean")]
+        assert (np.isnan(r["min"]) and r["argmin"] == "" and "G52" in r["undefined"]) == hidden, o
+    assert not np.isnan(by[("L_sys", "mean")]["min"]) and not np.isnan(by[("F_n", "mean")]["min"])
+
+
+def test_reselect_proposal_basic_properties():
+    rng = np.random.default_rng(3)
+    x = rng.exponential(1.0, 40)
+    same = {0.0: x, 0.5: x, 1.0: x}
+    assert S.p2_test_reselect(same, resamples=99, rng=np.random.default_rng(0)) == 1.0  # T* = T = 0
+    gap = {0.0: x + 5.0, 0.5: x - 5.0, 1.0: x}
+    assert S.p2_test_reselect(gap, resamples=99, rng=np.random.default_rng(0)) == pytest.approx(0.01)
+    # largest minimiser with ties for the larger alpha (as metrics.inference.select_alpha)
+    w = np.array([[1.0, 2.0], [1.0, 1.0], [3.0, 1.0]])
+    assert S._largest_argmin(w).tolist() == [1, 2]
