@@ -25,21 +25,16 @@ from pathlib import Path
 
 import pytest
 
-from financeos.data.bank_extracts import INTRAGROUP_FIELDS, STRUCTURAL_ZERO, load_extract
+from financeos.data.bank_extracts import (
+    INTRAGROUP_FIELDS,
+    STRUCTURAL_ZERO,
+    load_extract,
+    without_adr0022_block,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMITTED_BANKS = ROOT / "data" / "external" / "banks" / "2025"
-PENDING_MARK = "  # ADR-0022 intragroup fields"
-
-
-def strip_pending_block(text: str) -> str:
-    """The YAML text without the ADR-0022 block (marker line up to the next top-level key or the end)."""
-    lines = text.splitlines(keepends=True)
-    start = next((i for i, line in enumerate(lines) if line.startswith(PENDING_MARK)), None)
-    if start is None:
-        return text
-    end = next((i for i in range(start + 1, len(lines)) if lines[i][:1] not in (" ", "")), len(lines))
-    return "".join(lines[:start] + lines[end:])
+strip_pending_block = without_adr0022_block
 
 
 def pending_banks(directory: Path = COMMITTED_BANKS) -> dict[str, dict[str, object]]:

@@ -51,6 +51,8 @@ INTRAGROUP_FIELDS = tuple(f for pair in INTRAGROUP_PAIRS for f in pair)
 OPTIONAL_FIELDS = INTRAGROUP_FIELDS
 # Status written by the page check for a structural zero (nothing to check on a page).
 STRUCTURAL_ZERO = "structural-zero"
+# Comment line that opens the block of ADR-0022 fields added to page-checked extracts (ADR-0023).
+ADR0022_MARK = "  # ADR-0022 intragroup fields"
 
 # Factor that converts a parsed cell into the stored unit (CHF mn for amounts, decimal for ratios).
 CELL_UNITS: dict[str, float] = {
@@ -324,3 +326,18 @@ def load_verified(directory: str | Path) -> dict[str, dict[str, float | None]]:
                if status.get(n) == STRUCTURAL_ZERO and fv.value == 0 and not fv.sources and fv.reason}
         out[ex.bank_id] = {n: (fv.value if n in ok else None) for n, fv in ex.fields.items()}
     return out
+
+
+def without_adr0022_block(text: str) -> str:
+    """The extract text without the marked ADR-0022 block (marker line up to the next top-level key).
+
+    For extracts verified before the block was added this returns the page-checked text byte for byte;
+    ``load_verified`` still checks its sha256 against ``verification.json``, so nothing unverified passes.
+    Used by the clearing cross-check report and the tests while the local page check is pending (ADR-0023).
+    """
+    lines = text.splitlines(keepends=True)
+    start = next((i for i, line in enumerate(lines) if line.startswith(ADR0022_MARK)), None)
+    if start is None:
+        return text
+    end = next((i for i in range(start + 1, len(lines)) if lines[i][:1] not in (" ", "")), len(lines))
+    return "".join(lines[:start] + lines[end:])

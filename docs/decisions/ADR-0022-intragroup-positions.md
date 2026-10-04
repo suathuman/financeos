@@ -60,3 +60,7 @@ Code (cloud task): extract schema gets optional fields `parent_bank_due_from_ban
 the others); `domestic_shares` and `interbank_marginals` take the netting; tests: netted category sums,
 no balance-sheet change, robustness rows (a) and (b), error on negative values. Local: page-check the new
 fields and confirm the "no parent bank" reason for the nine other banks from the SNB list column.
+
+Implemented 2026-10-04 (ADR-0023): extract fields, parent link and c' from the SNB list, netting, robustness
+rows. Main T_A / T_L reproduce the expected 36,588 / 86,809 (rounded); row (b) is refused by point 2
+(negative big-bank domestic claims, G61). Page check of the new fields pending (G63).

@@ -233,7 +233,7 @@ def _intragroup_positions(
                     missing["parent_removed"].append(f"{label} parent ({why})")
                 continue
             if kind == "parent":
-                cited = bool(ex.fields[fa].sources or ex.fields[fl].sources)
+                cited = bool(ex.fields[fa].sources and ex.fields[fl].sources)
                 if not has_parent and (x > 0 or y > 0):
                     raise BuildError(f"{b}: parent-bank positions given but the SNB list shows no other "
                                      "highest group entity (ADR-0023)")

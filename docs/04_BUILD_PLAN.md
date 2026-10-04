@@ -26,8 +26,8 @@ Gate G0: toy shows (or fails to show) an interior optimum; result recorded eithe
 - [x] Minimum-density reconstruction + ensemble generator + tests (2026-10-03, ADR-0016, spec 03 section 5; ACvP fidelity [VERIFY] G54, totals mismatch G53)
 - [x] [CLOUD] Theory: extend `theory/two_bank.py` with the model-level error theta (ADR-0017), large-pool limit; theta* boundary over a pre-fixed grid; tests incl. theta = 0 nesting and ADR-0007 invariants (2026-10-03: `theory/two_bank_theta.py`, ADR-0019, theory note section 7, Prop. 4 draft; run theory_two_bank_theta_v1)
 - [x] [CLOUD] Reconstruction follow-up: ACvP selection prior variant as main sparse benchmark (ADR-0016 amendment); domestic interbank marginals + external creditor node EXT in `interbank_marginals` and clearing (ADR-0018) (2026-10-04: ADR-0020, ADR-0021; G53 closed, G58-G59 opened)
-- [ ] [CLOUD] Intragroup netting (ADR-0022): parent-bank positions removed from the network; robustness rows (a) kept, (b) subsidiaries/affiliates removed
-- [ ] Cross-check `engine.clearing` against NEVA (Barucca et al. 2020, open code) on shared test networks (docs/11 C1)
+- [x] [CLOUD] Intragroup netting (ADR-0022): parent-bank positions removed from the network; robustness rows (a) kept, (b) subsidiaries/affiliates removed (2026-10-04: ADR-0023; T_A / T_L as expected; row (b) refused on 2025 data, G61; local page check of the new fields pending, G63)
+- [x] Cross-check `engine.clearing` against NEVA (Barucca et al. 2020, open code) on shared test networks (docs/11 C1) (2026-10-04: ADR-0024, NEVA pinned + LP/MILP reference, max difference 1.1e-14, docs/reports/clearing_crosscheck.md)
 - [ ] `SystemState`, fire-sale round, liquidity/deposit module, failure rules
 - [ ] `engine.run` deterministic loop; all invariants as property tests
 - [ ] Bank table extended to 20-30 banks + rest-of-system node; reconciliation report

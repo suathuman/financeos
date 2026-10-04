@@ -21,8 +21,9 @@ private. This check shapes topics, methods, framing and citations, never results
 - [ ] Null and boundary results are reported with the same prominence as positive ones.
 
 ## C. Network standard (balance-sheet-consistent valuation)
-- [ ] Clearing results are cross-checked against an independent open implementation (NEVA, Barucca et al.
-      2020) on shared test networks (build plan M2).
+- [x] Clearing results are cross-checked against an independent open implementation (NEVA, Barucca et al.
+      2020) on shared test networks (build plan M2). Done 2026-10-04 for EN with EXT (ADR-0024); extend
+      when default costs or other valuation functions enter the engine.
 - [ ] Every network result is a band over reconstructed networks (maxent, min-density, ensemble); the
       reconstruction is never presented as observed exposures.
 
@@ -41,5 +42,6 @@ private. This check shapes topics, methods, framing and citations, never results
 ## Log
 | Date | Milestone | Weakest items | Action |
 | --- | --- | --- | --- |
+| 2026-10-04 | M2 (partial) | C1 met for EN + EXT (NEVA + LP/MILP, ADR-0024); C2 band now wider after intragroup netting but its inputs await the local page check (G63); robustness row (b) infeasible (G61) | Page check G63, decide G61, then `SystemState` and default costs (extend C1 to them) |
 | 2026-10-03 | M1 end | D1 decided a priori (ADR-0017); C1 NEVA and E3 still open | Theory extension with theta (M2) before engine use |
 | 2026-10-03 | M1 (partial) | C1 no independent clearing cross-check; D1 G46 open; E3 re-identification | NEVA cross-check task (M2); G46 ADR before M3 with external evidence; G52 |
