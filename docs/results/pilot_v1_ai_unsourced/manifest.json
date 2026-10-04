@@ -1,0 +1,429 @@
+{
+ "abri_windows": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12
+ ],
+ "bootstrap": {
+  "resamples": 999,
+  "seed": 1000000
+ },
+ "command": "python -m financeos.experiments run experiments/configs/pilot_ai_unsourced.yaml --workers 4",
+ "config": {
+  "adoption": {
+   "alpha": 0.7,
+   "assignment": "by_size"
+  },
+  "ai_signal": {
+   "lending_cut": 0.082,
+   "noise_scale": 0.283803028857,
+   "reaction_threshold": null,
+   "securities_sale": 0.0
+  },
+  "channels": {
+   "ai_signal": true,
+   "clearing": true,
+   "default_costs": true,
+   "firesale": true,
+   "housing": true,
+   "run": true
+  },
+  "contagion": "eisenberg_noe",
+  "credit": {
+   "accuracy_gain": 0.3,
+   "beta_spread": 0.1,
+   "corporate": {
+    "approval_share": 0.97,
+    "default_threshold": 3.120564135,
+    "lgd": 0.309,
+    "macro_loading": 0.3855673583,
+    "macro_per_bp": 0.007725580765,
+    "macro_per_housing_drop": 10.30077435
+   },
+   "loss_steps": 1,
+   "macro_sd": 0.0,
+   "mortgage": {
+    "approval_share": 0.97,
+    "default_threshold": 3.552059164,
+    "lgd": 0.21,
+    "macro_loading": 0.3,
+    "macro_per_bp": 0.007725580765,
+    "macro_per_housing_drop": 10.30077435
+   },
+   "providers": 1,
+   "rho_A": 0.8,
+   "sigma_H": 0.8,
+   "theta": 0.0
+  },
+  "deposit_run": {
+   "capital_threshold": 0.08,
+   "on_public_signal": false,
+   "outflow_share": 0.02428439204,
+   "signal_threshold": null
+  },
+  "experiment": {
+   "bootstrap": {
+    "resamples": 999,
+    "seed": 1000000
+   },
+   "label": "unsourced_ai_signal",
+   "mc_applicants": {
+    "m": 10000,
+    "seed": 1000000
+   },
+   "network_seed": 1000000,
+   "role": "exploratory",
+   "run_id": "pilot_v1_ai_unsourced",
+   "seed_start": 1000000,
+   "unsourced": [
+    "ai_signal.reaction_threshold"
+   ]
+  },
+  "failure": {
+   "deadweight_cost_rate": 0.1,
+   "solvency_threshold": 0.0
+  },
+  "firesale": {
+   "depth": 345808.5619,
+   "impact": 1.0,
+   "price_impact_form": "exponential"
+  },
+  "grid": {
+   "accuracy_gain": [
+    0.1,
+    0.3
+   ],
+   "ai_signal.reaction_threshold": [
+    0.001,
+    0.01,
+    0.1
+   ],
+   "alpha": [
+    0.0,
+    0.5,
+    1.0
+   ],
+   "beta_spread": [
+    0.1
+   ],
+   "rho_A": [
+    0.0,
+    0.5,
+    1.0
+   ],
+   "shock.type": [
+    "rate",
+    "housing",
+    "liquidity",
+    "combined"
+   ],
+   "theta": [
+    0.0,
+    0.2
+   ]
+  },
+  "housing": {
+   "credit_elasticity": 0.12,
+   "ltv": [
+    0.2,
+    0.45,
+    0.55,
+    0.65,
+    0.75,
+    0.85
+   ],
+   "ltv_weights": [
+    0.108454326587,
+    0.122045011956,
+    0.210409117427,
+    0.321813296522,
+    0.199809368863,
+    0.0374688786452
+   ],
+   "origination_rate": 0.000564900384863,
+   "sale_cost": 0.28
+  },
+  "include_rest_of_system": true,
+  "n_banks": 10,
+  "network": {
+   "draws": 20,
+   "intragroup": "parent_removed",
+   "marginals": "creditor_exact",
+   "method": "ensemble"
+  },
+  "outputs": [
+   "L_sys",
+   "F_n",
+   "F_a",
+   "dCredit",
+   "LiqShort",
+   "TTF"
+  ],
+  "policy": "none",
+  "public_signal": {
+   "observable": "price"
+  },
+  "seeds": 20,
+  "shock": {
+   "funding_drop": 0.2,
+   "housing_drop": 0.15,
+   "size_bp": 200,
+   "type": "rate"
+  },
+  "time": {
+   "convergence_tol": 0.0,
+   "steps": 12
+  }
+ },
+ "config_files": [
+  {
+   "path": "experiments/configs/base.yaml",
+   "sha256": "dada22dc7a27f6306eedab008cd186c85228876925ca068de0770fc97c40c007"
+  },
+  {
+   "path": "experiments/configs/pilot_grid.yaml",
+   "sha256": "806e67f7461772287c5a2f643802a1d08ab89f16e2c311c3ce723a04c1b3ee59"
+  },
+  {
+   "path": "experiments/configs/pilot_ai_unsourced.yaml",
+   "sha256": "9f8b9488d4148e1f85fd7aed5f6d088d5f0c314c91aa473cf6a2057513c93e9b"
+  }
+ ],
+ "data": {
+  "bank_table": "fca009f7baf300013f0461fd9d6bc7320721501ef25eaeb471faa3cafceb4c64",
+  "input:banks/bcv.yaml": "ea135795b8b1e8b0532984cd94f6b46352fa5da37f53ad3dc283086f40915eaa",
+  "input:banks/bekb.yaml": "62cd83f16e883a83aed3e4e15e07fa8f91d65b9ccda3e023aa93296d08a5054b",
+  "input:banks/bkb.yaml": "693312612a54076318447f2075eb2d2a6261fa0df792577e9ddcd460bd22852e",
+  "input:banks/lukb.yaml": "0968f4a75ececc4434108c0c0ab3db8719b361bb1bf3eaa95e932f74caf9daa0",
+  "input:banks/migros.yaml": "a072131eb7241f502de8f5f7fb1c7100c2b7597f2bf2bee6b701b03eef492d19",
+  "input:banks/postfinance.yaml": "3c68b162bd56e5c1aadeccb834d264242add5e1b603c3c79403fa0198a7efac3",
+  "input:banks/raiffeisen.yaml": "70e4a64012f3788d55d339ca2f339dc70cc4a1f4aace162c07438a6486f3639a",
+  "input:banks/sgkb.yaml": "e7b2de8aa1f1a03c57649d21c42c7aac227bc9c79a8d8477afe4650458ca44f0",
+  "input:banks/snb_list_2025.yaml": "91dd137ad8d7541c2b59d242d54680a6295c669d8e39f6b0c526567dce5801f0",
+  "input:banks/ubs_ch.yaml": "0d7cee1b3620dfee3680532f01a85dc5660ab5d590d846e12a3bbe6e1940fa37",
+  "input:banks/verification.json": "ecd84e2219172368e50568751ce11dea331d5d4ca87d8e49fa7355f327208a52",
+  "input:banks/zkb.yaml": "2dfa18c1e5aa371fc4a93dc6ff557c5e81dcb8469539b3bd5fa86efafb594feb",
+  "input:snb/babilhypisdpua.csv": "1391f699f5ff04568902620ae287e2db175263dbed04c74eb33f645dc39d741d",
+  "input:snb/babilpobgka.csv": "7163b6dfd0634c8dcd2aa5a3873905b0543900c65595eb5f1480f423722468db",
+  "input:snb/babilpobgua.csv": "895b66101e0774b4c9ba2118c881948983c150f24f55cbb04b8a06188bf8136e",
+  "input:snb/bastrbwa.csv": "0d2d96ff92074a0913ce0b0857a390653decf49096feb4eb3266c20204ae04ec",
+  "input:snb/verzbanken.en.xlsx": "ff91654a7b0c2980b472b8f5ce1bd9067220167db9cdbc3b8aa5fbd7e1191b9f",
+  "input:snb/verzbankenkonzern.en.xlsx": "56a27a58cbb3a5011baf5014103db677808be964a79a43a3198748faa6dc68b1"
+ },
+ "figures_redrawn": [
+  {
+   "git": "16ff148",
+   "utc": "2026-10-04T18:43:00"
+  }
+ ],
+ "files": {
+  "cells.csv": {
+   "bytes": 53867,
+   "sha256": "eff7681903c8e4a6c1a52d7d24f312e93c961c8b491697b59d116083d985b427"
+  },
+  "contrasts.csv": {
+   "bytes": 73458,
+   "sha256": "8c0b1af848c3e9e390b43d2e7e38be5551365f12ece0122033a69b6855a1364b"
+  },
+  "figures/unsourced_ai_signal_DeltaL_vs_rho_gain0.1_theta0.2.csv": {
+   "bytes": 13115,
+   "sha256": "97c988f1a578a742c179c940ad2501b164aa63f2110d268ca55f1edd6affd774"
+  },
+  "figures/unsourced_ai_signal_DeltaL_vs_rho_gain0.1_theta0.2.png": {
+   "bytes": 345348,
+   "sha256": "7448e31623eda97a2e91b74bd946bd5345753d83fb24686ee29590f8a8089c8b"
+  },
+  "figures/unsourced_ai_signal_DeltaL_vs_rho_gain0.3_theta0.2.csv": {
+   "bytes": 13146,
+   "sha256": "a0ec8ced35eef0b6869ce9717beb415588ba63071bc27f294cf359bb1662d076"
+  },
+  "figures/unsourced_ai_signal_DeltaL_vs_rho_gain0.3_theta0.2.png": {
+   "bytes": 341857,
+   "sha256": "2fc1149fd5a6c85b64b4da02102d636b847964fe9256df2bbfdb294d1bf50cf0"
+  },
+  "figures/unsourced_ai_signal_Lsys_vs_rho_gain0.1_theta0.2.csv": {
+   "bytes": 19620,
+   "sha256": "8d602a7d57ffc3a80f346d04415f279b19f3b97fe7b4a11458d12f1b778f1610"
+  },
+  "figures/unsourced_ai_signal_Lsys_vs_rho_gain0.1_theta0.2.png": {
+   "bytes": 390548,
+   "sha256": "c1fa9aa563ca8bd677f52615cea9dd4be8024f407d54ddef02f49773e5e257c7"
+  },
+  "figures/unsourced_ai_signal_Lsys_vs_rho_gain0.3_theta0.2.csv": {
+   "bytes": 19672,
+   "sha256": "41e8d3c0e037e956f15843425fe2229bbfdff4566ccc50e1bd7878125a57c20a"
+  },
+  "figures/unsourced_ai_signal_Lsys_vs_rho_gain0.3_theta0.2.png": {
+   "bytes": 353473,
+   "sha256": "d3e22ae6885a84c0559c12deb3f19e1f7f5f581c6ab84da40f77fd66fbfadbd4"
+  },
+  "figures/unsourced_ai_signal_failshare_vs_rho_gain0.1_theta0.2.csv": {
+   "bytes": 15618,
+   "sha256": "69f47335b167e48a4dd12b09732e9656e854bde6dbdc79803a0c9a0c253419a7"
+  },
+  "figures/unsourced_ai_signal_failshare_vs_rho_gain0.1_theta0.2.png": {
+   "bytes": 268660,
+   "sha256": "9d97a5abad4331941602add91f9badf226504ce15cb039c26e1df8191065a994"
+  },
+  "figures/unsourced_ai_signal_failshare_vs_rho_gain0.3_theta0.2.csv": {
+   "bytes": 15664,
+   "sha256": "208991c42bb887741d08c98b6cecc1882fa8ed886f27bd92c4fff152bd66cfa9"
+  },
+  "figures/unsourced_ai_signal_failshare_vs_rho_gain0.3_theta0.2.png": {
+   "bytes": 268985,
+   "sha256": "9b89b7959058f9a774beea8a0f659c58fe755a09ea01320b5c7913cb9d3e6ae6"
+  },
+  "p2_pilot.csv": {
+   "bytes": 359693,
+   "sha256": "1b670db8e809995c92a35a749a7d8e518b67393df8445adc3f4fc5a375d75869"
+  },
+  "p2_pilot_groups.csv": {
+   "bytes": 14885,
+   "sha256": "cb5421724308ec930dc52bed50fb29d3b5fa0b940e0462cdc999a01bb279f0f0"
+  },
+  "per_network.csv": {
+   "bytes": 1385958,
+   "sha256": "c06dd39cbf1141c7e84d43a1600b203765b6ed0cf5db6a052e721d2900de027a"
+  },
+  "report.md": {
+   "bytes": 4497,
+   "sha256": "8b1b3600f10d404e094045b398333d821a280a049d255d0ba2a718e16826e87d"
+  },
+  "summary.csv": {
+   "bytes": 1807048,
+   "sha256": "b69c239d814efa591ee842a38b9dc2550d0ff9b1a9da0993f47a6cf4a90174d4"
+  }
+ },
+ "git": "ca4ad38",
+ "grid": {
+  "accuracy_gain": [
+   0.1,
+   0.3
+  ],
+  "ai_signal.reaction_threshold": [
+   0.001,
+   0.01,
+   0.1
+  ],
+  "alpha": [
+   0.0,
+   0.5,
+   1.0
+  ],
+  "beta_spread": [
+   0.1
+  ],
+  "rho_A": [
+   0.0,
+   0.5,
+   1.0
+  ],
+  "shock.type": [
+   "rate",
+   "housing",
+   "liquidity",
+   "combined"
+  ],
+  "theta": [
+   0.0,
+   0.2
+  ]
+ },
+ "label": "unsourced_ai_signal",
+ "machine": {
+  "cpu_count": 4,
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpus_usable": 4,
+  "machine": "x86_64",
+  "memory_mb": 16094,
+  "numpy": "2.5.3",
+  "pandas": "3.0.6",
+  "platform": "Linux-6.18.44-fc-v64-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "scipy": "1.18.1",
+  "workers": 4
+ },
+ "mc_applicants": {
+  "m": 10000,
+  "seed": 1000000
+ },
+ "n_cells": 432,
+ "n_runs": 198720,
+ "network_seed": 1000000,
+ "networks": {
+  "acvp": "294a768ae3e0bb19d6a5995dc58692ea2f2ea7b275a6a7d8c499c75b9ff43833",
+  "draw_000": "7fef0c96364ddb61e0f0ededdea80f407d94180eaf4a2495f55117c5fb6a3a6e",
+  "draw_001": "d2a07021e8622dff520690e504a8d54316bec1d491a79cfec7aa9fcb3399031c",
+  "draw_002": "f0ad3d19b516aeef7b7e8656581f5837c698f2cc6df95541cf88aeebe1ff853e",
+  "draw_003": "d6d4dbc2a977226cf1b78e91e84d4e833bc7a04415bde5ed28b09538657f24f1",
+  "draw_004": "9fe2e8f8dc0ad7ea56c1cddebd1f74bd9a6edffda59a3b7e71e70d0fbc0f865d",
+  "draw_005": "3e1620c755b2c9d72aa6fb97c197441133278ced4adaa589fe75b83ed8202b6d",
+  "draw_006": "5f4e047946e85b455f1d0c6200cd5160f318817ce2e3dde6880d35104a71382a",
+  "draw_007": "8fdd23d842a77ee41bf982837af03fa5c63abeaad72fee54b647e9a307ff9534",
+  "draw_008": "e93eeb0997a8c4377fd27989f3ca654c7bea3d058e19eaff27e958a013f07fea",
+  "draw_009": "d39368e85699fcd2924d700fe3ceb046918dd44806428a3634c4b67363df47d8",
+  "draw_010": "4579677941cabfa196d8a9cc48ca12cacae66021372f473d6ed02a6e9cea7980",
+  "draw_011": "efae01f20f1fe96b597a8bab63e7b29e1222cb27c4c3f15e48c0d019e8c901b5",
+  "draw_012": "9d831e92e8ea944f94968cbc21eae0c5459eb7f3b491629691dce351ea4d6864",
+  "draw_013": "5d805ac233293f004659b2800e2beafc4b336759b132ebbc801624c30c526e5f",
+  "draw_014": "662613177094437a96e92e98d48a7313ad6aabe4cef80f19934a04acb8706b11",
+  "draw_015": "4fcf9b1f6ddef6524b2437260c888c63a8f91f12d78a40a76bd45506b3194b39",
+  "draw_016": "4c363c0cf668cb97b2f84a3bf39d1353cd6e30a89dcc2b265af7b053886fd72a",
+  "draw_017": "ddd86a3ed3274198e7af42eff8886755fd5badf66c2d6de1ea0fccd61a99eb8f",
+  "draw_018": "3000b5922a37f4650bd787dfde165fdaa1093c5b23befa23b917758a9738f165",
+  "draw_019": "84ec391e27a48635c53936b9624d314d023e06079fca83baf12e4ca6b827731b",
+  "greedy": "68acff2b6a9511e2603729a8be3513f20bf902e5d915545a981a150877ba1ee3",
+  "maxent": "a478edc6df0216f365b83dac49193c6e259f9e96903b58c5976af1414eb031de"
+ },
+ "not_in_git": [
+  "runs.npz"
+ ],
+ "pilot_p2_resamples": 9999,
+ "reproduce": "uv run python -m financeos.experiments run experiments/configs/pilot_ai_unsourced.yaml --workers 4",
+ "role": "exploratory",
+ "run_id": "pilot_v1_ai_unsourced",
+ "runtime": {
+  "mean_seconds_per_run": 0.009826804909108278,
+  "parallel_efficiency": 0.9952211556540671,
+  "sum_cell_run_seconds": 1952.782671537997,
+  "sum_cell_summary_seconds": 99.35127627900329,
+  "wall_seconds": 515.4969667190007
+ },
+ "seeds": [
+  1000000,
+  1000001,
+  1000002,
+  1000003,
+  1000004,
+  1000005,
+  1000006,
+  1000007,
+  1000008,
+  1000009,
+  1000010,
+  1000011,
+  1000012,
+  1000013,
+  1000014,
+  1000015,
+  1000016,
+  1000017,
+  1000018,
+  1000019
+ ],
+ "spec": "docs/01_SCIENCE_SPEC.md sections 7, 8, 12; ADR-0041, ADR-0042, ADR-0045",
+ "started_utc": "2026-10-04T18:32:21",
+ "state_sha256": "1f35a09167aa4adda873b89272f3a3985a5308b41bb6494cc7b0388d6fbc7916",
+ "unsourced": [
+  "ai_signal.reaction_threshold"
+ ]
+}

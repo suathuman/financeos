@@ -191,11 +191,12 @@ def test_engine_parameters_accept_numbers_and_null(child):
 def test_pilot_extends_base_with_deep_merge():
     cfg = load_config(CONFIG_DIR / "pilot_grid.yaml")
     m = cfg.model
-    assert m.network.draws == 3  # overridden
+    assert m.network.draws == 20
     assert m.network.method == "ensemble"  # inherited sibling key kept (deep merge)
     assert m.seeds == 20
     assert m.shock.size_bp == 200  # inherited
-    assert m.n_banks == 25
+    assert m.n_banks == 10  # the 2025 table (ADR-0045 pt 1, G73)
+    assert m.channels.ai_signal is False and m.channels.housing is True  # sibling switches kept
     assert [p.name for p in cfg.chain] == ["base.yaml", "pilot_grid.yaml"]
 
 
@@ -379,22 +380,23 @@ def test_ambiguous_bare_key_rejected():
 def test_pilot_grid_expansion():
     cfg = load_config(CONFIG_DIR / "pilot_grid.yaml")
     cells = expand_grid(cfg)
-    assert len(cells) == 3 * 3 * 2 * 2
+    assert len(cells) == 2 * 4 * 2 * 3 * 5 * 3  # gain shock theta spread rho alpha (ADR-0045)
     assert [c.index for c in cells] == list(range(len(cells)))
     first, last = cells[0], cells[-1]
-    assert first.params == {"rho_A": 0.0, "alpha": 0.0, "accuracy_gain": 0.1, "shock.type": "rate"}
+    assert first.params == {"accuracy_gain": 0.1, "shock.type": "rate", "theta": 0.0, "beta_spread": 0.0,
+                            "rho_A": 0.0, "alpha": 0.0}
     assert first.config.credit.rho_A == 0.0
     assert first.config.adoption.alpha == 0.0
     assert first.config.credit.gain == pytest.approx(0.1)
     assert first.config.shock.type == "rate"
     # last key varies fastest
-    assert cells[1].params["shock.type"] == "housing"
-    assert cells[1].params["accuracy_gain"] == 0.1
+    assert cells[1].params["alpha"] == 0.5 and cells[1].params["rho_A"] == 0.0
     assert last.config.credit.rho_A == 1.0
     assert last.config.adoption.alpha == 1.0
-    assert last.config.shock.type == "housing"
+    assert last.config.shock.type == "combined"
+    assert last.config.credit.theta == 0.2 and last.config.credit.beta_spread == 0.2
     # grid overrides the base scalar, untouched fields stay
-    assert all(c.config.network.draws == 3 for c in cells)
+    assert all(c.config.network.draws == 20 for c in cells)
     assert len({c.cell_id for c in cells}) == len(cells)
 
 

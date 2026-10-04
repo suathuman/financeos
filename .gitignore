@@ -4,7 +4,8 @@ private/
 data/raw/*
 data/processed/*
 !data/*/.gitkeep
-results/
+/results/
+# docs/results/<run_id>/ holds the committed manifests, tables and figures (ADR-0045 pt 6); raw arrays never
 # Python / tooling
 .venv/
 __pycache__/

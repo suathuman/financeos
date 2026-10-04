@@ -16,7 +16,8 @@ from financeos.config.schema import ConfigError, ModelConfig, PolicySpec, build,
 Scalar = bool | int | float | str
 Grid = dict[str, tuple[Scalar, ...]]
 
-EXPERIMENT_KEYS = ("grid", "variants", "policies", "report_costs", "channels_to_ablate", "cells")
+EXPERIMENT_KEYS = ("grid", "variants", "policies", "report_costs", "channels_to_ablate", "cells",
+                   "experiment")
 AblationChannel = Literal[
     "ai_correlation", "housing", "firesale", "clearing", "run"
 ]  # spec section 8
@@ -48,6 +49,64 @@ class Variant:
 
 
 @dataclass(frozen=True)
+class BootstrapSettings:
+    """Percentile-bootstrap settings of the cell summaries (ADR-0041 pt 4): resamples >= 1, seed >= 0."""
+
+    resamples: int
+    seed: int
+
+    def __post_init__(self) -> None:
+        if self.resamples < 1 or self.seed < 0:
+            raise ConfigError(f"bootstrap: resamples must be >= 1 and seed >= 0, got {self.resamples}, "
+                              f"{self.seed}")
+
+
+@dataclass(frozen=True)
+class ApplicantSettings:
+    """Common synthetic applicant set of the MC index (ADR-0042 pt 4, G103): m >= 2 applicants, seed >= 0."""
+
+    m: int
+    seed: int
+
+    def __post_init__(self) -> None:
+        if self.m < 2 or self.seed < 0:
+            raise ConfigError(f"mc_applicants: m must be >= 2 and seed >= 0, got {self.m}, {self.seed}")
+
+
+@dataclass(frozen=True)
+class RunSettings:
+    """`experiment:` section read by the experiment CLI (spec 12, ADR-0045 pt 3). No defaults.
+
+    run_id: output directory name under results/; role: pilot / confirmatory / exploratory (seed registry
+    rules, ADR-0045 pt 4); label: carried by every output row; seed_start: seeds = seed_start ... seed_start +
+    seeds - 1; network_seed: one band for every cell; unsourced: keys whose values have no source (labelled in
+    every output)."""
+
+    run_id: str
+    role: Literal["pilot", "confirmatory", "exploratory"]
+    label: str
+    seed_start: int
+    network_seed: int
+    bootstrap: BootstrapSettings
+    mc_applicants: ApplicantSettings
+    unsourced: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if not self.run_id or any(c in self.run_id for c in "/\\ ") or self.run_id.startswith("."):
+            raise ConfigError(f"experiment.run_id must be a plain directory name, got {self.run_id!r}")
+        if not self.label:
+            raise ConfigError("experiment.label must not be empty")
+        if self.seed_start < 0 or self.network_seed < 0:
+            raise ConfigError("experiment.seed_start and network_seed must be >= 0")
+        for key in self.unsourced:
+            resolve_key(key)  # unknown keys are errors
+
+    def seeds(self, n: int) -> tuple[int, ...]:
+        """The run's seed list for `n` seeds (`ModelConfig.seeds`)."""
+        return tuple(range(self.seed_start, self.seed_start + n))
+
+
+@dataclass(frozen=True)
 class ExperimentConfig:
     model: ModelConfig
     grid: Grid
@@ -59,6 +118,7 @@ class ExperimentConfig:
     chain: tuple[Path, ...]  # extends chain, root first
     raw: dict[str, Any] = field(repr=False, compare=False)  # merged mapping, for manifests
     model_raw: dict[str, Any] = field(repr=False, compare=False)
+    settings: RunSettings | None = None  # `experiment:` section (CLI runs only, ADR-0045)
 
 
 # --- grid keys -----------------------------------------------------------------------------------
@@ -241,6 +301,7 @@ def load_config(path: str | Path) -> ExperimentConfig:
             _build_cell(model_raw, _parse_cell(c, f"cells[{i}]"), i, f"cells[{i}]")
             for i, c in enumerate(cells_raw)
         )
+        settings = (build(RunSettings, data["experiment"], "experiment") if "experiment" in data else None)
         cfg = ExperimentConfig(
             model=model,
             grid=grid,
@@ -252,6 +313,7 @@ def load_config(path: str | Path) -> ExperimentConfig:
             chain=raw.chain,
             raw=data,
             model_raw=model_raw,
+            settings=settings,
         )
         expand_grid(cfg)  # validate every grid cell at load time
     except ConfigError as exc:

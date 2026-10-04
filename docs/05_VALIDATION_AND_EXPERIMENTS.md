@@ -17,7 +17,8 @@ theory toy qualitatively); performance test (runtime budget).
 ## 3. Experiment configs
 | Config | Purpose | Size |
 | --- | --- | --- |
-| `pilot_grid.yaml` | Timing + first curves | ~1% of full grid |
+| `pilot_grid.yaml` | Timing + first curves + primary-cell candidates (ADR-0045) | 720 cells x 20 seeds x 23 networks (331,200 runs; about 3% of rq2 as written) |
+| `pilot_ai_unsourced.yaml` | AI-signal channel with a labelled unsourced tau_AI sweep (ADR-0046) | 432 cells, same seeds and band |
 | `rq2_confirmatory.yaml` | Pre-registered main grid | rho 11 x alpha 11 x accuracy gain 5 x shock 4 x network draws 20 x seeds 200 (adjust after pilot timing) |
 | `policies.yaml` | RQ3 | 5 policies x P2 region cells |
 | `ablations.yaml` | Channel on/off | 2^5 per selected cell |
@@ -28,6 +29,10 @@ Common random numbers across cells; paired differences; bootstrap 95% CIs over s
 uncertainty reported as a separate band (never pooled silently); multiple-comparison note for grids.
 Implemented in `metrics.outcomes` (ADR-0041: statistics per network, band = extremes with the networks at the
 ends, pairing checked) and `metrics.inference` (ADR-0043: the P2 rule of ADR-0008 / the pre-registration).
+
+Size of the P2 test on engine nulls: `make size-check` (ADR-0047, G99): ADR-0007 neutral technology, independent
+seeds per alpha from a registered pool, per-network and decision-level rejection rates, power on a planted gap.
+Results in `docs/results/g99_size_v1/`.
 
 ## 5. Ablations (answer "what drives the result?")
 Turn off one at a time: AI correlation (rho = 0), housing, fire sale, clearing, run, AI-signal channel.

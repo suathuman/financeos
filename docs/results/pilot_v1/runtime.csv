@@ -1,0 +1,5 @@
+target,note,runs,cpu_hours_runs,cpu_hours_summary_assumed_linear,wall_hours_measuring_machine_4_workers,wall_hours_4_cores_same_per_core_speed_ASSUMED,wall_hours_8_cores_same_per_core_speed_ASSUMED,wall_hours_16_cores_same_per_core_speed_ASSUMED
+rq2 as written,rho 11 x alpha 11 x gain 5 x shock 4; theta 0 only,11132000,29.29529733,1.519620462,7.730879743,7.730879743,3.865439872,1.932719936
+"rq2 x theta {0, 0.2}",G110: theta added (ADR-0017 pt 4),22264000,58.59059465,3.039240924,15.46175949,15.46175949,7.730879743,3.865439872
+"rq2 x theta x beta_spread {0, 0.1, 0.2}",G57 sweep added,66792000,175.771784,9.117722771,46.38527846,46.38527846,23.19263923,11.59631961
+P2 primary cells only,"3 cells x 11 alphas x theta {0, 0.2}",303600,0.7932892793,0.04153655327,0.2094420035,0.2094420035,0.1047210017,0.05236050087

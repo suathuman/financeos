@@ -2,6 +2,24 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Review of PR #20: ADR-0048 (decisions after the pilot: single-split P2 test, theta of the primary cells, base
+  and stress tiers, rq2 theta; G114 funding shock unsourced). Portable CPU count in the experiment CLI (macOS).
+- M3 pilot grid run + runtime extrapolation + G99 size check (ADR-0045 pilot grid / experiment CLI / seed registry,
+  ADR-0046 unsourced tau_AI sweep, ADR-0047 P2 test size; spec 12 "Experiment section"). New
+  `financeos.experiments` CLI: `run <config>` (`make pilot`), `figures`, `extrapolate`, `timing` (`make timing`),
+  `size-check` (`make size-check`), `archive`. Config `experiment:` section (run id, role, seed start, network
+  seed, bootstrap, MC applicants, unsourced labels); `experiments/seed_registry.yaml` (pilot / exploratory seeds in
+  registered blocks; confirmatory seeds may not touch any block). One band for every cell; cells in worker
+  processes (worker count changes no value, tested); summaries per cell with band extremes and the networks at the
+  ends, paired DeltaL vs rho_A = 0, exploratory pilot P2 table, primary-cell candidate rule fixed before the run,
+  failure counts, G52 suppression of re-identifying outcomes in cells with 1-2 failed banks; manifest with git,
+  config files + sha256, seeds, network / state / data digests, runtime per cell and machine. Committed outputs in
+  `docs/results/{pilot_v1, pilot_v1_ai_unsourced, g99_size_v1}/` (raw `runs.npz` / pools not in git, regenerated
+  by the command in each manifest). `pilot_grid.yaml`: 10-bank table, AI-signal channel off, housing on, theta
+  {0, 0.2}, beta_spread {0, 0.1, 0.2}, rho_A 5 values, alpha 3, gain 2, 4 shock types, 20 seeds, 23 networks (720
+  cells); `pilot_ai_unsourced.yaml`: channel on with tau_AI {0.001, 0.01, 0.1} labelled unsourced (432 cells).
+  Findings (exploratory, pilot seeds): see STATUS 2026-10-04 "pilot". Tests: 23 new. G73, G82, G103 closed;
+  G110-G113 opened; G52, G83, G99, G100, G102 updated.
 - M3 outcomes and indices (spec 01 section 7 Tail row amended, section 8 rewritten with 8.1 cell aggregation and
   8.2 indices, section 9 P2 operational rule; ADR-0041 aggregation, ADR-0042 indices, ADR-0043 P2 rule in code;
   `docs/preregistration.md` draft gains the operational rule). New `financeos.metrics.outcomes`: `run_cell` runs one

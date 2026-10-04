@@ -1,0 +1,444 @@
+"""Experiment CLI (ADR-0045, ADR-0047).
+
+    python -m financeos.experiments run <config> [--workers N] [--force]
+python -m financeos.experiments figures <run_dir>
+python -m financeos.experiments extrapolate <run_dir>
+python -m financeos.experiments timing <config> [--cells K] [--workers N]
+python -m financeos.experiments size-check [--workers N] [--replications R]
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import datetime as dt
+import shlex
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from financeos.config import ExperimentConfig, deep_merge, load_config
+from financeos.config.experiment import expand_grid
+from financeos.config.schema import ModelConfig, build
+from financeos.experiments import pilot as P
+from financeos.experiments import report as R
+from financeos.experiments import runner as X
+from financeos.experiments import runtime as T
+from financeos.experiments import size as S
+from financeos.experiments.registry import check_seeds, load_registry
+from financeos.provenance import REPO_ROOT, git_hash
+
+CONFIG_DIR = REPO_ROOT / "experiments" / "configs"
+RQ2 = CONFIG_DIR / "rq2_confirmatory.yaml"
+CSV = {"index": False, "float_format": "%.10g"}
+
+
+def _now() -> str:
+    return dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def _rel(p: Path) -> str:
+    return str(p.relative_to(REPO_ROOT)) if p.is_relative_to(REPO_ROOT) else str(p)
+
+
+def default_workers() -> int:
+    from financeos.experiments.runner import usable_cpus
+
+    return usable_cpus()
+
+
+def rq2_targets() -> list[T.Target]:
+    """Confirmatory targets of the extrapolation (ADR-0045 pt 5): rq2 as written, with theta {0, 0.2} (G110),
+    with theta x beta_spread {0, 0.1, 0.2}, and the P2-only plan (3 primary cells x 11 alphas x 2 thetas)."""
+    cfg = load_config(RQ2)
+    def one(c: Any) -> bool:
+        m = c.config
+        return bool(m.credit.gain == 0.3 and m.credit.rho_A == 0.8 and m.shock.type in P.CREDIT_SHOCKS)
+
+    return [
+        T.Target("rq2 as written", cfg, 1, "rho 11 x alpha 11 x gain 5 x shock 4; theta 0 only"),
+        T.Target("rq2 x theta {0, 0.2}", cfg, 2, "G110: theta added (ADR-0017 pt 4)"),
+        T.Target("rq2 x theta x beta_spread {0, 0.1, 0.2}", cfg, 6, "G57 sweep added"),
+        T.Target("P2 primary cells only", cfg, 2, "3 cells x 11 alphas x theta {0, 0.2}", one),
+    ]
+
+
+def write_tables(out_dir: Path, out: X.RunOutput, cfg: ExperimentConfig) -> dict[str, Path]:
+    st = X.settings_of(cfg)
+    files: dict[str, Path] = {}
+    for name, df in (
+        ("cells.csv", X.cells_table(out, st)),
+        ("summary.csv", X.summary_table(out, st)),
+        ("per_network.csv", X.per_network_table(out, st)),
+        ("contrasts.csv", X.contrasts_table(out, st)),
+    ):
+        df.to_csv(out_dir / name, **CSV)
+        files[name] = out_dir / name
+    return files
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    started = _now()
+    git_hash()  # cached now: the manifest names the commit the run started from, not the one at its end
+    path = Path(args.config).resolve()
+    cfg = load_config(path)
+    st = X.settings_of(cfg)
+    seeds = st.seeds(cfg.model.seeds)
+    check_seeds(st.role, seeds, load_registry())
+    out_dir = Path(args.out or X.RESULTS_DIR) / st.run_id
+    if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
+        print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
+        return 2
+    out_dir.mkdir(parents=True, exist_ok=True)
+    state, hashes = X.load_state(cfg.model)
+    print(
+        f"{st.run_id}: {len(expand_grid(cfg))} cells x {len(seeds)} seeds, {args.workers} workers", flush=True
+    )
+    out = X.execute(cfg, state, data_hashes=hashes, workers=args.workers)
+    files = write_tables(out_dir, out, cfg)
+    groups = pd.DataFrame()
+    if "alpha" in cfg.grid:
+        rows, groups = P.p2_pilot(out, seed=st.bootstrap.seed)
+        rows.to_csv(out_dir / "p2_pilot.csv", **CSV)
+        groups.to_csv(out_dir / "p2_pilot_groups.csv", **CSV)
+        files |= {
+            "p2_pilot.csv": out_dir / "p2_pilot.csv",
+            "p2_pilot_groups.csv": out_dir / "p2_pilot_groups.csv",
+        }
+    X.write_runs_npz(out, out_dir / "runs.npz")
+    command = "python -m financeos.experiments run " + shlex.quote(_rel(path)) + f" --workers {args.workers}"
+    man = X.manifest(
+        cfg,
+        out,
+        state_digest=out.cells[0].runs.state_digest or "",
+        data_hashes=hashes,
+        files=files,
+        command=command,
+        started=started,
+    )
+    X.write_json(out_dir / "manifest.json", man)  # first version: extrapolation reads the runtime from it
+    figs = _figures(out_dir)
+    runtime = None
+    if st.role == "pilot" and RQ2.exists():
+        runtime = T.extrapolate(out_dir, rq2_targets())
+        runtime.to_csv(out_dir / "runtime.csv", **CSV)
+        files["runtime.csv"] = out_dir / "runtime.csv"
+    extra: list[str] = []
+    main_dir = out_dir.parent / "pilot_v1"
+    if st.role == "exploratory" and (main_dir / "runs.npz").exists():
+        main_cells = pd.read_csv(main_dir / "cells.csv")
+        keys = [k for k in cfg.grid if k in main_cells.columns]
+        with np.load(main_dir / "runs.npz") as npz:
+            extra = P.ai_comparison(out, npz, main_cells, keys)
+    per_shock, _ = T.measured(out_dir)
+    text = R.render(
+        man=man,
+        cells=pd.read_csv(out_dir / "cells.csv"),
+        contrasts=pd.read_csv(out_dir / "contrasts.csv"),
+        groups=groups,
+        cands=P.candidates(groups) if st.role == "pilot" else {},
+        warnings=P.advance_warnings(out, cfg.model.shock.housing_drop),
+        runtime=runtime,
+        per_shock=per_shock,
+        figures=[_rel(f) for f in figs if f.suffix == ".png"],
+        extra=extra,
+        failures=P.failure_diagnostic(out),
+    )
+    (out_dir / "report.md").write_text(text + "\n", encoding="utf-8")
+    files["report.md"] = out_dir / "report.md"
+    files |= {f"figures/{f.name}": f for f in figs}
+    man = X.manifest(
+        cfg,
+        out,
+        state_digest=out.cells[0].runs.state_digest or "",
+        data_hashes=hashes,
+        files=files,
+        command=command,
+        started=started,
+    )
+    X.write_json(out_dir / "manifest.json", man)
+    size = (out_dir / "runs.npz").stat().st_size
+    print(f"wrote {out_dir} (runs.npz {size / 1e6:.1f} MB, not in git) in {out.wall_seconds:.0f} s")
+    return 0
+
+
+def _figures(run_dir: Path) -> list[Path]:
+    from financeos.experiments.figures import pilot_figures
+
+    return pilot_figures(run_dir)
+
+
+def cmd_figures(args: argparse.Namespace) -> int:
+    """Redraw the figures from the run's tables; the manifest's file hashes are updated and the redraw is
+    recorded (git hash, time), so the manifest always describes the files next to it."""
+    import json
+
+    run_dir = Path(args.run_dir)
+    figs = _figures(run_dir)
+    for f in figs:
+        print(f)
+    mpath = run_dir / "manifest.json"
+    if mpath.exists():
+        man = json.loads(mpath.read_text())
+        for f in figs:
+            man["files"][f"figures/{f.name}"] = {"sha256": X.sha256_file(f), "bytes": f.stat().st_size}
+        man.setdefault("figures_redrawn", []).append({"git": git_hash(), "utc": _now()})
+        X.write_json(mpath, man)
+    return 0
+
+
+def cmd_extrapolate(args: argparse.Namespace) -> int:
+    df = T.extrapolate(Path(args.run_dir), rq2_targets())
+    print("\n".join(R.md_table(df, fmt="{:.4g}")))
+    return 0
+
+
+def cmd_timing(args: argparse.Namespace) -> int:
+    """Measure seconds per run on this machine on an evenly spaced sample of cells (nothing is written)."""
+    cfg = load_config(Path(args.config).resolve())
+    cells = expand_grid(cfg)
+    step = max(1, len(cells) // args.cells)
+    sample = cells[::step][: args.cells]
+    state, hashes = X.load_state(cfg.model)
+    out = X.execute(cfg, state, data_hashes=hashes, workers=args.workers, cells=sample)
+    runs = sum(c.runs.n_seeds * len(c.runs.networks) for c in out.cells)
+    cpu = sum(c.run_seconds + c.summary_seconds for c in out.cells)
+    print(
+        f"{len(sample)} cells, {runs} runs, wall {out.wall_seconds:.1f} s, {args.workers} workers, "
+        f"{cpu / runs * 1e3:.3f} ms per run incl. summaries (cpu), efficiency "
+        f"{cpu / (out.wall_seconds * args.workers):.3f}"
+    )
+    wall_per_run = out.wall_seconds / runs
+    for t in rq2_targets():
+        n = sum(T.target_runs(t).values())
+        print(f"  {t.name}: {n} runs -> {n * wall_per_run / 3600:.2f} h wall here ({args.workers} workers)")
+    return 0
+
+
+# --- G99 size check (ADR-0047) -----------------------------------------------------------------------------
+
+SIZE_RUN_ID = "g99_size_v1"
+SIZE_BLOCK = "g99_size_v1"
+SIZE_SHOCKS = ("rate", "combined")
+SIZE_RESAMPLES = 9999
+SIZE_SEED = 2_000_000
+PROPOSAL_RESAMPLES = 1999  # G99 proposal check only (cost: every resample repeats both selections)
+POWER_NETWORKS = ("maxent", "greedy", "draw_000")
+POWER_MULTIPLES = (0.5, 1.0, 2.0, 4.0)
+
+
+def size_model(shock: str) -> ModelConfig:
+    """Main pilot model (ADR-0045 pt 1) at the ADR-0007 neutral technology, theta 0.2, beta_spread 0.1."""
+    cfg = load_config(CONFIG_DIR / "pilot_grid.yaml")
+    raw = deep_merge(
+        cfg.model_raw,
+        {
+            "credit": {"accuracy_gain": 0.0, "rho_A": 0.0, "theta": 0.2, "beta_spread": 0.1},
+            "adoption": {"alpha": 1.0},
+            "shock": {"type": shock},
+        },
+    )
+    return build(ModelConfig, raw)
+
+
+def cmd_size(args: argparse.Namespace) -> int:
+    started = _now()
+    git_hash()  # cached at the start (see cmd_run)
+    block = next(b for b in load_registry() if b.name == SIZE_BLOCK)
+    check_seeds("size_check", list(block.seeds), load_registry())
+    out_dir = X.RESULTS_DIR / SIZE_RUN_ID
+    if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
+        print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
+        return 2
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pilot = load_config(CONFIG_DIR / "pilot_grid.yaml")
+    pst = X.settings_of(pilot)
+    state, hashes = X.load_state(pilot.model)
+    from financeos.engine.run import band_for_config
+
+    networks = band_for_config(pilot.model, state, pst.network_seed)
+    names = tuple(networks)
+    seeds = list(block.seeds)
+    pools: dict[str, np.ndarray] = {}
+    timing: dict[str, float] = {}
+    for shock in SIZE_SHOCKS:
+        m = size_model(shock)
+        S.check_neutral(m, state, networks["maxent"], seeds[:3], (0.0, 0.3, 0.5, 1.0))
+        pools[shock], timing[f"pool_{shock}"] = S.timed(
+            S.build_pool, m, state, networks, seeds, workers=args.workers
+        )
+        print(f"pool {shock}: {timing[f'pool_{shock}']:.0f} s", flush=True)
+    np.savez_compressed(out_dir / "pools.npz", seeds=np.asarray(seeds), networks=np.asarray(names), **pools)  # type: ignore[arg-type]
+    rq2_alphas = tuple(float(a) for a in load_config(RQ2).grid["alpha"])
+    pilot_alphas = tuple(float(a) for a in pilot.grid["alpha"])
+    settings = [
+        S.Setting("confirmatory shape: 200 seeds, 11 alphas", 200, rq2_alphas, args.replications),
+        S.Setting("pilot shape: 20 seeds, 3 alphas", 20, pilot_alphas, args.replications),
+        S.Setting("PROPOSAL reselect, confirmatory shape", 200, rq2_alphas, args.replications,
+                  method="reselect"),
+        S.Setting("PROPOSAL reselect, pilot shape", 20, pilot_alphas, args.replications, method="reselect"),
+        S.Setting("PROPOSAL single split, confirmatory shape", 200, rq2_alphas, args.replications,
+                  method="single_split"),
+        S.Setting("PROPOSAL single split, pilot shape", 20, pilot_alphas, args.replications,
+                  method="single_split"),
+    ]
+    frames = []
+    for i, s in enumerate(settings):
+        b = PROPOSAL_RESAMPLES if s.method == "reselect" else SIZE_RESAMPLES  # single split: B = 9999
+        p, timing[s.name] = S.timed(S.run_setting, s, pools, names, seed=SIZE_SEED + i, resamples=b,
+                                    workers=args.workers)
+        frames.append(p.assign(method=s.method, resamples=b))
+        print(f"{s.name}: {timing[s.name]:.0f} s", flush=True)
+    size_p = pd.concat(frames, ignore_index=True)
+    size_rates = S.rates(size_p.drop(columns=["method", "resamples"]))
+    # power: planted gap W(1) - W(0.5) = k sd(L_sys) / sqrt(n), on three networks (ADR-0047 pt 4c)
+    power_rows = []
+    n = 200
+    for method in ("fixed", "reselect", "single_split"):
+        b = PROPOSAL_RESAMPLES if method == "reselect" else SIZE_RESAMPLES
+        for shock in SIZE_SHOCKS:
+            for j, k in enumerate(POWER_MULTIPLES):
+                col = [names.index(x) for x in POWER_NETWORKS]
+                sd = float(np.std(pools[shock][:, col], ddof=1))
+                delta = k * sd / np.sqrt(n)
+                s = S.Setting(f"power {method} {shock} k={k}", n, rq2_alphas, max(1, args.replications // 2),
+                              planted=delta, networks=POWER_NETWORKS, method=method)
+                p, _ = S.timed(S.run_setting, s, {shock: pools[shock]}, names, seed=SIZE_SEED + 100 + 10 * j,
+                               resamples=b, workers=args.workers)
+                r = S.rates(p).iloc[0].to_dict()
+                power_rows.append({"method": method, "shock": shock, "k": k, "planted_gap_chf_mn": delta,
+                                   "sd_l_sys_pool": sd, "resamples": b, **r})
+    power = pd.DataFrame(power_rows)
+    size_p.to_csv(out_dir / "pvalues.csv", **CSV)
+    size_rates.to_csv(out_dir / "size.csv", **CSV)
+    power.to_csv(out_dir / "power.csv", **CSV)
+    reps = args.replications
+    lines = [
+        f"# G99 size check `{SIZE_RUN_ID}` - generated, do not edit",
+        "",
+        f"Git `{git_hash()}`, started {started} UTC. Design: ADR-0047. Null: ADR-0007 neutral technology "
+        f"(gain 0, rho_A 0), theta 0.2, beta_spread 0.1, main pilot model; pool = seeds "
+        f"{seeds[0]}..{seeds[-1]} "
+        f"({len(seeds)}) x {len(names)} networks (pilot band, network seed {pst.network_seed}); alpha "
+        "neutrality checked bit for bit on 3 seeds before use. Each replication draws disjoint seeds per "
+        f"alpha without replacement; B = {SIZE_RESAMPLES}; {reps} replications per size setting. Rejection = "
+        "p <= 0.05 (one-cell Holm threshold). The per-network SE treats networks as independent (they share "
+        "seeds, so it is a lower bound). Settings named PROPOSAL are G99 alternatives, not the "
+        "pre-registered rule: reselect = selection repeated inside every resample "
+        f"(B = {PROPOSAL_RESAMPLES}); single split = alpha* on half A, gap and paired bootstrap on half B "
+        f"only (B = {SIZE_RESAMPLES}).",
+        "",
+        "## Size",
+        "",
+    ]
+    lines += R.md_table(size_rates, fmt="{:.4g}") + ["", "## Power (planted gap at alpha 0.5)", ""]
+    lines += R.md_table(
+        power[
+            [
+                "method",
+                "shock",
+                "k",
+                "planted_gap_chf_mn",
+                "replications",
+                "rejection_rate_per_network",
+                "min_network_rate",
+                "max_network_rate",
+            ]
+        ],
+        fmt="{:.4g}",
+    )
+    lines += ["", "## Timing (s)", ""] + [f"- {k}: {v:.0f}" for k, v in timing.items()] + [""]
+    (out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    files = {k: out_dir / k for k in ("pvalues.csv", "size.csv", "power.csv", "report.md")}
+    man = {
+        "run_id": SIZE_RUN_ID,
+        "design": "ADR-0047",
+        "git": git_hash(),
+        "started_utc": started,
+        "command": f"python -m financeos.experiments size-check --workers {args.workers} "
+        f"--replications {reps}",
+        "seeds": {"start": seeds[0], "count": len(seeds)},
+        "network_seed": pst.network_seed,
+        "networks": list(names),
+        "shocks": list(SIZE_SHOCKS),
+        "resamples": SIZE_RESAMPLES,
+        "replication_seed": SIZE_SEED,
+        "replications": reps,
+        "models": {s: dataclasses.asdict(size_model(s)) for s in SIZE_SHOCKS},
+        "data": hashes,
+        "timing_seconds": timing,
+        "machine": X.machine_info(args.workers),
+        "files": {k: {"sha256": X.sha256_file(p), "bytes": p.stat().st_size} for k, p in files.items()},
+        "not_in_git": ["pools.npz", "pvalues.csv"],
+    }
+    X.write_json(out_dir / "manifest.json", man)
+    print("\n".join(lines))
+    return 0
+
+
+ARCHIVE_DIR = REPO_ROOT / "docs" / "results"
+ARCHIVE_MAX_BYTES = 10_000_000  # raw arrays and anything above ~10 MB stay out of git (ADR-0045 pt 6)
+NOT_ARCHIVED = ("runs.npz", "pools.npz", "pvalues.csv")
+
+
+def cmd_archive(args: argparse.Namespace) -> int:
+    """Copy a run's manifest, tables, report and figures to docs/results/<run_id>/ (committed; results/ stays
+    git-ignored). Byte copies: the sha256 values in manifest.json still apply."""
+    import shutil
+
+    run_dir = Path(args.run_dir).resolve()
+    dest = ARCHIVE_DIR / run_dir.name
+    files = [p for p in sorted(run_dir.rglob("*")) if p.is_file() and p.name not in NOT_ARCHIVED]
+    big = [p for p in files if p.stat().st_size > ARCHIVE_MAX_BYTES]
+    if big:
+        print(f"refused: files above {ARCHIVE_MAX_BYTES} bytes: {[str(p) for p in big]}", file=sys.stderr)
+        return 2
+    if dest.exists():
+        shutil.rmtree(dest)
+    for p in files:
+        target = dest / p.relative_to(run_dir)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, target)
+    print(f"archived {len(files)} files to {_rel(dest)}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m financeos.experiments")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("config")
+    r.add_argument("--workers", type=int, default=default_workers())
+    r.add_argument("--force", action="store_true")
+    r.add_argument("--out", default=None, help="results root (default results/)")
+    f = sub.add_parser("figures")
+    f.add_argument("run_dir")
+    e = sub.add_parser("extrapolate")
+    e.add_argument("run_dir")
+    t = sub.add_parser("timing")
+    t.add_argument("config")
+    t.add_argument("--cells", type=int, default=24)
+    t.add_argument("--workers", type=int, default=default_workers())
+    s = sub.add_parser("size-check")
+    s.add_argument("--workers", type=int, default=default_workers())
+    s.add_argument("--replications", type=int, default=1000)
+    s.add_argument("--force", action="store_true")
+    ar = sub.add_parser("archive")
+    ar.add_argument("run_dir")
+    a = ap.parse_args(argv)
+    fn: dict[str, Any] = {
+        "run": cmd_run,
+        "figures": cmd_figures,
+        "extrapolate": cmd_extrapolate,
+        "timing": cmd_timing,
+        "size-check": cmd_size,
+        "archive": cmd_archive,
+    }
+    return int(fn[a.cmd](a))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

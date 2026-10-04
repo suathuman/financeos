@@ -39,7 +39,7 @@ figures) calls it. No economic logic outside the package.
 | `passport.schema` | JSON Schema + `validate`, `generate_synthetic` | No personal data |
 | `simulator.game` | `Game`, `Round`, `score()` | Calls engine.run only |
 | `api` | `financeos.api.run_scenario(...)`; FastAPI app in v2 | Thin wrapper |
-| `experiments` (CLI) | `run <config>`, `figures <results>` | Writes manifest.json |
+| `experiments` (CLI) | `python -m financeos.experiments run <config>` (`make pilot`), `figures <run_dir>`, `extrapolate <run_dir>`, `timing <config>`, `size-check`, `archive <run_dir>`; `runner.execute(cfg, state, data_hashes=, workers=) -> RunOutput`, `runner.load_state`, `run_metrics`, `summarize`, `contrasts_table`, `manifest`; `registry.load_registry` / `check_seeds`; `pilot.p2_pilot` / `candidates` / `advance_warnings`; `runtime.extrapolate`; `size.check_neutral` / `build_pool` / `run_setting` / `rates`; `figures.pilot_figures` | Implemented (M3). Spec 12 "Experiment section", ADR-0045..0047: config `experiment:` section (run id, role, seeds, network seed, bootstrap, MC applicants, unsourced labels); seed registry (pilot / exploratory seeds in registered blocks, confirmatory seeds disjoint from every block); one band for every cell; `run_cell` per cell in worker processes (worker count does not change any value, tested); summaries per cell (band extremes with the networks at the ends), paired DeltaL vs rho_A = 0, exploratory pilot P2 table (pilot seeds, never a decision), candidate rule; `results/<run_id>/` with manifest (git, config files + sha256, seeds, network / state / data digests, bootstrap and MC settings, ABRI windows 1..T, runtime per cell, machine), CSV tables, report, figures, `runs.npz` (raw, not in git); `archive` copies everything but raw arrays (max 10 MB per file) to `docs/results/<run_id>/`; runtime extrapolation to the confirmatory grid; G99 size / power check on the ADR-0007 neutral null. No node label in any output (G52) |
 
 ## 2. Data flow
 
@@ -50,7 +50,8 @@ raw public data -> data.build -> bank table + domestic marginals (intragroup net
          credit losses (tests) or credit.decisions.CreditShock (M3); credit.housing inside the loop (M3)
       -> metrics (run_cell over seeds x band, outcomes, indices, P2 rule) + counterfactual (equilibrium,
          optimum, Shapley)
-      -> results/<run_id>/ (parquet + manifest.json) -> figures / dashboard / simulator / API
+      -> results/<run_id>/ (CSV tables + runs.npz + manifest.json; `archive` -> docs/results/<run_id>/, committed)
+      -> figures / dashboard / simulator / API
 ```
 
 ## 3. Repository layout
@@ -64,7 +65,7 @@ financeos/
   experiments/configs/     base, pilot_grid, rq2_confirmatory, policies, ablations
   schemas/                 decision_passport.schema.json
   data/{raw,processed,synthetic}/   raw not in git; processed via DVC or hashes
-  results/                 not in git; manifests archived on release
+  results/                 not in git (raw runs); docs/results/<run_id>/ holds the committed manifest, tables, figures
   apps/dashboard/          Streamlit (MVP)
   notebooks/               exploration only; nothing in the paper comes from a notebook
   docs/                    specs, plans, ADRs, outputs/

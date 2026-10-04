@@ -2,6 +2,7 @@
 
 from financeos.config.experiment import (
     ExperimentConfig,
+    RunSettings,
     GridCell,
     Variant,
     expand_grid,
@@ -16,6 +17,7 @@ __all__ = [
     "ConfigError",
     "CreditConfig",
     "ExperimentConfig",
+    "RunSettings",
     "GridCell",
     "ModelConfig",
     "RawConfig",

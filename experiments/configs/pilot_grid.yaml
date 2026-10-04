@@ -1,8 +1,29 @@
+# Pilot grid (ADR-0045). Runs with `make pilot` / `python -m financeos.experiments run <this file>`.
+# n_banks = 10: the verified 2025 bank table (G43: the extension to 20-30 banks runs in a local session; the
+#   pilot does not wait for it; a later table needs a new pilot run id).
+# Channels: as base.yaml (ADR-0038 / ADR-0039 values) except the AI-signal channel, which is OFF here because
+#   tau_AI has no source (G83); its labelled unsourced sweep is pilot_ai_unsourced.yaml (ADR-0046). Housing ON
+#   (ADR-0039 values). Runs not linked to the public signal (s_run null, G85). No number in this file is new.
+# theta {0, 0.2} (ADR-0017 pt 4) and beta_spread {0, 0.1, 0.2} (ADR-0019 grid, G57) close G82 for the pilot.
+# rho_A and accuracy_gain values are cells of rq2_confirmatory.yaml (a pilot cell can become a primary cell).
 extends: base.yaml
-grid:
-  rho_A: [0.0, 0.5, 1.0]
-  alpha: [0.0, 0.5, 1.0]
-  accuracy_gain: [0.1, 0.3]
-  shock.type: [rate, housing]     # grid over base.shock.type (dotted path)
-network: {method: ensemble, draws: 3}
+n_banks: 10
+channels: {ai_signal: false}
+network: {method: ensemble, draws: 20}
 seeds: 20
+grid:
+  accuracy_gain: [0.1, 0.3]
+  shock.type: [rate, housing, liquidity, combined]
+  theta: [0.0, 0.2]
+  beta_spread: [0.0, 0.1, 0.2]
+  rho_A: [0.0, 0.2, 0.5, 0.8, 1.0]
+  alpha: [0.0, 0.5, 1.0]
+experiment:
+  run_id: pilot_v1
+  role: pilot
+  label: main
+  seed_start: 1000000          # registered in experiments/seed_registry.yaml (never reused in confirmatory)
+  network_seed: 1000000        # one band (maxent, acvp, greedy, 20 draws) for every cell
+  bootstrap: {resamples: 999, seed: 1000000}   # summaries and the exploratory pilot P2 table seed
+  mc_applicants: {m: 10000, seed: 1000000}     # MC applicant set (G103): SE per pair ~ 1/sqrt(m)
+  unsourced: []
