@@ -1,0 +1,30 @@
+{
+ "command": "python -m financeos.experiments extrapolate docs/results/pilot_v1 --out results/rq2_runtime_v2 --compare results/pilot_v2",
+ "config_files": [
+  {
+   "path": "experiments/configs/base.yaml",
+   "sha256": "dada22dc7a27f6306eedab008cd186c85228876925ca068de0770fc97c40c007"
+  },
+  {
+   "path": "experiments/configs/rq2_confirmatory.yaml",
+   "sha256": "9a68302c02b15345a691e2343b742fa2620c8b175aa72de0e0928b822b502c24"
+  }
+ ],
+ "files": {
+  "report.md": {
+   "bytes": 1356,
+   "sha256": "ffdd260c16c964ecb53ce9f394759d7fcd1c0258069abbc39ab17436f092f772"
+  },
+  "runtime.csv": {
+   "bytes": 870,
+   "sha256": "b4f5464855b4e2eb91530d11892047ad5a77b882e63b5c57477ec951e1a5fd19"
+  }
+ },
+ "git": "e366b5a",
+ "measured_from": {
+  "dir": "docs/results/pilot_v1",
+  "manifest_sha256": "9a448669e6cf9e18961c99d6ecfb9ba70df80cadfebe93a1d4aaf5cd7bb0dd10"
+ },
+ "run_id": "rq2_runtime_v2",
+ "started_utc": "2026-10-04T21:12:25"
+}

@@ -1,0 +1,5 @@
+target,note,runs,cpu_hours_runs,cpu_hours_summary_assumed_linear,wall_hours_measuring_machine_4_workers,wall_hours_4_cores_same_per_core_speed_ASSUMED,wall_hours_8_cores_same_per_core_speed_ASSUMED,wall_hours_16_cores_same_per_core_speed_ASSUMED
+rq2 grid as configured,rho_A x alpha x accuracy_gain x shock.type x theta = 11x11x5x4x2; 200 seeds,22264000,58.59059465,3.039240924,15.46175949,15.46175949,7.730879743,3.865439872
+variant primary_base_tier,1000 seeds; sweep shock.type 3 x alpha 11,759000,1.983223198,0.1038413832,0.5236050087,0.5236050087,0.2618025043,0.1309012522
+variant sensitivity_beta_spread_base_tier,1000 seeds; sweep beta_spread 2 x shock.type 3 x alpha 11,1518000,3.966446397,0.2076827664,1.047210017,1.047210017,0.5236050087,0.2618025043
+total,sum of the rows above,24541000,64.54026425,3.350765073,17.03257451,17.03257451,8.516287256,4.258143628

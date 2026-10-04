@@ -95,8 +95,31 @@ The stress-tier rule is ADR-0048's; this ADR only fixes its arithmetic and plumb
 the rule's text or the conservative one (exact mapped values, closed band, medians over draws only, benchmarks
 reported). Enforcing alpha = 0 in code makes "the rule cannot see a gap" checkable rather than promised.
 
-## Result (run `pilot_v2`)
-Filled from `docs/results/pilot_v2/report.md` after the run.
+## Result (run `pilot_v2`, git c8c0589 for the first run, b6f13cc for the archived repeat; numbers copied from
+`docs/results/pilot_v2/report.md`)
+324 cells, 372,600 runs, alpha = 0 in every run; the repeat with the pt 11 report reproduces every raw outcome array
+of the first run bit for bit.
+- **No row vector qualifies for any shock type: the stress tier is empty.** rate: no failure of any kind in any of
+  the 124,200 runs, every median 0. housing: median 0 in 107 of 108 row vectors and 1 in one (severity 99.99%,
+  approval 0.97, illiquid depth, run-off 40%, trigger 0.128). combined (funding_drop unsourced, G114): median 0 in 50
+  row vectors, 1 in 57, and 0.92 in one (99.99%, approval 0.75, base depth, run-off 40%, trigger 0.128), just above
+  the band. The last-level corner (1,2,1,2,2) has median 0 for rate and housing and 1 for combined.
+- **Failures do not respond to the credit draws** at these rows: in 108 / 108 (rate), 108 / 108 (housing) and 107 /
+  108 (combined) cells the solvency-failure share is 0 or 1 on every network (all or none of the 50 seeds fail).
+  Every combined run with a solvency failure also has liquidity failures, and its first failure is at step 1;
+  every illiquid-depth combined row vector has median 1 (54 of the 57), every base-depth one 0 except four cells at
+  run-off 40% with trigger 0.105 or 0.128 (three at 1, one at 0.92). So in combined the funding shock, through runs
+  and the fire sale, appears to decide the failures: solvency failures are counted, but they come with the
+  unsourced funding shock (G114).
+- Lower approval shares lower failures (housing fails only at 0.97; combined at base depth only at 0.97 and 0.75),
+  as stated in pt 11.
+- Interpretation (not tested here): with the fixed scenario (macro_sd = 0, ADR-0032 pt 4) and large-pool loss rates,
+  seed-to-seed variation of credit losses at alpha = 0 is small, so a cell fails in all or none of the seeds and a
+  share in [0.10, 0.90] can only occur at a knife edge. The rule is not changed after its result (ADR-0048 pt 3);
+  the consequence for the freeze is G116 (Suat decides).
+- Cost: 9.4 ms (rate), 10.2 ms (housing), 21.9 ms (combined) per run on the cloud container, against 9.4, 9.1 and 9.7
+  ms in `pilot_v1`; the rq2 extrapolation (`docs/results/rq2_runtime_v2/`) uses the `pilot_v1` rates and has no
+  stress variant.
 
 ## Consequences
 G112 closes when `pilot_v2` has run (whatever it selects). The selected cells enter the pre-registration draft's
