@@ -38,3 +38,5 @@ retail/wholesale split would let flighty deposits differ from stable ones.
 Follow-up 2026-10-04: the timing of the funding shock (step 1, shock types `liquidity` and `combined`) and the
 NW used by the run trigger (valuation clearing after the step's credit losses) are fixed by ADR-0029 points 2-3;
 the public distress signal is not set yet (ADR-0029 point 6, G71).
+Follow-up 2026-10-04: the public distress signal is defined by ADR-0036 (G71 closed): not linked to runs in the
+main specification; robustness row `deposit_run.on_public_signal` flags every sample bank via the `signal` mask.

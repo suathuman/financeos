@@ -46,6 +46,14 @@ liquidity:
   funding_shock_base: customer_deposits # [ASSUMPTION] only published deposit line (ADR-0027 pt 1, G49)
   run_capital_threshold: null           # tau_run on NW / RWA, no source (G65)
   run_outflow_share_per_step: null      # omega, no source (G65)
+  run_on_public_signal: false           # ADR-0036: main spec, runs not linked to the public stress index (G71)
+  run_signal_threshold: null            # s_run on S for the robustness row, no source (G85)
+ai_signal:                              # spec 5.5.1, ADR-0035; each equals ai_signal.<key> in base.yaml
+  observable: price                     # public stress index S_t (ADR-0035 pt 1); failures = robustness
+  reaction_threshold: null              # tau_AI on the model's reading of S, no source (G83)
+  noise_scale: null                     # kappa, log misreading per unit of sigma_i, no source (G83)
+  lending_cut: null                     # k_cut, no source (G84)
+  securities_sale: null                 # s_sell, share of t = 0 holdings sold when reacting, no source (G84)
 failure:
   solvency_threshold: 0.0               # alt: regulatory minimum (no sourced value yet, G66)
   deadweight_cost_rate: null            # c_dw x t = 0 total assets of a failed bank, no source (G67)

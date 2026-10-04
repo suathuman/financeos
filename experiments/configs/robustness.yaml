@@ -12,3 +12,5 @@ variants:
   - {name: network_marginals_proportional, network: {marginals: proportional, intragroup: kept}}   # ADR-0018 4b (ADR-0023)
   - {name: network_intragroup_kept, network: {intragroup: kept}}                 # ADR-0022 point 4(a)
   - {name: shock_size_sweep, sweep: {shock.size_bp: [100, 200, 300], shock.housing_drop: [0.10, 0.15, 0.25]}}  # G42
+  - {name: public_signal_runs, deposit_run: {on_public_signal: true}}   # ADR-0036 row; s_run null until sourced (G85)
+  - {name: signal_observable_failures, public_signal: {observable: failures}}   # ADR-0035 pt 1 row (G86)

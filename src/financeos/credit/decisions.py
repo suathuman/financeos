@@ -36,6 +36,7 @@ import numpy as np
 from scipy import special
 
 from financeos.config.schema import ModelConfig, SegmentConfig
+from financeos.engine.aisignal import TechnologyProfile
 from financeos.engine.run import DirectLossShock
 from financeos.engine.state import SystemState
 from financeos.provenance import digest
@@ -312,6 +313,19 @@ class CreditShock:
         """Per step of the latest run: sample banks that may originate loans (not failed at the start of the
         step; lending stop, ADR-0034 pt 1). Rest nodes are False (no decision)."""
         return tuple(self._lending)
+
+    def technology_profile(self) -> TechnologyProfile:
+        """Each node's (sigma, rho, provider) in the latest realization, for the AI-signal channel
+        (`engine.aisignal.TechnologySource`, ADR-0035 pt 10): A = (sigma_A, rho_A, its provider), H and rest
+        nodes = (sigma_H, 0, -1). Raises before the first realization."""
+        z = self._realization
+        if z is None:
+            raise ValueError("no realization yet: technology_profile needs credit_losses(t = 1) first")
+        p = self._params
+        shared = np.array([tech == TECH_SHARED for tech in z.technology])
+        return TechnologyProfile(sigma=np.where(shared, p.sigma_A, p.sigma_H),
+                                 rho=np.where(shared, p.rho_A, 0.0), provider=z.provider,
+                                 providers=p.providers)
 
     def check_run(self, config: ModelConfig, state: SystemState) -> None:
         """Refuse a run whose config differs from the one this shock was built from (ADR-0034 pt 3)."""

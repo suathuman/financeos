@@ -81,6 +81,13 @@ def test_base_matches_assumptions_file():
         assert all(v is None for v in got.values())
     assert cfg.credit.loss_steps == a["credit"]["loss_steps"]
     assert cfg.credit.macro_sd == a["credit"]["macro_sd"]
+    # AI-signal channel and public distress signal (ADR-0035, ADR-0036; G83, G84, G85)
+    ai = a["ai_signal"]
+    assert cfg.public_signal.observable == ai["observable"] == "price"
+    for key in ("reaction_threshold", "noise_scale", "lending_cut", "securities_sale"):
+        assert getattr(cfg.ai_signal, key) == ai[key] is None, key
+    assert cfg.deposit_run.on_public_signal is a["liquidity"]["run_on_public_signal"] is False
+    assert cfg.deposit_run.signal_threshold == a["liquidity"]["run_signal_threshold"] is None
 
 
 @pytest.mark.parametrize(("override", "match"), [
@@ -90,6 +97,13 @@ def test_base_matches_assumptions_file():
     ({"deposit_run": {"capital_threshold": "low"}}, "capital_threshold"),
     ({"failure": {"deadweight_cost_rate": 1.2}}, "deadweight_cost_rate"),
     ({"time": {"convergence_tol": -1e-9}}, "convergence_tol"),
+    ({"ai_signal": {"reaction_threshold": 0.0}}, "reaction_threshold"),
+    ({"ai_signal": {"noise_scale": -0.1}}, "noise_scale"),
+    ({"ai_signal": {"lending_cut": 1.1}}, "lending_cut"),
+    ({"ai_signal": {"securities_sale": -0.1}}, "securities_sale"),
+    ({"public_signal": {"observable": "spreads"}}, "observable"),
+    ({"deposit_run": {"signal_threshold": 0.0}}, "signal_threshold"),
+    ({"deposit_run": {"on_public_signal": "yes"}}, "on_public_signal"),
 ])
 def test_engine_parameter_domains(child, override, match):
     """ADR-0030 domain constraints (spec section 12)."""
@@ -130,6 +144,23 @@ def test_credit_segment_keys_are_required_and_nullable(tmp_path, base_dict):
                                                                        if k != "lgd"}}}
     with pytest.raises(ConfigError, match="missing required key"):
         load_config(_write(tmp_path, "d.yaml", bad))
+
+
+@pytest.mark.parametrize(("section", "key"), [
+    ("ai_signal", "reaction_threshold"), ("ai_signal", "noise_scale"), ("ai_signal", "lending_cut"),
+    ("ai_signal", "securities_sale"), ("deposit_run", "signal_threshold"),
+    ("deposit_run", "on_public_signal"), ("public_signal", "observable")])
+def test_signal_keys_are_required(tmp_path, base_dict, section, key):
+    """ADR-0035 pt 10 / ADR-0036: written, never omitted (null allowed for the numeric keys)."""
+    bad = {**base_dict, section: {k: v for k, v in base_dict[section].items() if k != key}}
+    with pytest.raises(ConfigError, match=f"missing required key.*{key}"):
+        load_config(_write(tmp_path, "s.yaml", bad))
+
+
+def test_signal_keys_resolve_as_bare_grid_names():
+    assert resolve_key("lending_cut") == ("ai_signal", "lending_cut")
+    assert resolve_key("observable") == ("public_signal", "observable")
+    assert resolve_key("signal_threshold") == ("deposit_run", "signal_threshold")
 
 
 def test_credit_segment_keys_need_dotted_grid_paths():

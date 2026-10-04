@@ -75,7 +75,8 @@ fractions of a loan book; M in units of the systematic factor (sd 1).
   `mortgage` = `mortgages`, segment `corporate` = `corporate_loans` (all non-mortgage customer loans, a
   proxy, 03 section 7; there is no separate consumer segment). The credit layer sets the *quality* of each
   book (which borrowers the rank rule with approval share a_s financed), never its size. No new loans are
-  originated over the horizon (static book) [ASSUMPTION, G81].
+  originated over the horizon (static book) [ASSUMPTION]; new lending is measured as capacity (dCredit,
+  section 7, ADR-0037, G88).
 - **Loss rate, large-pool limit (ADR-0017 pt 5, ADR-0032 pt 2).** For node i with error scale sigma_i,
   model draw b in segment s and factor M_s: w = sigma_i sqrt(1 - theta), s_i = sigma_i sqrt(theta),
   v = sqrt(1 + w^2); the rank cut-off tau solves (1/2) sum_{z = +/-1} Phi((tau - s_i b z) / v) = a_s; with
@@ -112,7 +113,9 @@ fractions of a loan book; M in units of the systematic factor (sd 1).
   and do not depend on rho_A at any alpha (Prop. 3 in the engine).
 - **Lending stop (ADR-0034).** A failed bank originates no new loans. With the static book this has no
   balance-sheet effect in this version; the layer records per step which sample banks lend (not failed at
-  the start of the step) for dCredit and the AI-signal channel.
+  the start of the step), the same set `engine.run` uses for dCredit (section 7, ADR-0037) and as the readers
+  of the AI signal (5.5.1). `CreditShock.technology_profile()` gives the AI-signal channel each node's
+  (sigma_i, rho_i, provider) after the realization (ADR-0035 pt 10).
 
 ## 3. Adoption decision (P1) and social optimum
 
@@ -221,7 +224,10 @@ nominal; NW_i < 0 iff i defaults or its senior creditors lose).
    (f = `shock.funding_drop` [ASSUMPTION base]); run (`channels.run`): a sample bank with NW_i / RWA_i <
    tau_run, or flagged by the public distress signal (set by `engine.run`), loses omega x D_i(t) per step;
    rest nodes have no run (no RWA, G50). Total outflow per step <= D_i. tau_run and omega have no sourced
-   values (G65). Waterfall: (1) buffer at par; (2) the remaining need is the node's fire-sale demand v_i;
+   values (G65). Public distress signal (ADR-0036, closes G71): the public stress index S_{t-1} of 5.5.1. Main
+   specification: runs are not linked to it (`deposit_run.on_public_signal: false`; the less amplifying
+   option). Robustness row: with `on_public_signal: true`, S_{t-1} > s_run (`deposit_run.signal_threshold`,
+   no source, G85) flags every sample bank in step t. Waterfall: (1) buffer at par; (2) the remaining need is the node's fire-sale demand v_i;
    (3) proceeds pay the need; (4) the unmet part u_i stays owed (deposits remain on the balance sheet) and
    triggers liquidity failure (4.2). LiqShort = sum_i u_i. Diagnostic LCR proxy = buffer_i / lcr_outflow_i
    (equals the reported LCR at t = 0).
@@ -229,6 +235,34 @@ nominal; NW_i < 0 iff i defaults or its senior creditors lose).
    distress) through their model. Response r_i(t) = 1[ signal_i(t) > threshold ], with
    signal_i = common market signal + model error (shared for adopters, idiosyncratic otherwise).
    Response: cut new lending by k_cut and sell securities by s_sell. Adopters respond synchronously.
+
+### 5.5.1 Engine AI-signal channel (`engine.aisignal`, ADR-0035; public signal ADR-0036)
+
+- **Public stress index** S_t in [0, 1], end of step t, S_0 = 0; `public_signal.observable`: `price` (main)
+  S_t = 1 - (H0 . P_t) / (H0 . P_0) with H0 = t = 0 system holdings per class (one class: 1 - P_t); `failures`
+  (robustness) S_t = F_a(t). Credit losses (quarterly) and same-provider status (not public, RQ1) are not used
+  (G86).
+- **Readers and lag.** Sample banks not failed at the start of step t read S_{t-1} (one-step lag, as runs);
+  rest nodes and failed banks do not react [ASSUMPTION, less amplifying, G86]. No reaction at step 1.
+- **Reading.** reading_i(t) = S_{t-1} exp(kappa sigma_i e_i), e_i = sqrt(rho_i) Cbar_{g(i)} + sqrt(1 - rho_i)
+  U_i with the technology's (sigma_i, rho_i) of section 2 (A: sigma_A, rho_A; H: sigma_H, 0), Cbar_g, U_i
+  independent N(0, 1), one draw per run, independent of the credit draws [ASSUMPTION, G86]; kappa =
+  `ai_signal.noise_scale` (G83). Multiplicative: S = 0 -> no reaction. r_i(t) = 1[reading_i(t) > tau_AI],
+  tau_AI = `ai_signal.reaction_threshold` > 0 (G83), no memory.
+- **Responses.** Lending: capacity x (1 - k_cut) in a reacting step (dCredit, section 7; no balance-sheet
+  effect with the static book; later the credit growth of 5.3). Securities: a reacting bank holds at most
+  (1 - s_sell) x its t = 0 units; target fraction phi_T = max(0, 1 - (1 - s_sell) / c_i), c_i = current / t = 0
+  units. Sold in the step's single fire-sale round with the liquidity sales at one uniform price:
+  phi_i(P') = min(1, max(phi_T,i, v_i / h_i . P')) (5.2; greatest fixed point). k_cut =
+  `ai_signal.lending_cut`, s_sell = `ai_signal.securities_sale` in [0, 1] (G84). Selling s_sell of current
+  holdings in every reacting step is a robustness row (G86).
+- **Draws.** Own generator `SeedSequence(seed, spawn_key=(1,))`, order U (nodes), then Cbar (providers), always
+  in full: the credit realization does not depend on the channel, and the ADR-0007 neutralities hold bit for bit
+  (alpha = 0 -> no shared draw used, rho_A irrelevant; sigma_A = sigma_H, rho_A = 0 -> alpha irrelevant).
+  alpha = 0 does not switch the channel off: in-house banks react to their own reading ("idiosyncratic
+  otherwise"), independently of each other given S.
+- **Off.** Channel off -> exactly the PR #13 operations (tested bit for bit against stored outputs).
+  Monotonicity over several steps with the channel on is not guaranteed (G87).
 
 **DebtRank role (ADR-0002):** impact/centrality diagnostic computed on the same network, and an
 alternative contagion specification for robustness. Never stacked on top of Eisenberg-Noe in the same run.
@@ -254,20 +288,25 @@ state (`check_run`, ADR-0034 pt 3). Funding shock:
 `combined`; `rate` and `housing` act only through credit losses; a `liquidity` shock has no credit losses.
 Steps t = 1..T (T = `time.steps`, the maximum number of rounds), one pass per step:
 
-  (a) book the step's direct credit losses (2; housing update and AI-signal reactions follow here in M3);
+  (a) book the step's direct credit losses (2; the housing update follows here with `credit.housing`);
+  (a') AI-signal reactions (5.5.1, channel on): readers = sample banks not failed at the start of the step;
+      reactions from S_{t-1}; lending capacity recorded (7); target sale fractions set for (d);
   (b) clearing as valuation (no state change): NW after the step's losses, the run trigger's input;
-  (c) deposit flows: funding shock (t = 1) + runs (5.4) on sample banks with NW / RWA < tau_run, capped at
-      deposits; no public distress signal in this version (G71);
-  (d) liquidity waterfall: buffer at par -> fire-sale round on the remaining need (5.2) -> unmet need (5.4);
+  (c) deposit flows: funding shock (t = 1) + runs (5.4) on sample banks with NW / RWA < tau_run (or, robustness
+      row, flagged by the public distress signal S_{t-1} > s_run, ADR-0036), capped at deposits;
+  (d) liquidity waterfall: buffer at par -> fire-sale round on the remaining need and the AI target sales
+      (5.2, 5.5.1) -> unmet need (5.4);
   (e) clearing after the mark-to-market (5.1); (f) failure checks (4.2), absorbing; deadweight costs for
       banks failing for the first time.
 
 So spec order 4 (losses -> deposit flows -> fire sale -> clearing -> failure checks) is kept; (b) only
 values the state. A bank pushed below tau_run by this step's fire sale is run on in the next step (one
 step = the reaction lag) [ASSUMPTION]. Failed banks keep clearing and stay subject to the same deposit and
-fire-sale rules (no resolution regime modelled, G72). Stop: after step t the run stops early if t is at
+fire-sale rules (no resolution regime modelled, G72). After (f) the public stress index S_t is computed
+(5.5.1). Stop: after step t the run stops early if t is at
 or after the shock's last step, no bank failed for the first time, and the step's credit losses plus
-outflows are <= `time.convergence_tol` x the largest t = 0 total assets; with tolerance 0 this is an exact
+outflows (plus, with the AI channel on, the step's sale proceeds) are <= `time.convergence_tol` x the
+largest t = 0 total assets; with tolerance 0 this is an exact
 fixed point (the step changed nothing, so every later step would repeat it). Otherwise it runs to T.
 `run_band` runs one config over the networks of the reporting band (03 section 5.4) and reports every
 outcome as a range with the networks at its ends; no network is preferred.
@@ -278,7 +317,7 @@ outcome as a range with the networks at its ends; no network is preferred.
 | --- | --- |
 | L_sys | Primary: total equity loss across banks (CHF) + deadweight default costs. Deadweight costs are a switchable component (`channels.default_costs`); with all amplification channels and default costs off, L_sys equals the sum of direct credit losses (engine invariant) |
 | F_n, F_a | Number of failed banks; asset share of failed banks |
-| dCredit | Change in new lending vs no-shock baseline (%) |
+| dCredit | Change in new-lending capacity of sample banks vs the no-shock run, decimal in [-1, 0] (ADR-0037) |
 | LiqShort | Total unmet liquidity need (CHF) |
 | TTF | Steps until first failure (inf if none) |
 | Tail | p95, p99 of L_sys over seeds x network draws |
@@ -295,10 +334,18 @@ Per run (`engine.run.RunResult`, ADR-0029): F_n counts failed sample banks (rest
 book total assets of failed sample banks / those of all sample banks; failures are split by trigger
 (solvency, liquidity) with the step of each bank's first failure; TTF = first step with a failure (inf if
 none); LiqShort = sum over steps and nodes of the unmet need; the price path (t = 0..steps run), the
-clearing shortfall, `ros_insolvent` nodes and the number of steps are returned. dCredit needs new lending,
-which the static book of 2.1 does not have yet (G81); Tail is a statistic over seeds x networks, not a run
+clearing shortfall, `ros_insolvent` nodes and the number of steps are returned. dCredit (ADR-0037, closes
+G81): bank i's new lending per step is proportional to its t = 0 loan book w_i = mortgages + corporate loans
+(one unknown origination rate for every bank and step, which cancels) [ASSUMPTION, G88]; dCredit =
+sum_{t=1..T} sum_i w_i l_i(t) (1 - k_cut r_i(t)) / (T sum_i w_i) - 1 over sample banks, l_i(t) = not failed at
+the start of step t (lending stop), r_i(t) = AI-signal reaction (0 with the channel off), T = `time.steps`
+(steps after an early stop repeat the last one, exact at the fixed point). The no-shock run has no failure
+and S = 0, hence dCredit = 0: the ratio is the change vs the no-shock run (tested). No balance-sheet effect
+in this version (static book). Also returned: the lending set and the reactions per step, the S path and the
+misreadings. Tail is a statistic over seeds x networks, not a run
 output. L_sys is monotone in a larger credit shock within one step and, without fire sales and runs, over
-several steps (tested); with fire sales over several steps it is not guaranteed: units sold earlier escape later price falls, so their loss falls on
+several steps (tested); with fire sales over several steps it is not guaranteed (nor with the AI-signal
+channel, G87): units sold earlier escape later price falls, so their loss falls on
 outside buyers (ADR-0029 point 8, G74). Direct losses are monotone.
 
 ## 8. Measures
@@ -398,8 +445,15 @@ Experiment configs live in `experiments/configs/*.yaml`; the loader is the only 
   `deposit_run.outflow_share` omega in [0, 1]; `failure.deadweight_cost_rate` c_dw in [0, 1];
   `time.convergence_tol` >= 0. These keys are required and may be `null` (written, never omitted): a null
   value means "no sourced value" (G64, G65, G67), and `engine.run` refuses a config whose switched-on
-  channel needs a null value. `channels.housing` / `channels.ai_signal` on, `contagion: debtrank`,
+  channel needs a null value. `channels.housing` on, `contagion: debtrank`,
   `price_impact_form: linear` and `regulatory_minimum` are refused by `engine.run` until implemented.
+- **AI-signal and public-signal parameters (ADR-0035 pt 10, ADR-0036).** `public_signal.observable` in
+  {`price`, `failures`} (base `price`); `ai_signal.reaction_threshold` tau_AI > 0, `ai_signal.noise_scale`
+  kappa >= 0, `ai_signal.lending_cut` k_cut and `ai_signal.securities_sale` s_sell in [0, 1];
+  `deposit_run.on_public_signal` (bool, base false) and `deposit_run.signal_threshold` s_run > 0. The five
+  numeric keys are required and nullable (null in base.yaml: G83, G84, G85); `engine.run` refuses
+  `channels.ai_signal` on with a null `ai_signal` value or with a shock input without technology
+  (`DirectLossShock`), and `on_public_signal` with `channels.run` on and a null `signal_threshold`.
 - **Credit-layer parameters (ADR-0032 pt 6).** `credit.theta` in [0, 1) (latent, reported as a threshold,
   ADR-0017 pt 4); `credit.beta_spread` delta >= 0; `credit.macro_sd` >= 0; `credit.loss_steps` integer in
   [1, `time.steps`]. Per segment (`credit.mortgage`, `credit.corporate`): `approval_share` a_s in (0, 1),

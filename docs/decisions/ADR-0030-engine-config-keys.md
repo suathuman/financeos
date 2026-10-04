@@ -41,3 +41,7 @@ config still work (configs are valid descriptions even when the engine cannot ru
 Configs that omit the new keys fail to load (none in the repo: all extend base.yaml). Until G64, G65 and G67
 have sourced sweep ranges, an engine run needs those channels off or explicit values in a test or sweep
 config marked as such.
+
+Follow-up 2026-10-04: `channels.ai_signal` is no longer refused as such; with ADR-0035 pt 10 the channel is
+refused while an `ai_signal` value is null (G83, G84) or the shock input has no technology, and the
+public-signal run link while `deposit_run.signal_threshold` is null (G85). Same pattern as point 2.

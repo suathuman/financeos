@@ -188,3 +188,21 @@ def credit_config(state: SystemState | None = None, *, theta: float = 0.2, beta_
     return model_config(state, shock_type=shock_type, credit=credit,
                         adoption={"alpha": alpha, "assignment": assignment},
                         shock={"size_bp": size_bp, "housing_drop": housing_drop}, **extra)
+
+
+# --- AI-signal channel (engine.aisignal, ADR-0035..0037) ----------------------------------------------------
+# TEST VALUES, not sourced numbers (G83, G84, G85).
+TEST_AI = {"reaction_threshold": 0.2, "noise_scale": 1.5, "lending_cut": 0.5, "securities_sale": 0.3}
+
+
+def ai_config(state: SystemState | None = None, *, ai: dict | None = None, observable: str = "price",
+              on: bool = True, public_run: bool = False, signal_threshold: float | None = None, **kw: object):
+    """`credit_config` with the AI-signal channel on (TEST_AI values, `ai` overrides) and the public-signal
+    run link as given; `kw` goes to `credit_config` (theta, alpha, rho_A, channels, steps, ...)."""
+    extra = dict(kw)
+    extra.setdefault("shock_type", "combined")
+    extra.setdefault("steps", 6)
+    over = {"channels": {"ai_signal": on}, "ai_signal": {**TEST_AI, **(ai or {})},
+            "public_signal": {"observable": observable},
+            "deposit_run": {"on_public_signal": public_run, "signal_threshold": signal_threshold}}
+    return credit_config(state, **over, **extra)

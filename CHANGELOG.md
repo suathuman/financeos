@@ -2,6 +2,36 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M3 `engine.aisignal` (spec 01 section 5.5.1 added; sections 2.1, 5.4, 6.1, 7, 12 extended; ADR-0035 AI-signal
+  channel, ADR-0036 public distress signal (closes G71), ADR-0037 dCredit (closes G81); follow-up notes in
+  ADR-0026, -0027, -0029, -0030, -0034). Public stress index S_t (`public_signal.observable`: `price` = drawdown
+  of the t = 0 securities portfolio, main; `failures` = failed asset share, robustness). Sample banks not
+  failed at the start of a step read S_{t-1} through their technology: reading = S exp(kappa sigma_i e_i),
+  e_i = sqrt(rho_i) Cbar_g + sqrt(1 - rho_i) U_i, one draw per run from its own seed stream (the credit
+  realization is unchanged by the channel); r_i = 1[reading > tau_AI]; a reacting bank cuts its new-lending
+  capacity by k_cut and sells down to (1 - s_sell) of its t = 0 marketable units in the step's single fire-sale
+  round (seller fraction = max(target, liquidity need), uniform price; `firesale_round` / `meet_outflows` gain
+  an optional `min_fraction`). Rest nodes and failed banks do not react; no reaction at step 1 (one-step lag).
+  Runs are not linked to the public signal in the main specification; `deposit_run.on_public_signal` with
+  `signal_threshold` is the robustness row (every sample bank flagged when S_{t-1} > s_run). dCredit = change in
+  new-lending capacity of sample banks vs the no-shock run (planned lending proportional to the t = 0 book, rate
+  cancels; lending stop and k_cut move it): `RunResult.d_credit`, outcome `dCredit`, plus lending / reaction
+  records, the S path and the misreadings. `CreditShock.technology_profile()`. Config: sections `public_signal`
+  (`observable`), `ai_signal` (`reaction_threshold`, `noise_scale`, `lending_cut`, `securities_sale`) and
+  `deposit_run.on_public_signal` / `signal_threshold`: numeric keys required and nullable, null in base.yaml and
+  assumptions.yml; `engine.run` refuses the channel with a null value (G83, G84) or with `DirectLossShock`, and
+  the run link with a null threshold (G85). robustness.yaml: `public_signal_runs`, `signal_observable_failures`.
+  No number was added without a source. Tests (57 new, 644 total): channel off = PR #13 outputs bit for bit (stored from
+  the unchanged PR #13 code in `tests/data/golden_pr13.json` before the change, platform recorded); inert
+  parameters = channel off; ADR-0007 neutralities with the channel on (Hypothesis, with a non-triviality check:
+  at theta = 0 the shared misreading alone makes rho_A matter); alpha = 0 uses no shared draw (in-house banks
+  still react, ADR-0035 pt 8); same seed bit-identical; scale x1e-3 / x1e6; reactions monotone in S, direct
+  losses independent of the channel, dCredit non-increasing in k_cut; conservation; no shock -> no reaction,
+  no failure, dCredit 0; target-sale rule; dCredit hand case and early-stop extension; public-signal run row;
+  refusals; fire-sale floor (greatest fixed point); 2025-state smoke run. Scale test found a rounding residue
+  sale that blocked exact fixed points: target fractions below 1e-12 count as 0. `scripts/aisignal_monotonicity_search.py`
+  (seed 0, 600 trials, test values): cases where a larger s_sell lowers L_sys and a higher tau_AI raises it; none
+  for the rate shock (G87). G83-G88 opened.
 - M3 `credit.decisions` (spec 01 section 2.1 added, sections 4.2, 6.1, 7, 12 extended; ADR-0032 credit layer,
   ADR-0033 adoption, ADR-0034 lending stop + shock-input check). `CreditShock.from_config(config)` implements
   `engine.run.ShockInput`: loan books = reported `mortgages` / `corporate_loans` (static book), large-pool loss

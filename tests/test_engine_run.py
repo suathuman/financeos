@@ -430,7 +430,7 @@ def test_outcome_definitions_on_a_hand_case():
 
 @pytest.mark.parametrize(("override", "match"), [
     ({"channels": {"housing": True}}, "housing"),
-    ({"channels": {"ai_signal": True}}, "ai_signal"),
+    ({"channels": {"ai_signal": True}}, "G83"),
     ({"contagion": "debtrank"}, "debtrank"),
     ({"firesale": {"price_impact_form": "linear"}}, "linear"),
     ({"firesale": {"impact": None}}, "G64"),
