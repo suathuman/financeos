@@ -49,3 +49,6 @@ must read them from the cube, not from this table.)
 Code change (cloud task): `interbank_marginals` returns domestic marginals and EXT liabilities;
 `engine.clearing` gets an external creditor column; tests: totals, no balance-sheet change, clearing
 with EXT equals clearing of the augmented matrix.
+
+Implemented 2026-10-04 (ADR-0021): `domestic_shares`, `interbank_marginals(method=...)`, EXT column in
+`engine.clearing`, provenance in the bank-table manifest and report section 6.

@@ -120,10 +120,24 @@ G45 parent-company figures for group-scope banks, G49 LIQ1 deposit outflow rows.
   e1cc4f0. ADR-0017 amended: the shared realized-accuracy channel, not the cyclical tilt, carries most of
   the theta region (no decision changed). Merged.
 
+- 2026-10-04 cloud: M2 reconstruction follow-up done (branch m2-reconstruction-ext, ADR-0020, ADR-0021).
+  ADR-0018 coded: domestic shares read from babilpobgua per category; network volume = domestic claims
+  T_A = 114'150 CHF mn, T_L = 164'371, so 275'067 CHF mn of liabilities to banks are owed to the external
+  creditor EXT (domestic excess + foreign); no balance-sheet number changes (tested). `engine.clearing`
+  takes EXT as a creditor column (= augmented matrix, tested; bit-identical without EXT). Provenance in the
+  bank-table manifest and report section 6. ACvP-prior sparse benchmark added as main sparse benchmark;
+  base parameters fixed in ADR-0020 as the exact-marginal limit (c = 0, epsilon = 0; Metropolis/deletion
+  implemented but inactive); published values [VERIFY] G58. 2025 table: ACvP and greedy both 35 links,
+  24 shared, ACvP links more dissimilar sizes. Finding G59: one rest node (big-bank category) holds 0.987
+  of the network volume, so all reconstructions are near-stars and the band is narrow; likely intragroup
+  positions [VERIFY]. `make check` green: 343 tests.
+
 ## Next
-- Cloud next: M2 reconstruction follow-up (ACvP selection-prior variant; ADR-0018 domestic marginals + EXT
-  node in `interbank_marginals` and `engine.clearing`).
-- Cloud after that: NEVA cross-check of `engine.clearing`; G55 fix can ride with a later theory change.
+- Suat: review ADR-0020 (base parameters = exact-marginal limit, not published values), ADR-0021 point 4
+  (reading of ADR-0018 4a) and G59 (dominant node, intragroup positions).
+- Local: G58 (ACvP pages, parameter values), G59 (intragroup amounts in annual-report notes), G60
+  (bank-level domestic/foreign split).
+- Cloud next: NEVA cross-check of `engine.clearing` (now with EXT); G55 fix can ride with a later theory change.
 - Local: extend the bank sample to 20-30 banks (G43); G40 database searches; G45 parent-company figures.
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
 
@@ -154,7 +168,9 @@ in local sessions; cloud sessions do code, tests and experiments.
    engine's P2 comes only from granularity or from an assumed non-diversifiable error (G46). Answer must
    be an a priori modelling choice, documented before results.
 2. rho/sigma not observed. Plan: interval mapping + full sweep.
-3. Network reconstruction uncertainty. Ensemble implemented (ADR-0016); the sparse benchmark is our own
-   exact-marginal variant of ACvP (G54) and liabilities are rescaled proportionally (G53).
+3. Network reconstruction uncertainty. Band = maxent, ACvP-prior, greedy, ensemble (ADR-0020); domestic
+   marginals with an external creditor (ADR-0018). But the 2025 network is dominated by one node (G59), so
+   the band is narrow for a structural reason a referee will question (intragroup positions?), and the
+   ACvP parameters are the exact-marginal limit, not published values (G58).
 4. "Sahoo & Sahoo already showed this." Answer (ADR-0009): they show the volatility wedge and leave the
    net effect open; we quantify the net effect with default losses and contagion. Must be visible in F2.
