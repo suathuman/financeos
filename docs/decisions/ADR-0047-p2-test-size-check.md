@@ -35,11 +35,13 @@ replications). G99 asks for the size on engine nulls before the freeze.
    is called liberal and the proposal is the bootstrap that repeats the selection inside each resample (G99 next
    action), with a pre-registration edit for Suat; otherwise the current rule is kept and the result is recorded
    in the pre-registration draft as a check, not a change.
-
 6. **Added after the first size run (the fixed rule came out liberal, pt 5):** the same pool and replications
    are also run with the proposal `size.p2_test_reselect` (the same cross-fitted T; every bootstrap resample
    repeats both selections; B = 1999 for cost), labelled PROPOSAL in every table, with the same power settings.
    This only informs the proposal to Suat; the pre-registered `metrics.inference` code is unchanged.
+   When the reselect proposal also came out liberal, a second proposal was added the same way:
+   `size.p2_test_single_split` (alpha* on half A, gap and paired bootstrap on half B only, no cross-fitting
+   average; conditionally valid by construction), B = 9999, same settings and power runs.
 
 ## Result
 Filled in from `results/g99_size_v1/report.md` after the run (see the section below, added in the same PR).

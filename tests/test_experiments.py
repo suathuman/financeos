@@ -374,3 +374,13 @@ def test_reselect_proposal_basic_properties():
     # largest minimiser with ties for the larger alpha (as metrics.inference.select_alpha)
     w = np.array([[1.0, 2.0], [1.0, 1.0], [3.0, 1.0]])
     assert S._largest_argmin(w).tolist() == [1, 2]
+
+
+def test_single_split_proposal_uses_half_b_only():
+    rng = np.random.default_rng(4)
+    x = rng.exponential(1.0, 40)
+    # alpha* on half A is 1 -> p = 1 whatever half B shows
+    a_one = {0.5: np.r_[x[:20] + 9.0, x[20:] - 9.0], 1.0: x}
+    assert S.p2_test_single_split(a_one, resamples=99, rng=np.random.default_rng(0)) == 1.0
+    gap = {0.5: x - 5.0, 1.0: x}
+    assert S.p2_test_single_split(gap, resamples=99, rng=np.random.default_rng(0)) == pytest.approx(0.01)

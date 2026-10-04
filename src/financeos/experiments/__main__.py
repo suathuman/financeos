@@ -267,10 +267,14 @@ def cmd_size(args: argparse.Namespace) -> int:
         S.Setting("PROPOSAL reselect, confirmatory shape", 200, rq2_alphas, args.replications,
                   method="reselect"),
         S.Setting("PROPOSAL reselect, pilot shape", 20, pilot_alphas, args.replications, method="reselect"),
+        S.Setting("PROPOSAL single split, confirmatory shape", 200, rq2_alphas, args.replications,
+                  method="single_split"),
+        S.Setting("PROPOSAL single split, pilot shape", 20, pilot_alphas, args.replications,
+                  method="single_split"),
     ]
     frames = []
     for i, s in enumerate(settings):
-        b = PROPOSAL_RESAMPLES if s.method == "reselect" else SIZE_RESAMPLES
+        b = PROPOSAL_RESAMPLES if s.method == "reselect" else SIZE_RESAMPLES  # single split: B = 9999
         p, timing[s.name] = S.timed(S.run_setting, s, pools, names, seed=SIZE_SEED + i, resamples=b,
                                     workers=args.workers)
         frames.append(p.assign(method=s.method, resamples=b))
@@ -280,7 +284,7 @@ def cmd_size(args: argparse.Namespace) -> int:
     # power: planted gap W(1) - W(0.5) = k sd(L_sys) / sqrt(n), on three networks (ADR-0047 pt 4c)
     power_rows = []
     n = 200
-    for method in ("fixed", "reselect"):
+    for method in ("fixed", "reselect", "single_split"):
         b = PROPOSAL_RESAMPLES if method == "reselect" else SIZE_RESAMPLES
         for shock in SIZE_SHOCKS:
             for j, k in enumerate(POWER_MULTIPLES):
@@ -309,8 +313,10 @@ def cmd_size(args: argparse.Namespace) -> int:
         "neutrality checked bit for bit on 3 seeds before use. Each replication draws disjoint seeds per "
         f"alpha without replacement; B = {SIZE_RESAMPLES}; {reps} replications per size setting. Rejection = "
         "p <= 0.05 (one-cell Holm threshold). The per-network SE treats networks as independent (they share "
-        "seeds, so it is a lower bound). Settings named PROPOSAL use the G99 alternative (selection repeated "
-        f"inside every resample, B = {PROPOSAL_RESAMPLES}); it is not the pre-registered rule.",
+        "seeds, so it is a lower bound). Settings named PROPOSAL are G99 alternatives, not the "
+        "pre-registered rule: reselect = selection repeated inside every resample "
+        f"(B = {PROPOSAL_RESAMPLES}); single split = alpha* on half A, gap and paired bootstrap on half B "
+        f"only (B = {SIZE_RESAMPLES}).",
         "",
         "## Size",
         "",

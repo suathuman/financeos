@@ -122,7 +122,7 @@ class Setting:
     planted: float = 0.0  # gap W(1) - W(planted_alpha) planted by lowering that alpha's losses (CHF mn)
     planted_alpha: float = 0.5
     networks: tuple[str, ...] | None = None  # None = every network of the pool
-    method: str = "fixed"  # "fixed" = pre-registered p2_test; "reselect" = G99 proposal (not registered)
+    method: str = "fixed"  # "fixed" = pre-registered p2_test; "reselect" / "single_split" = G99 proposals
 
 
 def _largest_argmin(w: np.ndarray) -> np.ndarray:
@@ -131,6 +131,24 @@ def _largest_argmin(w: np.ndarray) -> np.ndarray:
     tol = TIE_RTOL * np.maximum(1.0, np.max(np.abs(w), axis=0))
     mask = (w - np.min(w, axis=0)) <= tol
     return np.asarray(w.shape[0] - 1 - np.argmax(mask[::-1], axis=0))
+
+
+def p2_test_single_split(losses: Mapping[float, Any], *, resamples: int, rng: np.random.Generator) -> float:
+    """G99 PROPOSAL 2, not the pre-registered rule: alpha*_A chosen on half A only, T = W(1) - W(alpha*_A)
+    on half B only (no cross-fitting average, so no dependence between two selected terms); one-sided paired
+    bootstrap of the seed indices of B with the selection fixed (conditionally valid: half B is independent of
+    the choice); p = (1 + #{T* - T >= T}) / (B + 1); alpha*_A = 1 gives T = 0 and p = 1."""
+    alphas = tuple(sorted(float(a) for a in losses))
+    arr = np.array([np.asarray(losses[a], dtype=float) for a in alphas])
+    ia, ib = halves(arr.shape[1])
+    one = alphas.index(1.0)
+    sel = int(_largest_argmin(arr[:, ia].mean(axis=-1)[:, None])[0])
+    if sel == one:
+        return 1.0
+    d = arr[one, ib] - arr[sel, ib]
+    t = float(d.mean())
+    t_star = d[rng.integers(0, ib.size, size=(resamples, ib.size))].mean(axis=-1)
+    return (1.0 + float(np.sum(t_star - t >= t))) / (resamples + 1.0)
 
 
 def p2_test_reselect(losses: Mapping[float, Any], *, resamples: int, rng: np.random.Generator) -> float:
@@ -180,6 +198,8 @@ def _replication(args: tuple[Setting, int, int, int]) -> dict[str, Any]:
             brng = np.random.default_rng(np.random.SeedSequence(seed, spawn_key=(rep, ci, col, 1)))
             if setting.method == "reselect":
                 pvals[cell][k] = p2_test_reselect(losses, resamples=resamples, rng=brng)
+            elif setting.method == "single_split":
+                pvals[cell][k] = p2_test_single_split(losses, resamples=resamples, rng=brng)
             else:
                 pvals[cell][k] = p2_test(losses, kappa=0.0, resamples=resamples, rng=brng).p_value
     return {"rep": rep, "p": pvals}
