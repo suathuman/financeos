@@ -203,6 +203,7 @@ def render_stress(
     cfg: Any,
     fmap: pd.DataFrame,
     sel: pd.DataFrame,
+    resp: pd.DataFrame,
     failures: Sequence[str],
     per_shock: pd.DataFrame,
     figures: Sequence[str],
@@ -256,7 +257,20 @@ def render_stress(
                          "row vectors in band.")
         else:
             lines.append(f"- {r['shock.type']}: no stress cell. {r['note']}.")
-    lines += [""]
+    lines += [
+        "",
+        "Corner = the last level of every dimension as listed (ADR-0050 pt 1). Note (added after the first "
+        "run, ADR-0050 pt 11): a lower approval share is not a more severe level; the rank rule then "
+        "approves only the applicants with the lowest estimates (ADR-0038 pt 12), so failures can fall as "
+        "the approval share falls. The highest median per shock type is in the next table.",
+        "",
+        "## Response to the credit draws (stress_responsiveness.csv; reported, not part of the rule)",
+        "",
+        "A cell whose share is 0 or 1 on every network fails in all or in none of the 50 seeds: its failures "
+        "do not respond to the credit draws.",
+        "",
+    ]
+    lines += md_table(resp, fmt="{:.4g}") + [""]
     row_dims, col_dims = dims[: (len(dims) + 1) // 2], dims[(len(dims) + 1) // 2:]
     for shock in [s for s in ("rate", "housing", "combined") if s in set(fmap["shock.type"])]:
         cav = f" ({G114_LABEL})" if shock == "combined" else ""

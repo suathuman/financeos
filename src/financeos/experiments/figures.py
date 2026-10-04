@@ -288,8 +288,10 @@ def stress_map_figure(run_dir: Path, dims: Sequence[str]) -> list[Path]:
             ax.set_ylabel(" | ".join(row_dims), fontsize=7.5, color=INK2)
         for sp in ax.spines.values():
             sp.set_color(GRID)
+    fig.subplots_adjust(left=0.13, right=0.88, top=0.9, bottom=0.14, wspace=0.55)
     if image is not None:
-        cb = fig.colorbar(image, ax=axes[0].tolist(), fraction=0.025, pad=0.01)
+        cax = fig.add_axes((0.905, 0.14, 0.01, 0.76))
+        cb = fig.colorbar(image, cax=cax)
         cb.ax.tick_params(labelsize=7, colors=INK2)
         cb.set_label("median over draws: share of runs with >= 1 solvency failure", fontsize=7.5, color=INK2)
     fig.suptitle("pilot_v2 (alpha = 0 only, no gap computed): solvency-failure share by stress row vector",
@@ -300,7 +302,6 @@ def stress_map_figure(run_dir: Path, dims: Sequence[str]) -> list[Path]:
             "not counted (G114). Exploratory pilot, not a P2 result.")
     fig.text(0.5, 0.01, "\n".join(textwrap.wrap(foot, 200)), ha="center", va="bottom", fontsize=6.8,
              color=INK2)
-    fig.subplots_adjust(left=0.13, right=0.9, top=0.9, bottom=0.14, wspace=0.55)
     out = run_dir / "figures" / "stress_solvency_share_map.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=150, facecolor=SURFACE)

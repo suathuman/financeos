@@ -134,6 +134,36 @@ def select(fmap: pd.DataFrame, cfg: ExperimentConfig, shocks: Sequence[str] = CR
     return pd.DataFrame(out)
 
 
+def responsiveness(
+    sh: pd.DataFrame, fmap: pd.DataFrame, shocks: Sequence[str] = CREDIT_SHOCKS
+) -> pd.DataFrame:
+    """Per shock type (reported only, never part of the rule): cells, cells where the solvency-failure share
+    is 0 or 1 on every network (no response to the seeds, i.e. to the credit draws), cells with a draw median
+    strictly inside (0, 1), and the highest median with its row vector(s)."""
+    rows = []
+    for shock in shocks:
+        m = fmap[fmap["shock.type"] == shock]
+        if m.empty:
+            continue
+        s = sh[sh["shock.type"] == shock]
+        v = s["solvency_failure_share"]
+        binary = (v.isin([0.0, 1.0])).groupby(s["cell_index"]).all()
+        top = float(m["median_solvency_share_draws"].max())
+        at = m[m["median_solvency_share_draws"] == top]["row_index"].tolist()
+        rows.append({
+            "shock.type": shock,
+            "cells": len(m),
+            "cells_share_0_or_1_on_every_network": int(binary.sum()),
+            "cells_median_strictly_between_0_and_1": int(((m["median_solvency_share_draws"] > 0)
+                                                          & (m["median_solvency_share_draws"] < 1)).sum()),
+            "cells_median_1": int((m["median_solvency_share_draws"] == 1).sum()),
+            "max_median": top,
+            "row_vectors_at_max": ";".join(at[:6]) + (f";... ({len(at)} vectors)" if len(at) > 6 else ""),
+            "caveats": m["caveats"].iloc[0],
+        })
+    return pd.DataFrame(rows)
+
+
 def selected_overrides(sel_row: pd.Series, cfg: ExperimentConfig) -> dict[str, Any]:
     """The parameter values of a selected row vector (for the rq2 variants, ADR-0050 pt 9)."""
     out: dict[str, Any] = {}

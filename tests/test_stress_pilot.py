@@ -266,3 +266,22 @@ def test_cli_stress_run_end_to_end_without_inference(tmp_path, small, monkeypatc
     sh = pd.read_csv(out / "stress_shares.csv")
     assert sh["solvency_failure_share"].between(0, 1).all()
     assert np.allclose(sh["solvency_failure_share"] * 4 % 1, 0)  # a share of 4 seeds
+
+
+def test_responsiveness_counts_cells_that_never_respond_to_the_seeds():
+    sh = pd.DataFrame([
+        {"cell_index": 0, "shock.type": "rate", "network": "draw_000", "solvency_failure_share": 0.0},
+        {"cell_index": 0, "shock.type": "rate", "network": "draw_001", "solvency_failure_share": 1.0},
+        {"cell_index": 1, "shock.type": "rate", "network": "draw_000", "solvency_failure_share": 0.5},
+        {"cell_index": 1, "shock.type": "rate", "network": "draw_001", "solvency_failure_share": 0.7},
+    ])
+    fm = pd.DataFrame([
+        {"cell_index": 0, "shock.type": "rate", "row_index": "0,0", "median_solvency_share_draws": 0.5,
+         "caveats": ""},
+        {"cell_index": 1, "shock.type": "rate", "row_index": "0,1", "median_solvency_share_draws": 0.6,
+         "caveats": ""},
+    ])
+    r = STRESS.responsiveness(sh, fm, shocks=("rate",)).iloc[0]
+    assert r["cells"] == 2 and r["cells_share_0_or_1_on_every_network"] == 1
+    assert r["cells_median_strictly_between_0_and_1"] == 2 and r["max_median"] == 0.6
+    assert r["row_vectors_at_max"] == "0,1"

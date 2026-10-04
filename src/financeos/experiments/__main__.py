@@ -175,7 +175,9 @@ def _finish_stress(args: argparse.Namespace, cfg: ExperimentConfig, out: X.RunOu
     sh = STRESS.shares(out, cfg)
     fmap = STRESS.failure_map(sh, cfg)
     sel = STRESS.select(fmap, cfg)
-    for name, df in (("stress_shares.csv", sh), ("stress_map.csv", fmap), ("stress_selection.csv", sel)):
+    resp = STRESS.responsiveness(sh, fmap)
+    for name, df in (("stress_shares.csv", sh), ("stress_map.csv", fmap), ("stress_selection.csv", sel),
+                     ("stress_responsiveness.csv", resp)):
         df.to_csv(out_dir / name, **CSV)
         files[name] = out_dir / name
     X.write_runs_npz(out, out_dir / "runs.npz")
@@ -185,7 +187,8 @@ def _finish_stress(args: argparse.Namespace, cfg: ExperimentConfig, out: X.RunOu
                      files=files, command=command, started=started)
     X.write_json(out_dir / "manifest.json", man)  # first version: `measured` reads the runtime from it
     per_shock, _ = T.measured(out_dir)
-    text = R.render_stress(man=man, cfg=cfg, fmap=fmap, sel=sel, failures=P.failure_diagnostic(out),
+    text = R.render_stress(man=man, cfg=cfg, fmap=fmap, sel=sel, resp=resp,
+                           failures=P.failure_diagnostic(out),
                            per_shock=per_shock, figures=[_rel(f) for f in figs if f.suffix == ".png"])
     (out_dir / "report.md").write_text(text + "\n", encoding="utf-8")
     files["report.md"] = out_dir / "report.md"

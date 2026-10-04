@@ -81,6 +81,15 @@ of the levels, the outputs, and the label.
     of `pilot_v2`'s measured seconds per run in the selected stress cells to `pilot_v1`'s for the same shock.
     Written to `results/rq2_runtime_v2/` (archived).
 
+11. **Added after the first `pilot_v2` run (presentation only; the selection and its result are unchanged).**
+    (a) The approval-share levels are not ordered by severity: a lower share makes the rank rule approve only the
+    applicants with the lowest estimates (ADR-0038 pt 12), and in the run failures fall as the share falls. The
+    "corner" of pt 1 (last level of every dimension) is therefore printed as defined, and the report adds, per
+    shock type, the highest median share and its row vector(s). (b) The report adds a responsiveness table: the
+    number of cells whose solvency-failure share is 0 or 1 on every network (failing in all or none of the seeds,
+    so not responding to the credit draws). (c) The colour bar of the map no longer covers the last column. The
+    run was repeated with the same config and seeds (`--force`); its runs are the same computation.
+
 ## Why
 The stress-tier rule is ADR-0048's; this ADR only fixes its arithmetic and plumbing, each choice either forced by
 the rule's text or the conservative one (exact mapped values, closed band, medians over draws only, benchmarks
