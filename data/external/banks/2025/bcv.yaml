@@ -145,6 +145,13 @@ fields:
     cell: "120%"
     cell_unit: "%"
     note: "KM1 row 20, column a 31.12.25; integer percent only"
+  # ADR-0022 intragroup fields (ADR-0023). Added after verification.json; page check pending (local).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
 notes: >-
   Group BCV (consolidated) for both balance sheet (Rapport annuel 2025, 'Comptes du Groupe', Bilan consolidé,
   printed page 121) and Pillar 3 (KM1 full table, annex Tableau 32). Balance sheet published in CHF millions

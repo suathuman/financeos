@@ -140,6 +140,13 @@ fields:
     label: NSFR
     cell: "118 %"
     cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023). Added after verification.json; page check pending (local).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
 notes: >-
   Group (Konzern) scope: the Offenlegung publishes KM1 for both Konzern (p.33-34) and Stammhaus (p.35-36);
   Konzern KM1 and the Konzernbilanz (Geschäftsbericht 2025, PDF p.127, printed p.123) are used. KM1 column a

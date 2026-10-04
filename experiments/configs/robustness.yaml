@@ -9,5 +9,7 @@ variants:
   - {name: network_mindensity_only, network: {method: minimum_density}}   # greedy sparse benchmark
   - {name: network_acvp_only, network: {method: acvp}}                    # ACvP-prior sparse (ADR-0020)
   - {name: network_marginals_debtor_exact, network: {marginals: debtor_exact}}   # ADR-0018 point 4a
-  - {name: network_marginals_proportional, network: {marginals: proportional}}   # ADR-0018 point 4b
+  - {name: network_marginals_proportional, network: {marginals: proportional, intragroup: kept}}   # ADR-0018 4b (ADR-0023)
+  - {name: network_intragroup_kept, network: {intragroup: kept}}                 # ADR-0022 point 4(a)
+  - {name: network_intragroup_group_removed, network: {intragroup: group_removed}}   # ADR-0022 4(b); 2025 refused (G61)
   - {name: shock_size_sweep, sweep: {shock.size_bp: [100, 200, 300], shock.housing_drop: [0.10, 0.15, 0.25]}}  # G42

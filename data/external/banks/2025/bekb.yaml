@@ -141,6 +141,13 @@ fields:
     label: NSFR (%)
     cell: "143,3"
     cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023). Added after verification.json; page check pending (local).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
 notes: >-
   BEKB has no material subsidiaries requiring consolidation (AR / P3: keine wesentlichen
   konsolidierungspflichtigen Tochtergesellschaften); only single-entity (Stammhaus) accounts and

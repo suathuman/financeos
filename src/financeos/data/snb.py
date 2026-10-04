@@ -13,8 +13,9 @@ import json
 import re
 import zipfile
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 # SNB bank categories in cube order. Their sum is A30 "Banks in Switzerland" (checked by
 # ``check_partition``). Key = category name used in the extract files (``bank_extracts.CATEGORIES``),
@@ -133,11 +134,18 @@ class ListedBank:
     name: str
     group: str  # category key (``SNB_CATEGORIES``)
     canton: str
-    parent_uid: str
+    parent_uid: str  # "UID of the highest group entity in Switzerland" (own UID if none above it)
     parent_name: str
+    parent_group: str  # category key of that highest group entity (column I)
+
+    @property
+    def has_parent(self) -> bool:
+        """True if a different entity heads this bank's group in Switzerland (ADR-0022, ADR-0023)."""
+        return bool(self.parent_uid) and self.parent_uid != self.uid
 
 
-_LIST_HEADER = {"A": "UID 1)", "B": "Name", "C": "Bank category", "E": "Canton", "G": "UID of the highest"}
+_LIST_HEADER = {"A": "UID 1)", "B": "Name", "C": "Bank category", "E": "Canton", "G": "UID of the highest",
+                "I": "Bank category of highest group entity"}
 
 
 def load_bank_list(path: str | Path, sheet: str) -> dict[str, ListedBank]:
@@ -151,10 +159,12 @@ def load_bank_list(path: str | Path, sheet: str) -> dict[str, ListedBank]:
         if not r.get("A", "").startswith("CHE-"):
             continue
         cat = r.get("C", "").strip().lower()
-        if cat not in GROUP_BY_LIST_NAME:
-            raise SnbError(f"{sheet}: unknown bank category {r.get('C')!r}")
+        parent_cat = r.get("I", "").strip().lower()
+        for c in (cat, parent_cat):
+            if c not in GROUP_BY_LIST_NAME:
+                raise SnbError(f"{sheet}: unknown bank category {c!r} in row {r.get('A')}")
         out[r["A"]] = ListedBank(r["A"], r.get("B", ""), GROUP_BY_LIST_NAME[cat], r.get("E", ""),
-                                 r.get("G", ""), r.get("H", ""))
+                                 r.get("G", ""), r.get("H", ""), GROUP_BY_LIST_NAME[parent_cat])
     return out
 
 
@@ -178,6 +188,8 @@ class DomesticShares:
     claims_total: dict[str, float]
     liabilities_domestic: dict[str, float]
     liabilities_total: dict[str, float]
+    # Set by ``net_intragroup`` (ADR-0022): values before netting and the amounts removed per category.
+    netting: dict[str, Any] | None = None
 
     def claims_share(self, code: str) -> float:
         return _share(self.claims_domestic, self.claims_total, code)
@@ -189,7 +201,7 @@ class DomesticShares:
         """Provenance record: source, year, per-category values and shares (CHF mn, decimals)."""
         codes = list(self.claims_total)
         return {
-            "source": self.source, "year": self.year,
+            "source": self.source, "year": self.year, "intragroup_netting": self.netting,
             "dimension": "INLANDAUSLAND I/T", "claims_item": INTERBANK_CLAIMS,
             "liabilities_item": INTERBANK_LIABILITIES,
             "categories": {c: {"claims_domestic": self.claims_domestic[c],
@@ -243,3 +255,40 @@ def domestic_shares(cube_path: str | Path, year: int | str, rtol: float = 1e-9) 
     return DomesticShares(year=y, source=path.name,
                           claims_domestic=out["FBAI"], claims_total=out["FBAT"],
                           liabilities_domestic=out["VBAI"], liabilities_total=out["VBAT"])
+
+
+def net_intragroup(shares: DomesticShares, claims_removed: dict[str, float],
+                   liabilities_removed: dict[str, float]) -> DomesticShares:
+    """Remove intragroup positions from the category values (ADR-0022 point 2, ADR-0023).
+
+    ``claims_removed[c]`` (CHF mn) is subtracted from FBA domestic (I) and total (T) of category ``c``,
+    ``liabilities_removed[c]`` from VBA I and T [ASSUMPTION ADR-0022: the removed positions are domestic].
+    A30 is reduced by the sums, so the categories still add up to A30; the shares are then recomputed as
+    netted I / netted T. A negative removal or a negative netted value raises ``SnbError`` (never
+    clipped). The values before netting and the removals are kept in ``netting`` for provenance.
+    """
+    out = {k: dict(v) for k, v in (("cd", shares.claims_domestic), ("ct", shares.claims_total),
+                                   ("ld", shares.liabilities_domestic), ("lt", shares.liabilities_total))}
+    for side, removed, keys in (("claims (FBA)", claims_removed, ("cd", "ct")),
+                                ("liabilities (VBA)", liabilities_removed, ("ld", "lt"))):
+        for code, x in removed.items():
+            if code == ALL_BANKS or code not in shares.claims_total:
+                raise SnbError(f"intragroup netting: {code!r} is not an SNB category")
+            if not x >= 0:
+                raise SnbError(f"intragroup netting: negative or undefined removal {x} for {side} {code}")
+            for k in keys:
+                out[k][code] -= x
+                if ALL_BANKS in out[k]:  # always in cube data; synthetic test shares may omit it
+                    out[k][ALL_BANKS] -= x
+                if out[k][code] < 0 or out[k].get(ALL_BANKS, 0.0) < 0:
+                    which = "domestic" if k.endswith("d") else "total"
+                    raise SnbError(f"intragroup netting: {side} {which} of {code} becomes negative "
+                                   f"({out[k][code]:.6g} CHF mn after removing {x:.6g}); ADR-0022 point 2")
+    netting = {"adr": "ADR-0022", "claims_removed": dict(claims_removed),
+               "liabilities_removed": dict(liabilities_removed),
+               "before": {"claims_domestic": dict(shares.claims_domestic),
+                          "claims_total": dict(shares.claims_total),
+                          "liabilities_domestic": dict(shares.liabilities_domestic),
+                          "liabilities_total": dict(shares.liabilities_total)}}
+    return replace(shares, claims_domestic=out["cd"], claims_total=out["ct"], liabilities_domestic=out["ld"],
+                   liabilities_total=out["lt"], netting=netting)

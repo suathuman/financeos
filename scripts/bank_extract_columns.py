@@ -28,6 +28,8 @@ def main(argv: list[str]) -> int:
         for name, fv in ex.fields.items():
             if fv.value is None:
                 print(f"  {name:30s} missing: {fv.reason}")
+            elif not fv.sources:  # intragroup structural zero (ADR-0023); checked against the SNB list
+                print(f"  {name:30s} structural zero: {fv.reason}")
             for src in fv.sources:
                 pdf = ROOT / "data" / "raw" / "banks" / directory.name / ex.bank_id / f"{src.doc}.pdf"
                 text = subprocess.run(

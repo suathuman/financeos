@@ -16,15 +16,22 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import yaml
 
-from financeos.data.bank_extracts import ExtractError, load_extract, load_verified
+from financeos.data.bank_extracts import (
+    INTRAGROUP_PAIRS,
+    BankExtract,
+    ExtractError,
+    load_extract,
+    load_verified,
+)
 from financeos.data.snb import (
     ALL_BANKS,
     CODE_BY_GROUP,
@@ -33,10 +40,11 @@ from financeos.data.snb import (
     cube_dimension_items,
     load_bank_list,
     domestic_shares,
+    ListedBank,
     load_cube,
     verify_snapshot,
 )
-from financeos.network.reconstruct import InterbankMarginals, interbank_marginals
+from financeos.network.reconstruct import IntragroupPosition, InterbankMarginals, interbank_marginals
 
 REPO = Path(__file__).resolve().parents[3]
 DEFAULT_BANKS_DIR = REPO / "data" / "external" / "banks" / "2025"
@@ -102,6 +110,16 @@ class BankBuild:
     # Empty if they cannot be built (e.g. a missing interbank value); the reason is in ``interbank_error``.
     interbank: dict[str, InterbankMarginals]
     interbank_error: str | None
+    # ADR-0022 / ADR-0023: positions removed per intragroup mode ("parent_removed" = main, used in
+    # ``interbank`` for creditor_exact and debtor_exact; "group_removed" = robustness b), the per-bank check
+    # against the SNB list, and why a mode could not be formed (missing or unverified fields).
+    intragroup: dict[str, tuple[IntragroupPosition, ...]]
+    intragroup_check: pd.DataFrame
+    intragroup_missing: dict[str, list[str]]
+    # Robustness rows of ADR-0022 point 4 (creditor_exact): "intragroup_kept" (a), "intragroup_group_removed"
+    # (b). A row that cannot be built is absent and its reason is in ``interbank_variant_errors``.
+    interbank_variants: dict[str, InterbankMarginals]
+    interbank_variant_errors: dict[str, str]
 
 
 def label_public(bank_id: str) -> str:
@@ -172,6 +190,66 @@ def _allocate_cantonal(
             out[b][k] += add
             room[k] -= add
     return out
+
+
+# Kind of each extract field pair in ``INTRAGROUP_PAIRS`` (same order).
+INTRAGROUP_KINDS = ("parent", "subsidiary", "affiliated")
+
+
+def _intragroup_positions(
+    extracts: dict[str, BankExtract], verified: dict[str, dict[str, float | None]],
+    uid_of: dict[str, str | None], listed: dict[str, ListedBank],
+) -> tuple[dict[str, tuple[IntragroupPosition, ...]], pd.DataFrame, dict[str, list[str]]]:
+    """Intragroup positions per mode from verified extract fields and the SNB list (ADR-0022, ADR-0023).
+
+    Parent link and its category come from the SNB list (column "UID of the highest group entity in
+    Switzerland" differs from the bank's own UID; category = column "Bank category of highest group
+    entity"). A cited parent position for a bank without such a link, or a structural zero for a bank with
+    one, is a ``BuildError``. A missing or unverified value makes the mode unavailable (listed in the
+    third return value), never 0. Subsidiary / affiliated positions (robustness b) have the bank's own
+    category as counterpart category (ADR-0022 point 4).
+    """
+    parent: list[IntragroupPosition] = []
+    group: list[IntragroupPosition] = []
+    missing: dict[str, list[str]] = {"parent_removed": [], "group_removed": []}
+    rows: list[dict[str, Any]] = []
+    for b in sorted(extracts):
+        ex, vals = extracts[b], verified[b]
+        label, code = label_public(b), CODE_BY_GROUP[ex.category]
+        uid = uid_of[b]
+        lb = listed.get(uid) if uid is not None else None
+        has_parent = lb is not None and lb.has_parent
+        parent_code = CODE_BY_GROUP[lb.parent_group] if lb is not None and has_parent else None
+        row: dict[str, Any] = {"label": label, "category": code,
+                               "snb_list": "no UID" if lb is None else ("parent" if has_parent else "none"),
+                               "parent_category": parent_code}
+        for (fa, fl), kind in zip(INTRAGROUP_PAIRS, INTRAGROUP_KINDS, strict=True):
+            x, y = vals.get(fa), vals.get(fl)
+            row[f"{kind}_due_from"], row[f"{kind}_due_to"] = x, y
+            if x is None or y is None:
+                why = "not extracted" if fa not in ex.fields else "missing or not verified"
+                missing["group_removed"].append(f"{label} {kind} ({why})")
+                if kind == "parent":
+                    missing["parent_removed"].append(f"{label} parent ({why})")
+                continue
+            if kind == "parent":
+                cited = bool(ex.fields[fa].sources or ex.fields[fl].sources)
+                if not has_parent and (x > 0 or y > 0):
+                    raise BuildError(f"{b}: parent-bank positions given but the SNB list shows no other "
+                                     "highest group entity (ADR-0023)")
+                if has_parent and not cited:
+                    raise BuildError(f"{b}: the SNB list shows a highest group entity; the parent-bank "
+                                     "positions must cite the related-party note, not a structural zero")
+                if has_parent:
+                    assert parent_code is not None
+                    pos = IntragroupPosition(label, code, parent_code, float(x), float(y), kind)
+                    parent.append(pos)
+                    group.append(pos)
+            elif x > 0 or y > 0:
+                group.append(IntragroupPosition(label, code, code, float(x), float(y), kind))
+        rows.append(row)
+    modes = {"kept": (), "parent_removed": tuple(parent), "group_removed": tuple(group)}
+    return modes, pd.DataFrame(rows), missing
 
 
 def build(
@@ -353,15 +431,32 @@ def build(
     home_df = pd.DataFrame(home, columns=["label", "canton", "mortgages", "home_alloc", "home_share",
                                           "capped"])
     ib_shares = domestic_shares(snb_dir / "babilpobgua.csv", snapshot.year)
+    intragroup, ig_check, ig_missing = _intragroup_positions(extracts, verified, uid_of, listed)
     interbank: dict[str, InterbankMarginals] = {}
     interbank_error = None
     try:
-        interbank = {m: interbank_marginals(table, ib_shares, method=m)
-                     for m in ("creditor_exact", "debtor_exact", "proportional")}
+        if ig_missing["parent_removed"]:
+            raise ValueError("intragroup positions (ADR-0022) missing for "
+                             + "; ".join(ig_missing["parent_removed"]))
+        main = intragroup["parent_removed"]
+        interbank = {m: interbank_marginals(table, ib_shares, method=m, intragroup=main)
+                     for m in ("creditor_exact", "debtor_exact")}
+        # the proportional placeholder (ADR-0018 4b) has no EXT, so no intragroup netting (ADR-0023)
+        interbank["proportional"] = interbank_marginals(table, ib_shares, method="proportional")
     except ValueError as err:  # reported in the manifest and the report, never patched
-        interbank_error = str(err)
+        interbank, interbank_error = {}, str(err)
+    variants: dict[str, InterbankMarginals] = {}
+    variant_errors: dict[str, str] = {}
+    for name, mode in (("intragroup_kept", "kept"), ("intragroup_group_removed", "group_removed")):
+        try:
+            if mode == "group_removed" and ig_missing["parent_removed"]:
+                raise ValueError("parent-bank positions missing: " + "; ".join(ig_missing["parent_removed"]))
+            variants[name] = interbank_marginals(table, ib_shares, method="creditor_exact",
+                                                 intragroup=intragroup[mode])
+        except ValueError as err:
+            variant_errors[name] = str(err)
     return BankBuild(table, pd.DataFrame(recon), cross_df, share_year, home_df, dict(sorted(inputs.items())),
-                     interbank, interbank_error)
+                     interbank, interbank_error, intragroup, ig_check, ig_missing, variants, variant_errors)
 
 
 def build_bank_table(
@@ -469,46 +564,114 @@ def render_report(bb: BankBuild, manifest: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _intragroup_lines(bb: BankBuild, m: InterbankMarginals) -> list[str]:
+    """Report section 6.1 (ADR-0022 point 5): removed positions, SNB-list check, category values netted."""
+    lines = ["", "### 6.1 Intragroup positions removed from the network (ADR-0022)", "",
+             "SNB list (verzbankenkonzern, column 'UID of the highest group entity in Switzerland'): "
+             "`parent` = another entity heads the bank's group in Switzerland, its category from column "
+             "'Bank category of highest group entity'; `none` = the bank heads its own group; `no UID` = not "
+             "in the list (reason in snb_list). Positions from the related-party note (extract fields, "
+             "ADR-0023); n/a = not extracted. Main specification removes the parent positions only.", "",
+             "| label | category | SNB list | parent category | parent due from | parent due to | "
+             "subsidiary due from / to | affiliated due from / to |",
+             "| --- | --- | --- | --- | ---: | ---: | ---: | ---: |"]
+
+    def amt(x: Any) -> str:
+        return "n/a" if x is None or (isinstance(x, float) and math.isnan(x)) else _fmt(float(x))
+
+    for _, r in bb.intragroup_check.sort_values("label").iterrows():
+        pc = r.parent_category if isinstance(r.parent_category, str) else ""
+        lines.append(f"| {r.label} | {r.category} | {r.snb_list} | {pc} | {amt(r.parent_due_from)} | "
+                     f"{amt(r.parent_due_to)} | {amt(r.subsidiary_due_from)} / {amt(r.subsidiary_due_to)} | "
+                     f"{amt(r.affiliated_due_from)} / {amt(r.affiliated_due_to)} |")
+    net = (m.share_source or {}).get("intragroup_netting")
+    if not net:
+        return lines + ["", "No position removed."]
+    before = net["before"]
+    cats = sorted(set(net["claims_removed"]) | set(net["liabilities_removed"]))
+    after = (m.share_source or {})["categories"]
+    lines += ["", "Category values netted (bank side in its category, mirror side in the parent's category; "
+              "[ASSUMPTION] the positions are domestic). CHF mn.", "",
+              "| category | FBA domestic before | removed | after | FBA total after | VBA domestic before | "
+              "removed | after | VBA total after |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for c in [*cats, ALL_BANKS]:
+        ra = net["claims_removed"].get(c, 0.0) if c != ALL_BANKS else sum(net["claims_removed"].values())
+        rl = (net["liabilities_removed"].get(c, 0.0) if c != ALL_BANKS
+              else sum(net["liabilities_removed"].values()))
+        lines.append(f"| {c} | {_fmt(before['claims_domestic'][c])} | {_fmt(ra)} | "
+                     f"{_fmt(after[c]['claims_domestic'])} | {_fmt(after[c]['claims_total'])} | "
+                     f"{_fmt(before['liabilities_domestic'][c])} | {_fmt(rl)} | "
+                     f"{_fmt(after[c]['liabilities_domestic'])} | {_fmt(after[c]['liabilities_total'])} |")
+    return lines
+
+
 def _interbank_section(bb: BankBuild) -> list[str]:
-    """Report section 6 (ADR-0018 point 5): category shares, T_A, T_L, EXT per node, robustness totals."""
+    """Report section 6 (ADR-0018 point 5, ADR-0022 point 5): intragroup netting, shares, T_A, T_L, EXT."""
+    head = ["", "## 6. Interbank network marginals (ADR-0018, ADR-0022)"]
     if bb.interbank_error is not None or "creditor_exact" not in bb.interbank:
-        return ["", "## 6. Interbank network marginals (ADR-0018)", "",
-                f"Not built: {bb.interbank_error}"]
+        return head + ["", f"Not built: {bb.interbank_error}"] + _robustness_lines(bb)
     m = bb.interbank["creditor_exact"]
     src = m.share_source or {}
     cats = src.get("categories", {})
-    lines = ["", "## 6. Interbank network marginals (ADR-0018)", "",
-             f"Domestic shares per SNB category from {src.get('source')} {src.get('year')} "
-             "(INLANDAUSLAND I / T; FBA = due from banks, VBA = due to banks) [ASSUMPTION: one share per "
-             "category]. Main method `creditor_exact`: the network volume T_A = sum of domestic claims; each "
-             "node owes l_i x T_A / T_L inside the network and the rest of its domestic plus all foreign "
-             "liabilities to banks to the external creditor EXT. No balance-sheet number changes.", "",
-             "| category | FBA domestic | FBA total | claims share | VBA domestic | VBA total | "
-             "liabilities share |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    lines = head + _intragroup_lines(bb, m)
+    lines += ["", "### 6.2 Domestic shares and network volume", "",
+              f"Domestic shares per SNB category from {src.get('source')} {src.get('year')} "
+              "(INLANDAUSLAND I / T; FBA = due from banks, VBA = due to banks), after the intragroup netting "
+              "of 6.1 [ASSUMPTION: one share per category]. Main method `creditor_exact`: the network "
+              "volume T_A = sum of domestic claims; each node owes l_i x T_A / T_L inside the network and "
+              "the rest of its domestic liabilities, all foreign liabilities to banks and the removed "
+              "intragroup liabilities to the external creditor EXT; removed intragroup claims stay external "
+              "assets at book. No balance-sheet number changes.", "",
+              "| category | FBA domestic | FBA total | claims share | VBA domestic | VBA total | "
+              "liabilities share |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for code, v in cats.items():
         lines.append(f"| {code} | {_fmt(v['claims_domestic'])} | {_fmt(v['claims_total'])} | "
                      f"{v['claims_share']:.4f} | {_fmt(v['liabilities_domestic'])} | "
                      f"{_fmt(v['liabilities_total'])} | {v['liabilities_share']:.4f} |")
     ext_total = _fmt(float(m.ext_liabilities.sum()))
+    vol = float(m.assets.sum())
+    top_a, top_l = float(m.assets.max()) / vol, float(m.liabilities.max()) / vol
     lines += ["", f"T_A (domestic claims, all nodes) = {_fmt(m.total_claims_domestic)}; T_L (domestic "
               f"liabilities, all nodes) = {_fmt(m.total_liabilities_domestic)}; in-network share of domestic "
-              f"liabilities T_A / T_L = {m.factor:.4f}; owed to EXT in total = {ext_total}.",
-              "", "| label | reported due from banks | network claims | foreign claims | "
-              "reported due to banks | network liabilities | EXT domestic | EXT foreign | EXT total |",
-              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+              f"liabilities T_A / T_L = {m.factor:.4f}; owed to EXT in total = {ext_total}. Largest node "
+              f"share of the network volume: claims {top_a:.3f}, liabilities {top_l:.3f}.",
+              "", "| label | reported due from banks | intragroup claims | network claims | foreign claims | "
+              "reported due to banks | intragroup liabilities | network liabilities | EXT domestic | "
+              "EXT foreign | EXT total |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     assert m.reported_assets is not None and m.reported_liabilities is not None
     assert m.foreign_assets is not None and m.foreign_liabilities is not None and m.ext_domestic is not None
+    zero = np.zeros(len(m.labels))
+    ig_a = m.intragroup_assets if m.intragroup_assets is not None else zero
+    ig_l = m.intragroup_liabilities if m.intragroup_liabilities is not None else zero
     ext = m.ext_liabilities
     for i in sorted(range(len(m.labels)), key=lambda k: m.labels[k]):
-        lines.append(f"| {m.labels[i]} | {_fmt(m.reported_assets[i])} | {_fmt(m.assets[i])} | "
-                     f"{_fmt(m.foreign_assets[i])} | {_fmt(m.reported_liabilities[i])} | "
+        lines.append(f"| {m.labels[i]} | {_fmt(m.reported_assets[i])} | {_fmt(ig_a[i])} | "
+                     f"{_fmt(m.assets[i])} | {_fmt(m.foreign_assets[i])} | "
+                     f"{_fmt(m.reported_liabilities[i])} | {_fmt(ig_l[i])} | "
                      f"{_fmt(m.liabilities[i])} | {_fmt(m.ext_domestic[i])} | "
                      f"{_fmt(m.foreign_liabilities[i])} | {_fmt(ext[i])} |")
-    lines += ["", "Robustness (ADR-0018 point 4): network volume, factor and total owed to EXT.", "",
-              "| method | network volume | factor | EXT total |", "| --- | ---: | ---: | ---: |"]
-    for name, mm in bb.interbank.items():
+    return lines + _robustness_lines(bb)
+
+
+def _robustness_lines(bb: BankBuild) -> list[str]:
+    lines = ["", "### 6.3 Robustness (ADR-0018 point 4, ADR-0022 point 4)", "",
+             "Network volume, factor and total owed to EXT. Main intragroup treatment (parent positions "
+             "removed) for creditor_exact and debtor_exact; `proportional` is the old placeholder without "
+             "EXT and without netting (ADR-0023). `intragroup_kept` = (a), PR #9 behaviour; "
+             "`intragroup_group_removed` = (b), subsidiary and affiliated positions also removed.", "",
+             "| row | network volume | factor | EXT total |", "| --- | ---: | ---: | ---: |"]
+    for name, mm in [*bb.interbank.items(), *bb.interbank_variants.items()]:
         lines.append(f"| {name} | {_fmt(float(mm.assets.sum()))} | {mm.factor:.4f} | "
                      f"{_fmt(float(mm.ext_liabilities.sum()))} |")
+    for name in bb.interbank_variant_errors:
+        lines.append(f"| {name} | not built | | |")
+    if bb.interbank_variant_errors:
+        lines += [""] + [f"- {name} not built: {err}" for name, err in bb.interbank_variant_errors.items()]
+    missing = bb.intragroup_missing.get("group_removed", [])
+    if missing and "intragroup_group_removed" not in bb.interbank_variant_errors:
+        lines += ["", "Positions not extracted (not removed in (b)): " + ", ".join(missing) + "."]
     return lines
 
 
@@ -532,6 +695,15 @@ def write_outputs(
         "reconcile_rtol": RECONCILE_RTOL, "reconciliation_a30": a30, "inputs": bb.inputs,
         "interbank": {name: m.provenance() for name, m in bb.interbank.items()},
         "interbank_error": bb.interbank_error,
+        "intragroup": {
+            "adr": "ADR-0022, ADR-0023", "main_mode": "parent_removed",
+            "positions": {mode: [asdict(p) for p in pos] for mode, pos in bb.intragroup.items()},
+            "snb_list_check": [{k: _canonical(v) for k, v in r.items()}
+                               for r in bb.intragroup_check.to_dict(orient="records")],
+            "missing": bb.intragroup_missing,
+            "variants": {name: m.provenance() for name, m in bb.interbank_variants.items()},
+            "variant_errors": bb.interbank_variant_errors,
+        },
     }
     t.to_parquet(out_dir / "bank.parquet", index=False)
     bb.reconciliation.to_csv(out_dir / "reconciliation.csv", index=False)
