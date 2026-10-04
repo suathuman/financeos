@@ -174,8 +174,21 @@ def _figures(run_dir: Path) -> list[Path]:
 
 
 def cmd_figures(args: argparse.Namespace) -> int:
-    for f in _figures(Path(args.run_dir)):
+    """Redraw the figures from the run's tables; the manifest's file hashes are updated and the redraw is
+    recorded (git hash, time), so the manifest always describes the files next to it."""
+    import json
+
+    run_dir = Path(args.run_dir)
+    figs = _figures(run_dir)
+    for f in figs:
         print(f)
+    mpath = run_dir / "manifest.json"
+    if mpath.exists():
+        man = json.loads(mpath.read_text())
+        for f in figs:
+            man["files"][f"figures/{f.name}"] = {"sha256": X.sha256_file(f), "bytes": f.stat().st_size}
+        man.setdefault("figures_redrawn", []).append({"git": git_hash(), "utc": _now()})
+        X.write_json(mpath, man)
     return 0
 
 

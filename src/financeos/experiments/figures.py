@@ -18,6 +18,7 @@ import pandas as pd
 SERIES = ("#2a78d6", "#eb6834", "#1baf7a")  # categorical slots 1-3 (validated all-pairs, light surface)
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 SHOCK_ORDER = ("rate", "housing", "liquidity", "combined")
+SHORT = {"shock.type": "shock", "ai_signal.reaction_threshold": "tau_AI (UNSOURCED)"}  # panel titles
 EQUAL_RTOL = 1e-9  # band narrower than this (relative): the extreme network names carry no information
 
 
@@ -122,7 +123,7 @@ def rho_figure(
             ax.set_facecolor(SURFACE)
             sub = df[(df[rk] == r) & (df[ck] == c)]
             data += [{**d, rk: r, ck: c} for d in band_panel(ax, sub, "rho_A", lk, lv, annotate=lv[-1])]
-            ax.set_title(f"{ck} = {c}, {rk} = {r}", fontsize=8, color=INK)
+            ax.set_title(f"{SHORT.get(ck, ck)} = {c}\n{SHORT.get(rk, rk)} = {r}", fontsize=8, color=INK)
             ax.grid(True, color=GRID, lw=0.6)
             ax.tick_params(labelsize=7, colors=INK2)
             for s in ax.spines.values():
