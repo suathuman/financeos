@@ -185,6 +185,11 @@
   SE, Prop. 1 reproduced). Findings: multi-step L_sys monotonicity with fire sales is not guaranteed (G74);
   maxent RAS fails when marginals force a zero pair (G75, random states only). `make check` green: 518 tests.
 
+- 2026-10-04 local review of PR #12 (no credit): ADR-0029..0031 and the loop in `engine/run.py` read; order of
+  a step, stop rule (exact fixed point, non-negative losses so the change term cannot cancel), refusal of null
+  parameters and the gamma = 1 nesting mapping (phi = c A0 / Lb, no convexity added to the engine) checked.
+  `make check` green locally (518). Merged.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
