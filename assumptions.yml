@@ -22,11 +22,11 @@ credit:
   loss_steps: 1                         # [ASSUMPTION] scenario loss recognised at step 1 (ADR-0032 pt 5, G78)
   macro_sd: 0.0                         # fixed scenario (ADR-0032 pt 4)
 housing:                                # spec 5.3.1, ADR-0040; each equals housing.<key> in base.yaml
-  credit_elasticity: null               # eta, house-price growth per unit of mortgage credit growth, no source (G11)
-  origination_rate: null                # o, gross new mortgage lending per step / t = 0 book, no source (G95)
-  ltv: null                             # t = 0 loan-to-value buckets, no source (G96)
-  ltv_weights: null                     # exposure shares of the LTV buckets, no source (G96)
-  sale_cost: null                       # c, share of collateral value lost in a forced sale, no source (G96)
+  credit_elasticity: 0.12               # eta: Favara & Imbs (2015) IV elasticity 0.12 (ADR-0039 pt 1)
+  origination_rate: 0.000564900384863  # o: SNB babilhypisdpua net growth 2025 / 52, lower bound (ADR-0039 pt 2)
+  ltv: [0.2, 0.45, 0.55, 0.65, 0.75, 0.85]   # PBZ cover pool 30.09.2025 bucket midpoints, top closed at 0.9 (ADR-0039 pt 3)
+  ltv_weights: [0.108454326587, 0.122045011956, 0.210409117427, 0.321813296522, 0.199809368863, 0.0374688786452]
+  sale_cost: 0.28                       # c: Campbell, Giglio & Pathak foreclosure discount (NBER w14866) (ADR-0039 pt 4)
 shocks:
   # SNB FSR 2026 (pp. 39-40) defines five stress scenarios in words only and publishes no numeric
   # parameters; "The interest rate shock scenario is the most relevant for domestically focused banks"
@@ -59,9 +59,9 @@ liquidity:
 ai_signal:                              # spec 5.5.1, ADR-0035; each equals ai_signal.<key> in base.yaml
   observable: price                     # public stress index S_t (ADR-0035 pt 1); failures = robustness
   reaction_threshold: null              # tau_AI on the model's reading of S, no source (G83)
-  noise_scale: null                     # kappa, log misreading per unit of sigma_i, no source (G83)
-  lending_cut: null                     # k_cut, no source (G84)
-  securities_sale: null                 # s_sell, share of t = 0 holdings sold when reacting, no source (G84)
+  noise_scale: 0.283803028857       # kappa: BCBS RCAP 2013 cross-bank CV 23% at sigma_H (ADR-0039 pt 6)
+  lending_cut: 0.082                    # k_cut: Puri, Rocholl & Steffen DID 8.2% (ADR-0039 pt 7)
+  securities_sale: 0.0                  # s_sell: no evidence of net bank selling (Abbassi et al.) (ADR-0039 pt 8)
 failure:
   solvency_threshold: 0.0               # alt: regulatory_minimum = 0.08 (CAO Art. 42(1)(b), ADR-0038 pt 8)
   deadweight_cost_rate: 0.10            # c_dw x t = 0 total assets: RAMSI after James 1991 (ADR-0038 pt 9)

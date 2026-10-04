@@ -86,14 +86,15 @@ def test_base_matches_assumptions_file():
     ai = a["ai_signal"]
     assert cfg.public_signal.observable == ai["observable"] == "price"
     for key in ("reaction_threshold", "noise_scale", "lending_cut", "securities_sale"):
-        assert getattr(cfg.ai_signal, key) == ai[key] is None, key
+        assert getattr(cfg.ai_signal, key) == ai[key], key
+    assert ai["reaction_threshold"] is None  # no source (G83, ADR-0039 pt 9)
     assert cfg.deposit_run.on_public_signal is a["liquidity"]["run_on_public_signal"] is False
     assert cfg.deposit_run.signal_threshold == a["liquidity"]["run_signal_threshold"] is None
-    # housing channel (ADR-0040; G11, G95, G96): no sourced value, null in both files
+    # housing channel (ADR-0040; values ADR-0039, pinned in tests/test_parameter_mapping.py)
     got = dataclasses.asdict(cfg.housing)
-    assert got == a["housing"]
+    assert {k: list(v) if isinstance(v, tuple) else v for k, v in got.items()} == a["housing"]
     assert set(got) == {"credit_elasticity", "origination_rate", "ltv", "ltv_weights", "sale_cost"}
-    assert all(v is None for v in got.values())
+    assert all(v is not None for v in got.values())
 
 
 @pytest.mark.parametrize(("override", "match"), [

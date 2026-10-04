@@ -2,6 +2,11 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Parameter mapping for the housing and AI-signal channels (ADR-0039, local session): eta 0.12 (Favara-Imbs),
+  o = SNB net mortgage growth 2025 / 52, LTV buckets from the Pfandbriefzentrale cover pool 30.09.2025, sale
+  cost 0.28 (Campbell-Giglio-Pathak); kappa from the BCBS RCAP cross-bank dispersion (23%), k_cut 0.082
+  (Puri-Rocholl-Steffen), s_sell 0 (no evidence of net bank selling). tau_AI and s_run stay null. Evidence in
+  `docs/PARAMETER_SOURCES.md` sections 6-7. G11, G84, G95, G96 closed; G83 narrowed; G91, G92 opened.
 - Parameter mapping (ADR-0038, local session): base values for the fire-sale, run, deadweight and credit-segment
   parameters from the checked sources of `docs/PARAMETER_SOURCES.md`. Fire-sale depth 345,809 CHF mn (all
   holdings sold halve the price, Cifuentes-Ferrucci-Shin), theta 1; omega = 1 - 0.9^(7/30) (LiqO Annex 2

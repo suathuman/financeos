@@ -99,3 +99,37 @@ a stated mapping (e.g. affordability via loan-to-income) or keep them as an expl
   for applicants: the ADR must fix d so that the approved pool's PD under the in-house model matches, and say so.
 - IRB PDs are one-year, through-the-cycle, and floored; ZKB is a single cantonal bank in a benign period.
   Approval shares from SECO are conditional on applying (selection), so they are an upper bound.
+
+## 6. Housing channel (G11, G95, G96; mapping ADR-0039)
+
+Search date 2026-10-04 (second local round). Status as above.
+
+| Source | Values | Location | Status |
+| --- | --- | --- | --- |
+| Pfandbriefzentrale der schweizerischen Kantonalbanken, Deckungsstock 30.09.2025. https://pfandbriefzentrale.ch/wp-content/uploads/2025/10/2025-1030-PBZ-Deckungsstockreporting-2025_de.pdf | volume by LTV bucket (CHF mn): 0-<40% 13,199; 40-<50% 14,853; 50-<60% 25,607; 60-<70% 39,165; 70-<80% 24,317; >=80% 4,560; total 121,701; "Durchschnittlich gewichteter Loan-to-Value: 59,4 %"; residual maturity < 1 year 15.3% of volume | PDF p. 9 (section 3.8), p. 10 (section 3.10) | CHECKED (LTV); OPENED (maturity) |
+| SNB Financial Stability Report 2026 | SBVg self-regulation: "minimum down payment of 10% and amortisation to two-thirds of the lending value within 15 years" | footnote 13, p. 16 | OPENED |
+| SNB data portal, cube `babilhypisdpua` (domestic mortgage claims, all banks, CHF mn). https://data.snb.ch/api/cube/babilhypisdpua/data/csv/en?dimSel=INLANDAUSLAND(I),BANKENGRUPPE(S10) | end-2024 1,206,990.6; end-2025 1,242,445.8 (net growth 2.94%) | fetched 2026-10-04 | CHECKED |
+| Campbell, Giglio & Pathak, "Forced Sales and House Prices", NBER WP 14866 (2009); AER 101(5), 2011. https://www.nber.org/system/files/working_papers/w14866/w14866.pdf | "Foreclosure discounts are particularly large on average at 28% of the value of a house" (published abstract: 27%, not checked) | WP abstract, PDF p. 2 | CHECKED (WP) |
+| Favara & Imbs, "Credit Supply and the Price of Housing", AER 105(3), 2015; WP May 2014. http://www.jeanimbs.com/papers2_files/Favara_Imbs_May2014.pdf | "The elasticity estimates are remarkably stable, at 0.12"; Table 5 IV coefficients 0.134 / 0.141 / 0.120; peak response about 0.2 after two years | WP PDF p. 24, p. 35 | CHECKED (0.12, Table 5); OPENED (0.2) |
+| Basten & Koch, J. Housing Econ. 30 (2015) / BIS WP 555 | "1% higher house prices imply 0.52% higher mortgage amounts" (reverse direction; no eta) | abstract | OPENED |
+
+Not found: Swiss forced-auction discount; Swiss credit-to-price elasticity; loan-level LTV tables of whole
+bank books (LUKB publishes tranche shares, not loan shares).
+
+## 7. AI-signal channel (G83, G84; mapping ADR-0039)
+
+| Source | Values | Location | Status |
+| --- | --- | --- | --- |
+| Puri, Rocholl & Steffen, NBER WP 16967 (JFE 100(3), 2011). https://www.nber.org/system/files/working_papers/w16967/w16967.pdf | "The DID estimate of 8.2% is highly significant" (consumer lending of affected vs unaffected German savings banks) | WP PDF p. 21 | CHECKED |
+| Ivashina & Scharfstein, "Bank lending during the financial crisis of 2008", JFE 97 (2010). https://www.hbs.edu/ris/Publication%20Files/Bank%20LendingDuring%20The%20Financial%20Crisis%202008_423edf8e-e0ff-4791-8018-eb5287c5d12d.pdf | new loans to large borrowers fell by 47% in 2008Q4 vs the prior quarter; median-deposit bank cut monthly originations by 36% | p. 319 (PDF p. 1), p. 320 (PDF p. 2) | CHECKED |
+| Abbassi, Iyer, Peydró & Tous, WP Feb 2015 (JFE 121(3), 2016). https://rajkamaliyer.github.io/Security.pdf | trading banks: securities "from 19% in the pre-crisis period to 23% during the crisis"; lending of trading banks "five percentage points lower" | WP PDF p. 4, p. 22 | CHECKED |
+| SNB Financial Stability Report 2009. https://www.snb.ch/public/asset/en/www-snb-ch/publications/financial-stability-report/2009/stabrep_2009/publications0_en/stabrep_2009.en.pdf | credit standards "remained almost unchanged in Switzerland for most of 2008", slightly tighter in 2008Q4 and 2009Q1 (SNB lending survey) | PDF p. 18 (printed p. 16) | CHECKED |
+| SNB Financial Stability Report 2020 | COVID-19 bridging loans ~125,000 loans, ~CHF 13.5bn; "no evidence that credit rationing is taking place" | text | OPENED |
+| FSB, Holistic Review of the March Market Turmoil (2020). https://www.fsb.org/wp-content/uploads/P171120-2.pdf | selling mainly by funds and foreign holders (~USD 300bn Treasuries in March 2020); no bank share | p. 30 | OPENED |
+| BCBS RCAP, Analysis of RWA for market risk (2013). https://www.bis.org/publications/201301-implementation-reports-rcap-analysis-risk-weighted-assets-market-risk.pdf | same diversified portfolio across banks: Stdev/Mean 31%, 23% with equal multipliers; 27% of variability due to multiplier choice | Table 1-2, PDF p. 31 (printed p. 27) | CHECKED |
+| EBA 2022 Market Risk Benchmarking (EBA/REP/2023/08) | VaR / sVaR interquartile dispersion 21% / 28% | PDF p. 12 | OPENED |
+| ECB Bank Lending Survey Jan 2009 | net 64% of banks tightened standards for enterprise loans in 2008Q4 (share of banks, not size of cut) | p. 3 | OPENED |
+| Adrian & Shin, NY Fed SR 328 | procyclical leverage from VaR (continuous rule, no drawdown trigger) | p. 20 | OPENED |
+
+Not found: any published drawdown threshold at which banks de-risk (tau_AI, G83); any share of securities
+sold by commercial banks in a stress episode (net selling not observed in the sources above).

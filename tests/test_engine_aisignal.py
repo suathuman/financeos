@@ -513,8 +513,8 @@ def test_null_signal_parameters_are_refused_naming_the_gap(ai, match):
 
 def test_base_yaml_signal_section_is_refused():
     s = random_state(0, 5)
-    cfg = credit_config(s, channels={"ai_signal": True})  # base.yaml ai_signal values: all null
-    with pytest.raises(EngineConfigError, match=r"G83, G84"):
+    cfg = credit_config(s, channels={"ai_signal": True})  # base.yaml: reaction_threshold null (ADR-0039 pt 9)
+    with pytest.raises(EngineConfigError, match=r"G83"):
         _run(cfg, s)
 
 
