@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-04 · **Milestone:** M2 (M1 done 2026-10-03) · **Version:** 0.0.2 (+ unreleased docs)
+**Date:** 2026-10-04 · **Milestone:** M3 started (M2 core done; Gate G1 sign-off open) · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -190,15 +190,32 @@
   parameters and the gamma = 1 nesting mapping (phi = c A0 / Lb, no convexity added to the engine) checked.
   `make check` green locally (518). Merged.
 
+- 2026-10-04 cloud (branch m3-credit-decisions): M3 `credit.decisions` done, spec first (2.1 added; 4.2, 6.1, 7,
+  12 extended) with ADR-0032 (books, loss law, factor mapping, timing, config keys), ADR-0033 (adoption,
+  providers, rest nodes, draw order), ADR-0034 (lending stop, `check_run`). `CreditShock` is the engine's shock
+  input: books = reported mortgage / corporate books (static, no origination), large-pool loss law with theta in
+  closed form (= `two_bank_theta` to 1e-9), shock magnitudes -> factor through per-segment loadings, rest nodes
+  in-house (mean over b), one realization per run in a fixed draw order. Every segment parameter (approval
+  share, macro loading, default threshold, LGD, two loadings) has no source: null in base.yaml, refused with the
+  gap named (G76, G77). ADR-0007 neutralities are now non-trivial Hypothesis properties on full runs; theta = 0
+  -> rho_A irrelevant at every alpha (Prop. 3 in the engine); nesting test second path passes (draw by draw and
+  within 4 SE of `two_bank_theta`; rho_A raises only joint failure, Prop. 4(b)). Lending stop recorded; no
+  balance-sheet effect while the book is static (G81). Findings: one rest node has a corporate book of -2e-10
+  CHF mn (state tolerance; treated as empty, no value changed); the pilot grid has no theta, so its rho_A sweep
+  would be flat by construction (G82). `make check` green: 587 tests.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
-- Cloud next (M3): `credit.decisions` as a `ShockInput` (spec 2, large-pool limit, theta of ADR-0017), then
-  `engine.aisignal` (defines the public signal, G71); extend the cross-check when default costs propagate
-  (ADR-0024 consequences, G67).
+- Cloud next (M3): `credit.housing` (spec 5.3: HPI update, mortgage LGD from collateral; G11, G51), then
+  `engine.aisignal` (defines the public signal, G71, and the lending cut, G81); extend the cross-check when
+  default costs propagate (ADR-0024 consequences, G67).
+- Before the pilot: theta (and beta_spread) in the pilot grid (G82); sourced or explicitly swept credit segment
+  parameters (G76, G77).
 - Before the pilot: G73 (pilot config that the engine can run), G74 (monotonicity), G75 (RAS forced zeros).
 - Local: sourced ranges for G64 (price impact/depth), G65 (run), G66 (regulatory minimum), G67 (resolution
-  costs); G69 (LIQ1 Level 1/2 split).
+  costs); G69 (LIQ1 Level 1/2 split); G76 (LGD, baseline PD, macro loading, approval share per segment) and G77
+  (PD sensitivity to rate / house-price shocks).
 - Local: G60 (bank-level domestic/foreign split); extend the bank sample to 20-30 banks (G43); G40
   database searches; G45 parent-company figures.
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
@@ -222,8 +239,13 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10), combined; system-state task started | 16 | 205 |
 | 2026-10-04 | Cloud: SystemState, fire-sale, liquidity, failure rules (m2-system-state) | (Suat to fill) | - |
 | 2026-10-04 | Cloud: engine.run loop, invariants, nesting test (m2-engine-run) | (Suat to fill) | - |
+| 2026-10-04 | Cloud: credit.decisions (m3-credit-decisions) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+9. The credit layer's segment parameters and shock loadings have no source (G76, G77), so until they do, every
+   engine loss level is a sweep over assumptions; and the scenario loss includes the losses expected without a
+   shock (G78). A referee will ask how a +200 bp shock maps to the default factor; the answer must be the
+   loading range with its source, reported with every result.
 8. Engine behaviour rules without sources: one pass per step (runs react with a one-step lag), no resolution
    regime (G72), no public distress signal (G71). Each was chosen as the option with no new parameter; a
    referee may ask for the within-step cascade and a resolution variant as robustness rows.

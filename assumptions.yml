@@ -8,6 +8,15 @@ credit:
   sigma_inhouse_range: [0.5, 1.0]       # [VERIFY]
   rho_shared_range: [0.0, 1.0]          # swept, ADR-0003
   lgd_mortgage_base: null               # [VERIFY] Swiss sources
+  # credit.decisions segment parameters (spec 2.1, ADR-0032): no sourced value yet (G76, G77). Each must
+  # equal credit.<segment>.<key> in base.yaml (tests/test_config.py). Candidate sources in G76 / G77.
+  segments:
+    mortgage: {approval_share: null, macro_loading: null, default_threshold: null, lgd: null,
+               macro_per_bp: null, macro_per_housing_drop: null}
+    corporate: {approval_share: null, macro_loading: null, default_threshold: null, lgd: null,
+                macro_per_bp: null, macro_per_housing_drop: null}
+  loss_steps: 1                         # [ASSUMPTION] scenario loss recognised at step 1 (ADR-0032 pt 5, G78)
+  macro_sd: 0.0                         # fixed scenario (ADR-0032 pt 4)
 housing:
   credit_price_elasticity_range: null   # [VERIFY] G11
 shocks:

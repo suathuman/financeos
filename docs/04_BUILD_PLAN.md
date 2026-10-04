@@ -34,7 +34,8 @@ Gate G0: toy shows (or fails to show) an interior optimum; result recorded eithe
 Gate G1: invariants pass; reconciliation within tolerance; nesting test vs toy model passes.
 
 ## M3 — AI channel + outcomes (5-20 Nov)
-- [ ] `credit.decisions` (spec 2) with provider groups; `credit.housing`
+- [x] `credit.decisions` (spec 2) with provider groups (2026-10-04: spec 2.1, ADR-0032..0034; `CreditShock` as engine shock input, large-pool theta law, ADR-0007 neutralities as Hypothesis properties, nesting test second path; segment parameters null until sourced, G76-G82)
+- [ ] `credit.housing` (spec 5.3: HPI update, mortgage LGD from collateral)
 - [ ] `engine.aisignal` (spec 5.5)
 - [ ] Outcome vector, DeltaL/SAR/tail, indices PC/MC/DC/ASCM/ABRI
 - [ ] Pilot grid run + runtime extrapolation

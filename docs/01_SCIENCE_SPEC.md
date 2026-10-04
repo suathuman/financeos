@@ -66,6 +66,54 @@ Loss for bank i in segment s: LGD_s(t) * sum over approved defaults * exposure.
 Basel IRB ASRF model; there rho is asset correlation, here decision-error correlation. Not the same
 object. Say so in every text that uses the analogy.
 
+### 2.1 Engine credit layer (`credit.decisions`, ADR-0032..0034)
+
+`CreditShock` is the engine's shock input (6.1) built from one config. Units: CHF mn; loss rates are
+fractions of a loan book; M in units of the systematic factor (sd 1).
+
+- **Book (ADR-0032 pt 1).** The approvals of section 6 step 2 are the reported loan books at t = 0: segment
+  `mortgage` = `mortgages`, segment `corporate` = `corporate_loans` (all non-mortgage customer loans, a
+  proxy, 03 section 7; there is no separate consumer segment). The credit layer sets the *quality* of each
+  book (which borrowers the rank rule with approval share a_s financed), never its size. No new loans are
+  originated over the horizon (static book) [ASSUMPTION, G81].
+- **Loss rate, large-pool limit (ADR-0017 pt 5, ADR-0032 pt 2).** For node i with error scale sigma_i,
+  model draw b in segment s and factor M_s: w = sigma_i sqrt(1 - theta), s_i = sigma_i sqrt(theta),
+  v = sqrt(1 + w^2); the rank cut-off tau solves (1/2) sum_{z = +/-1} Phi((tau - s_i b z) / v) = a_s; with
+  beta_z = beta_s + delta z (delta = `beta_spread`) and q_z = sqrt(2 - beta_z),
+
+      LR_is(M_s, b) = (LGD_s / a_s) (1/2) sum_{z = +/-1} Phi2( (sqrt(beta_z) M_s - d_s) / q_z, (tau - s_i b z) / v ; -1 / (q_z v) ),
+
+  the share of approved borrowers that default times LGD (default index x + sqrt(beta_z) M + sqrt(1 - beta_z)
+  eta > d_s, approval x + e < tau, both bivariate normal given (M, b, z)). This is equation (4) of the theory
+  note section 7 in closed form (Phi2 via Owen's T); `theory.two_bank_theta.loss_curve` is the test oracle.
+  The borrower-level errors (C, U) enter only through w; no granularity term (ADR-0017 pt 5).
+- **Model draws (ADR-0032 pt 3, ADR-0033 pt 4).** b_is = sqrt(rho_i) Bbar_{g(i),s} + sqrt(1 - rho_i)
+  Btilde_{i,s}; A: (sigma_A, rho_A), H: (sigma_H, 0), same theta. Separate draws per segment (a mortgage and
+  a corporate model are different models) [ASSUMPTION, less amplifying than one draw for both, G80].
+  Adopters of one provider share Bbar; providers are independent.
+- **Technology (ADR-0033).** Sample banks: k = floor(alpha n_banks + 1/2) adopters; `by_size`: largest
+  t = 0 total assets first (ties in table order) [ASSUMPTION]; `random`: the first k of a permutation drawn
+  from the run's generator. Adopters are spread over `credit.providers` round robin in adoption order.
+  Rest-of-system nodes are aggregates of many banks: in-house, LR = E_b[LR(M_s, b; sigma_H)] (independent b
+  average out) [ASSUMPTION, G79]; alpha refers to sample banks only.
+- **Scenario factor (ADR-0032 pt 4).** M_s = mu_s + macro_sd x epsilon with mu_s = `macro_per_bp`_s x
+  size_bp (types rate, combined) + `macro_per_housing_drop`_s x housing_drop (types housing, combined),
+  linear and additive [ASSUMPTION, G77]; epsilon ~ N(0, 1) common to both segments. Type `liquidity`: no
+  credit loss (ADR-0029 pt 2). Loadings >= 0, so a larger shock never lowers a loss rate.
+- **Loss and timing (ADR-0032 pt 5).** Scenario loss of node i: sum_s LR_is x book_is at t = 0, i.e. all
+  defaults among approved borrowers in the scenario (section 2 "Defaults under shock s"), including the part
+  expected without a shock [a provision-netted variant is G78]. Booked in equal parts at steps
+  1..`loss_steps`. LGD_s is a constant per segment until `credit.housing` links mortgage LGD to house prices.
+- **Draws and common random numbers (ADR-0033 pt 4).** One realization per run from the run's generator,
+  in a fixed order: epsilon; Bbar (providers x segments); Btilde (nodes x segments); a permutation of the
+  sample banks. Every alpha, rho_A, sigma, assignment and shock type uses the same draws, so the ADR-0007
+  neutralities hold bit for bit: alpha = 0 -> outcomes do not depend on rho_A; sigma_A = sigma_H and
+  rho_A = 0 -> outcomes do not depend on alpha. With theta = 0 and macro_sd = 0 the losses are deterministic
+  and do not depend on rho_A at any alpha (Prop. 3 in the engine).
+- **Lending stop (ADR-0034).** A failed bank originates no new loans. With the static book this has no
+  balance-sheet effect in this version; the layer records per step which sample banks lend (not failed at
+  the start of the step) for dCredit and the AI-signal channel.
+
 ## 3. Adoption decision (P1) and social optimum
 
 Each bank chooses technology T_i in {A, H} to minimize private expected cost:
@@ -144,8 +192,8 @@ nominal; NW_i < 0 iff i defaults or its senior creditors lose).
   into clearing in this version (Rogers-Veraart propagation is the 5.1 robustness spec and needs the
   ADR-0024 cross-check first). c_dw has no sourced value (G67).
 - What a failed bank does afterwards is set with `engine.run` (6.1, ADR-0029): no resolution action is
-  modelled; it keeps clearing and stays subject to the deposit and fire-sale rules (G72). The lending stop
-  comes with the credit layer (M3).
+  modelled; it keeps clearing and stays subject to the deposit and fire-sale rules (G72). It originates no
+  new loans (lending stop, 2.1, ADR-0034); its existing book keeps taking the scheduled credit losses.
 
 ## 5. Amplification channels (each switchable for ablation)
 
@@ -198,8 +246,10 @@ alternative contagion specification for robustness. Never stacked on top of Eise
 
 `run(config, state, network, shock, seed)`: `state` is a t = 0 `SystemState` (4.1) with fresh bookkeeping,
 `network` one reconstructed network X (X[i, j] = i lends to j) with the state's marginals, `shock` the shock
-input. Until the credit layer exists (M3) the shock input gives the direct credit losses per node and step
-(CHF mn, mortgages and corporate loans); in M3 `credit.decisions` produces the same input. Funding shock:
+input: the direct credit losses per node and step (CHF mn, mortgages and corporate loans), either given
+(`DirectLossShock`, tests and the nesting test) or produced by the credit layer (`credit.decisions.CreditShock`,
+section 2.1). Before step 1 the run asks the shock input to check that it was built for the run's config and
+state (`check_run`, ADR-0034 pt 3). Funding shock:
 `shock.funding_drop` x customer deposits for every node at step 1 when `shock.type` is `liquidity` or
 `combined`; `rate` and `housing` act only through credit losses; a `liquidity` shock has no credit losses.
 Steps t = 1..T (T = `time.steps`, the maximum number of rounds), one pass per step:
@@ -245,10 +295,10 @@ Per run (`engine.run.RunResult`, ADR-0029): F_n counts failed sample banks (rest
 book total assets of failed sample banks / those of all sample banks; failures are split by trigger
 (solvency, liquidity) with the step of each bank's first failure; TTF = first step with a failure (inf if
 none); LiqShort = sum over steps and nodes of the unmet need; the price path (t = 0..steps run), the
-clearing shortfall, `ros_insolvent` nodes and the number of steps are returned. dCredit needs the credit
-layer (M3); Tail is a statistic over seeds x networks, not a run output. L_sys is monotone in a larger
-credit shock within one step and, without fire sales and runs, over several steps (tested); with fire sales
-over several steps it is not guaranteed: units sold earlier escape later price falls, so their loss falls on
+clearing shortfall, `ros_insolvent` nodes and the number of steps are returned. dCredit needs new lending,
+which the static book of 2.1 does not have yet (G81); Tail is a statistic over seeds x networks, not a run
+output. L_sys is monotone in a larger credit shock within one step and, without fire sales and runs, over
+several steps (tested); with fire sales over several steps it is not guaranteed: units sold earlier escape later price falls, so their loss falls on
 outside buyers (ADR-0029 point 8, G74). Direct losses are monotone.
 
 ## 8. Measures
@@ -350,6 +400,14 @@ Experiment configs live in `experiments/configs/*.yaml`; the loader is the only 
   value means "no sourced value" (G64, G65, G67), and `engine.run` refuses a config whose switched-on
   channel needs a null value. `channels.housing` / `channels.ai_signal` on, `contagion: debtrank`,
   `price_impact_form: linear` and `regulatory_minimum` are refused by `engine.run` until implemented.
+- **Credit-layer parameters (ADR-0032 pt 6).** `credit.theta` in [0, 1) (latent, reported as a threshold,
+  ADR-0017 pt 4); `credit.beta_spread` delta >= 0; `credit.macro_sd` >= 0; `credit.loss_steps` integer in
+  [1, `time.steps`]. Per segment (`credit.mortgage`, `credit.corporate`): `approval_share` a_s in (0, 1),
+  `macro_loading` beta_s in [0, 1) with beta_s - delta >= 0 and beta_s + delta < 1, `default_threshold` d_s
+  (finite), `lgd` in (0, 1], `macro_per_bp` >= 0, `macro_per_housing_drop` >= 0. The six segment keys are
+  required and nullable like the engine parameters (no sourced value: G76, G77); `CreditShock.from_config`
+  refuses null values (`CreditConfigError`, naming the gap). Segment keys are not unique bare names: grids
+  use dotted paths (`credit.mortgage.lgd`).
 - **Grids.** `grid:` maps parameter keys to non-empty lists of scalars. A key is a dotted path
   (`shock.type`) or a bare name: a bare name that is a top-level field refers to it, otherwise it must match
   exactly one nested scalar field (`rho_A` -> `credit.rho_A`); ambiguous or unknown keys are errors. Grid

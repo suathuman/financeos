@@ -161,3 +161,30 @@ def model_config(state: SystemState | None = None, *, n_banks: int | None = None
 def lending(state: SystemState) -> np.ndarray:
     """The state's network in the reconstruction convention X[i, j] = i lends to j."""
     return state.network.T.copy()
+
+
+# --- credit layer (credit.decisions, ADR-0032..0034) --------------------------------------------------------
+# TEST VALUES, not sourced numbers (G76, G77). The mortgage segment copies the theory toy's base
+# (experiments/configs/theory/two_bank.yaml: a 0.6, beta 0.3, d 1.5, lgd 0.45; M = 1 at the 200 bp shock).
+TEST_MORTGAGE = {"approval_share": 0.6, "macro_loading": 0.3, "default_threshold": 1.5, "lgd": 0.45,
+                 "macro_per_bp": 0.005, "macro_per_housing_drop": 5.0}
+TEST_CORPORATE = {"approval_share": 0.5, "macro_loading": 0.2, "default_threshold": 1.8, "lgd": 0.6,
+                  "macro_per_bp": 0.004, "macro_per_housing_drop": 2.0}
+
+
+def credit_config(state: SystemState | None = None, *, theta: float = 0.2, beta_spread: float = 0.1,
+                  macro_sd: float = 0.0, loss_steps: int = 1, rho_A: float = 0.8, accuracy_gain: float = 0.1,
+                  sigma_H: float = 0.8, providers: int = 1, alpha: float = 0.5, assignment: str = "by_size",
+                  shock_type: str = "rate", size_bp: float = 200.0, housing_drop: float = 0.15,
+                  mortgage: dict | None = None, corporate: dict | None = None, **kw: object):
+    """`model_config` with the credit layer's test values (TEST_MORTGAGE / TEST_CORPORATE); `kw` goes to
+    `model_config` (channels, steps, overrides)."""
+    credit = {"sigma_H": sigma_H, "accuracy_gain": accuracy_gain, "rho_A": rho_A, "providers": providers,
+              "theta": theta, "beta_spread": beta_spread, "macro_sd": macro_sd, "loss_steps": loss_steps,
+              "mortgage": {**TEST_MORTGAGE, **(mortgage or {})},
+              "corporate": {**TEST_CORPORATE, **(corporate or {})}}
+    extra = dict(kw)
+    extra.setdefault("steps", max(loss_steps, 4))
+    return model_config(state, shock_type=shock_type, credit=credit,
+                        adoption={"alpha": alpha, "assignment": assignment},
+                        shock={"size_bp": size_bp, "housing_drop": housing_drop}, **extra)

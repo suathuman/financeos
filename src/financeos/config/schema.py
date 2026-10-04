@@ -69,10 +69,46 @@ class ShockConfig:
 
 
 @dataclass(frozen=True)
-class CreditConfig:
-    """Credit decision layer (spec section 2). Give exactly one of ``accuracy_gain`` or ``sigma_A``.
+class SegmentConfig:
+    """One loan segment of the credit layer (spec 2.1, ADR-0032). All six keys required, null allowed.
 
-    ``accuracy_gain`` g := sigma_H - sigma_A (ADR-0007), additive in error-scale units.
+    approval_share a_s in (0, 1); macro_loading beta_s in [0, 1); default_threshold d_s (units of the
+    default index); lgd in (0, 1]; macro_per_bp: factor M per basis point of the rate shock (>= 0);
+    macro_per_housing_drop: factor M per unit of fractional house-price fall (>= 0). null = no sourced value
+    (G76, G77); `credit.decisions.CreditShock.from_config` refuses it.
+    """
+
+    approval_share: float | None
+    macro_loading: float | None
+    default_threshold: float | None
+    lgd: float | None
+    macro_per_bp: float | None
+    macro_per_housing_drop: float | None
+
+    _required_nullable = ("approval_share", "macro_loading", "default_threshold", "lgd", "macro_per_bp",
+                          "macro_per_housing_drop")
+
+    def __post_init__(self) -> None:
+        if self.approval_share is not None:
+            _unit("approval_share", self.approval_share, lo_open=True, hi_open=True)
+        if self.macro_loading is not None:
+            _unit("macro_loading", self.macro_loading, hi_open=True)
+        if self.lgd is not None:
+            _unit("lgd", self.lgd, lo_open=True)
+        for name in ("macro_per_bp", "macro_per_housing_drop"):
+            v = getattr(self, name)
+            if v is not None:
+                _check(v >= 0, f"{name} must be >= 0 (a larger shock never lowers losses), got {v}")
+
+
+@dataclass(frozen=True)
+class CreditConfig:
+    """Credit decision layer (spec sections 2, 2.1). Give exactly one of ``accuracy_gain`` or ``sigma_A``.
+
+    ``accuracy_gain`` g := sigma_H - sigma_A (ADR-0007), additive in error-scale units. theta: share of error
+    variance that is model-level, in [0, 1) (ADR-0017); beta_spread: delta of beta_j = beta_s +/- delta
+    (ADR-0019 pt 2); macro_sd: sd of the macro noise around the scenario factor; loss_steps: steps over which
+    the scenario loss is booked in equal parts (ADR-0032).
     """
 
     sigma_H: float
@@ -80,6 +116,12 @@ class CreditConfig:
     providers: int
     accuracy_gain: float | None
     sigma_A: float | None
+    theta: float
+    beta_spread: float
+    macro_sd: float
+    loss_steps: int
+    mortgage: SegmentConfig
+    corporate: SegmentConfig
 
     def __post_init__(self) -> None:
         _check(self.sigma_H > 0, f"sigma_H must be > 0, got {self.sigma_H}")
@@ -102,6 +144,16 @@ class CreditConfig:
             )
         _unit("rho_A", self.rho_A)
         _check(self.providers >= 1, f"providers must be >= 1, got {self.providers}")
+        _unit("theta", self.theta, hi_open=True)
+        _check(self.beta_spread >= 0, f"beta_spread must be >= 0, got {self.beta_spread}")
+        _check(self.macro_sd >= 0, f"macro_sd must be >= 0, got {self.macro_sd}")
+        _check(self.loss_steps >= 1, f"loss_steps must be >= 1, got {self.loss_steps}")
+        for name in ("mortgage", "corporate"):
+            beta = getattr(self, name).macro_loading
+            if beta is not None:
+                _check(beta - self.beta_spread >= 0 and beta + self.beta_spread < 1,
+                       f"{name}.macro_loading +/- beta_spread must stay in [0, 1), got {beta} +/- "
+                       f"{self.beta_spread} (ADR-0019 pt 2)")
 
     @property
     def gain(self) -> float:
@@ -288,6 +340,8 @@ class ModelConfig:
     def __post_init__(self) -> None:
         _check(self.n_banks >= 1, f"n_banks must be >= 1, got {self.n_banks}")
         _check(self.seeds >= 1, f"seeds must be >= 1, got {self.seeds}")
+        _check(self.credit.loss_steps <= self.time.steps,
+               f"credit.loss_steps ({self.credit.loss_steps}) must be <= time.steps ({self.time.steps})")
         _check(len(self.outputs) > 0, "outputs must not be empty")
         _check(
             len(set(self.outputs)) == len(self.outputs),

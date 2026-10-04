@@ -9,9 +9,10 @@ trigger) -> deposit flows (funding shock at t = 1, runs) -> buffer -> fire-sale 
 checks (+ deadweight costs). It stops early at an exact (tolerance 0) or approximate fixed point (ADR-0029
 point 7). `run_band` runs one config over the networks of the reporting band and returns ranges.
 
-Until the credit layer (M3) exists the shock input gives direct credit losses (`DirectLossShock`); the
-AI-signal and housing channels are refused when switched on. No global random state: a generator built from
-`seed` is handed to the shock input; same inputs -> bit-identical outputs.
+The shock input gives direct credit losses: given (`DirectLossShock`) or from the credit layer
+(`credit.decisions.CreditShock`, spec 2.1); it checks before step 1 that it was built for the run's config and
+state (ADR-0034 pt 3). The AI-signal and housing channels are refused when switched on. No global random
+state: a generator built from `seed` is handed to the shock input; same inputs -> bit-identical outputs.
 """
 from __future__ import annotations
 
@@ -87,7 +88,7 @@ class EngineParams:
         ch = config.channels
         if ch.housing:
             raise EngineConfigError("channels.housing is on: the housing feedback (spec 5.3) arrives with "
-                                    "the credit layer in M3; switch it off")
+                                    "credit.housing (M3); switch it off")
         if ch.ai_signal:
             raise EngineConfigError("channels.ai_signal is on: the AI-signal channel (spec 5.5) is M3; "
                                     "switch it off")
@@ -144,15 +145,19 @@ class EngineParams:
 
 
 class ShockInput(Protocol):
-    """Shock input of a run (ADR-0029 pt 2). In M2 direct credit losses; in M3 `credit.decisions`.
+    """Shock input of a run (ADR-0029 pt 2): `DirectLossShock` or `credit.decisions.CreditShock`.
 
-    last_step: last step with a scheduled credit loss (>= 1). credit_losses(t, state, rng) returns the
-    (mortgage, corporate) direct losses of step t per node, CHF mn (zero after last_step). fingerprint():
-    sha256 of the shock's inputs for the manifest.
+    last_step: last step with a scheduled credit loss (>= 1). check_run(config, state): raise ValueError if
+    the input was not built for this run's config / state (ADR-0034 pt 3; called before step 1).
+    credit_losses(t, state, rng) returns the (mortgage, corporate) direct losses of step t per node, CHF mn
+    (zero after last_step); called for t = 1, 2, ... with the same generator. fingerprint(): sha256 of the
+    shock's inputs for the manifest.
     """
 
     @property
     def last_step(self) -> int: ...
+
+    def check_run(self, config: ModelConfig, state: SystemState) -> None: ...
 
     def credit_losses(self, t: int, state: SystemState,
                       rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]: ...
@@ -199,6 +204,11 @@ class DirectLossShock:
     @property
     def last_step(self) -> int:
         return int(self.mortgage_loss.shape[0])
+
+    def check_run(self, config: ModelConfig, state: SystemState) -> None:
+        """Only the node count can be checked (the losses are given, not built from the config)."""
+        if self.mortgage_loss.shape[1] != state.n:
+            raise ValueError(f"shock has {self.mortgage_loss.shape[1]} nodes, state has {state.n}")
 
     def credit_losses(self, t: int, state: SystemState,
                       rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
@@ -399,14 +409,16 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
     """One deterministic run (spec 6.1, ADR-0029). See the module docstring for the order of a step.
 
     config: one ModelConfig (grid cell); state: t = 0 SystemState; network: X (i lends to j), CHF mn, with the
-    state's marginals; shock: ShockInput (M2: DirectLossShock); seed: non-negative int (generator for the
-    shock input); data_hashes: provenance of the inputs (bank-table digest, snapshot), copied to the manifest.
+    state's marginals; shock: ShockInput (DirectLossShock or CreditShock); seed: non-negative int (generator
+    for the shock input); data_hashes: provenance of the inputs (bank-table digest, snapshot), copied to the
+    manifest.
     Raises EngineConfigError if the config cannot be run, ValueError on inconsistent inputs.
     """
     params = EngineParams.from_config(config)
     seed = _seed(seed)
     _check_config_matches_state(config, state)
     _check_initial(state)
+    shock.check_run(config, state)
     s0 = with_network(state, network)
     n, k = s0.n, len(s0.asset_classes)
     fs_params, run_params = params.firesale(k), params.run
