@@ -18,7 +18,6 @@ from engine_helpers import (
     TEST_MORTGAGE,
     credit_config,
     lending,
-    model_config,
     random_state,
     scaled,
 )
@@ -131,8 +130,8 @@ def test_loss_rate_increases_with_the_factor(m1, dm, b, theta, spread, sigma):
 # --- refusals and config ------------------------------------------------------------------------------------
 
 
-def test_base_yaml_credit_layer_is_refused_naming_the_gaps():
-    cfg = model_config(random_state(0, 4), shock_type="rate")  # base.yaml segment keys are null
+def test_null_segment_parameters_are_refused_naming_the_gaps():
+    cfg = credit_config(random_state(0, 4), mortgage={"lgd": None})
     with pytest.raises(CreditConfigError, match="G76"):
         CreditShock.from_config(cfg)
     cfg = credit_config(random_state(0, 4), mortgage={"macro_per_bp": None})

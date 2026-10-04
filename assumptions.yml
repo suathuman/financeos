@@ -7,14 +7,18 @@ credit:
   sigma_shared_range: [0.3, 0.8]        # [VERIFY] map to scorecard AUC ranges (G23)
   sigma_inhouse_range: [0.5, 1.0]       # [VERIFY]
   rho_shared_range: [0.0, 1.0]          # swept, ADR-0003
-  lgd_mortgage_base: null               # [VERIFY] Swiss sources
-  # credit.decisions segment parameters (spec 2.1, ADR-0032): no sourced value yet (G76, G77). Each must
-  # equal credit.<segment>.<key> in base.yaml (tests/test_config.py). Candidate sources in G76 / G77.
+  # credit.decisions segment parameters (spec 2.1, ADR-0032), sourced and mapped in ADR-0038
+  # (docs/PARAMETER_SOURCES.md section 5). Each equals credit.<segment>.<key> in base.yaml (tests/test_config.py).
+  # approval_share: SECO 2021, 97% of SME applications approved (mortgage: same value, [ASSUMPTION] G90)
+  # macro_loading: 2R, Basel R (BCBS 2005): mortgages 0.15, corporates at PD 1.0%
+  # default_threshold: approved-pool through-the-cycle PD = ZKB CR6 2025 (0.4% / 1.0%), base cell
+  # lgd: ZKB CR6 30.06.2025 (21.0% / 30.9%)
+  # macro_per_*: combined scenario at the IRB 99.9% factor quantile, split equally ([ASSUMPTION] G77, G90)
   segments:
-    mortgage: {approval_share: null, macro_loading: null, default_threshold: null, lgd: null,
-               macro_per_bp: null, macro_per_housing_drop: null}
-    corporate: {approval_share: null, macro_loading: null, default_threshold: null, lgd: null,
-                macro_per_bp: null, macro_per_housing_drop: null}
+    mortgage: {approval_share: 0.97, macro_loading: 0.3, default_threshold: 3.552059164, lgd: 0.21,
+               macro_per_bp: 0.007725580765, macro_per_housing_drop: 10.30077435}
+    corporate: {approval_share: 0.97, macro_loading: 0.3855673583, default_threshold: 3.120564135, lgd: 0.309,
+                macro_per_bp: 0.007725580765, macro_per_housing_drop: 10.30077435}
   loss_steps: 1                         # [ASSUMPTION] scenario loss recognised at step 1 (ADR-0032 pt 5, G78)
   macro_sd: 0.0                         # fixed scenario (ADR-0032 pt 4)
 housing:                                # spec 5.3.1, ADR-0040; each equals housing.<key> in base.yaml
@@ -43,13 +47,13 @@ calibration_targets:                    # SNB FSR 2026, end-2025, verified 2026-
   affordability_rate_investment: 0.036      # pp. 31-32
 firesale:
   price_impact_form: exponential        # spec 5.2
-  depth: null                           # [VERIFY] no source (G64); engine refuses the channel while null
-  impact: null                          # theta_k, no source (G64)
+  depth: 345808.5619                    # CHF mn; all holdings sold halve the price (Cifuentes et al. 2005; ADR-0038 pt 2)
+  impact: 1.0                           # theta_k; only theta / depth matters (ADR-0038 pt 1)
   asset_classes: [securities]           # [ASSUMPTION] one common non-HQLA class (ADR-0025 pt 3, G64)
 liquidity:
   funding_shock_base: customer_deposits # [ASSUMPTION] only published deposit line (ADR-0027 pt 1, G49)
-  run_capital_threshold: null           # tau_run on NW / RWA, no source (G65)
-  run_outflow_share_per_step: null      # omega, no source (G65)
+  run_capital_threshold: 0.08           # tau_run on NW / RWA: CAO Art. 42(1)(b) 8% total capital (ADR-0038 pt 6)
+  run_outflow_share_per_step: 0.02428439204  # omega = 1 - 0.9^(7/30): LiqO Annex 2 1.1.2 (10%/30 d) weekly
   run_on_public_signal: false           # ADR-0036: main spec, runs not linked to the public stress index (G71)
   run_signal_threshold: null            # s_run on S for the robustness row, no source (G85)
 ai_signal:                              # spec 5.5.1, ADR-0035; each equals ai_signal.<key> in base.yaml
@@ -59,5 +63,5 @@ ai_signal:                              # spec 5.5.1, ADR-0035; each equals ai_s
   lending_cut: null                     # k_cut, no source (G84)
   securities_sale: null                 # s_sell, share of t = 0 holdings sold when reacting, no source (G84)
 failure:
-  solvency_threshold: 0.0               # alt: regulatory minimum (no sourced value yet, G66)
-  deadweight_cost_rate: null            # c_dw x t = 0 total assets of a failed bank, no source (G67)
+  solvency_threshold: 0.0               # alt: regulatory_minimum = 0.08 (CAO Art. 42(1)(b), ADR-0038 pt 8)
+  deadweight_cost_rate: 0.10            # c_dw x t = 0 total assets: RAMSI after James 1991 (ADR-0038 pt 9)

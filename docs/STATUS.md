@@ -259,6 +259,13 @@
   PD (factor loading) and LGD (collateral) is intended, not double counting. `make check` green locally (678).
   Merged.
 
+- 2026-10-04 local (no credit): ADR-0038 parameter mapping. Remaining quotes checked (BoE SWP 793 p. 23, BCBS
+  99.9% p. 15, SECO 97% p. 43, LiqO Annex 2 wholesale rows). Base values set in assumptions.yml / base.yaml with
+  `scripts/calibrate_parameters.py` and a pinning test; `regulatory_minimum` = 0.08. Unrecorded smoke check on
+  the 2025 state (AI-signal and housing off, 10 banks, 20 seeds): the engine runs end to end with these values;
+  no number from it is reported. Stated in advance: at approval share 0.97 screening matters little (G90).
+  G64-G67, G76, G77 closed; G89, G90 opened. `make check` green: 680 tests.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.

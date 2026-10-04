@@ -68,17 +68,18 @@ def test_base_matches_assumptions_file():
     assert cfg.time.steps == a["time"]["steps"]
     assert cfg.firesale.price_impact_form == a["firesale"]["price_impact_form"]
     assert cfg.failure.solvency_threshold == a["failure"]["solvency_threshold"]
-    # engine parameters without a sourced value stay null in both files (ADR-0030; G64, G65, G67)
-    assert cfg.firesale.impact == a["firesale"]["impact"] is None
-    assert cfg.firesale.depth == a["firesale"]["depth"] is None
-    assert cfg.deposit_run.capital_threshold == a["liquidity"]["run_capital_threshold"] is None
-    assert cfg.deposit_run.outflow_share == a["liquidity"]["run_outflow_share_per_step"] is None
-    assert cfg.failure.deadweight_cost_rate == a["failure"]["deadweight_cost_rate"] is None
-    # credit-layer segment parameters: no sourced value, null in both files (ADR-0032 pt 6; G76, G77)
+    # engine parameters sourced and mapped in ADR-0038 (G64, G65, G67); values pinned in
+    # tests/test_parameter_mapping.py
+    assert cfg.firesale.impact == a["firesale"]["impact"] == 1.0
+    assert cfg.firesale.depth == a["firesale"]["depth"]
+    assert cfg.deposit_run.capital_threshold == a["liquidity"]["run_capital_threshold"] == 0.08
+    assert cfg.deposit_run.outflow_share == a["liquidity"]["run_outflow_share_per_step"]
+    assert cfg.failure.deadweight_cost_rate == a["failure"]["deadweight_cost_rate"] == 0.10
+    # credit-layer segment parameters (ADR-0032 pt 6, ADR-0038 D; G76, G77)
     for seg in ("mortgage", "corporate"):
         got = dataclasses.asdict(getattr(cfg.credit, seg))
         assert got == a["credit"]["segments"][seg]
-        assert all(v is None for v in got.values())
+        assert all(v is not None for v in got.values())
     assert cfg.credit.loss_steps == a["credit"]["loss_steps"]
     assert cfg.credit.macro_sd == a["credit"]["macro_sd"]
     # AI-signal channel and public distress signal (ADR-0035, ADR-0036; G83, G84, G85)

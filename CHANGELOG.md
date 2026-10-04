@@ -2,6 +2,14 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Parameter mapping (ADR-0038, local session): base values for the fire-sale, run, deadweight and credit-segment
+  parameters from the checked sources of `docs/PARAMETER_SOURCES.md`. Fire-sale depth 345,809 CHF mn (all
+  holdings sold halve the price, Cifuentes-Ferrucci-Shin), theta 1; omega = 1 - 0.9^(7/30) (LiqO Annex 2
+  retail less stable), tau_run 0.08 and `regulatory_minimum` 0.08 (CAO Art. 42(1)(b)); c_dw 0.10 (RAMSI);
+  beta = 2R (BCBS 2005), LGD 0.21 / 0.309 and PD 0.4% / 1.0% (ZKB CR6 2025), approval share 0.97 (SECO 2021),
+  d calibrated to the approved pool's through-the-cycle PD; combined scenario at the IRB 99.9% factor
+  quantile. `scripts/calibrate_parameters.py` derives the numbers, `tests/test_parameter_mapping.py` pins them.
+  G64-G67, G76, G77 closed; G89, G90 opened. AI-signal and housing parameters stay null.
 - M3 `credit.housing` (spec 01 section 5.3.1 added; sections 2.1, 5.3, 5.5.1, 6, 6.1, 7, 12 extended; ADR-0040).
   One national house-price index HPI_t = HPI_{t-1} (1 + eta g_{t-1} - h_t): the scenario's fall h_1 =
   `shock.housing_drop` for types `housing` / `combined` at step 1, and the deviation of mortgage credit growth

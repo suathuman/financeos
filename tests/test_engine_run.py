@@ -440,7 +440,6 @@ def test_outcome_definitions_on_a_hand_case():
     ({"deposit_run": {"capital_threshold": None}}, "G65"),
     ({"deposit_run": {"outflow_share": None}}, "G65"),
     ({"failure": {"deadweight_cost_rate": None}}, "G67"),
-    ({"failure": {"solvency_threshold": "regulatory_minimum"}}, "G66"),
     ({"n_banks": 99}, "G73"),
     ({"include_rest_of_system": False}, "rest-of-system"),
 ])
@@ -558,7 +557,9 @@ def test_config_keys_are_required_and_nullable():
     from financeos.config.schema import ModelConfig, build
 
     base = yaml.safe_load((Path(__file__).resolve().parents[1] / "experiments/configs/base.yaml").read_text())
-    assert build(ModelConfig, base).firesale.impact is None
+    d = yaml.safe_load(yaml.safe_dump(base))
+    d["firesale"]["impact"] = None
+    assert build(ModelConfig, d).firesale.impact is None
     for section, key in (("firesale", "impact"), ("firesale", "depth"), ("deposit_run", "capital_threshold"),
                          ("deposit_run", "outflow_share"), ("failure", "deadweight_cost_rate"),
                          ("time", "convergence_tol")):
