@@ -204,6 +204,11 @@
   CHF mn (state tolerance; treated as empty, no value changed); the pilot grid has no theta, so its rho_A sweep
   would be flat by construction (G82). `make check` green: 587 tests.
 
+- 2026-10-04 local review of PR #13 (no credit): ADR-0032..0034 and `credit/decisions.py` read. Closed-form
+  loss rate checked against an independent borrower-level Monte Carlo (own code, 4e6 borrowers, theta 0.2,
+  spread 0.1, b in {-0.7, 0, 1.3}): agreement within sampling error. Null segment parameters (G76, G77) and
+  the theta-free pilot grid (G82) confirmed as blockers for the pilot, not for this merge. Merged.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
