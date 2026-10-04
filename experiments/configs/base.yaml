@@ -9,8 +9,11 @@ adoption: {alpha: 0.7, assignment: by_size}
 channels: {clearing: true, firesale: true, housing: true, run: true, ai_signal: true, default_costs: true}
 policy: none
 contagion: eisenberg_noe                      # ADR-0002 primary; debtrank only as robustness variant
-failure: {solvency_threshold: 0.0}            # f_E, spec section 4 (assumptions.yml)
-firesale: {price_impact_form: exponential}    # spec 5.2 (assumptions.yml)
-time: {steps: 12}                             # weekly steps (assumptions.yml)
+failure: {solvency_threshold: 0.0, deadweight_cost_rate: null}   # f_E spec 4; c_dw no source (G67) (assumptions.yml)
+firesale: {price_impact_form: exponential, impact: null, depth: null}   # spec 5.2; no source (G64) (assumptions.yml)
+deposit_run: {capital_threshold: null, outflow_share: null}       # spec 5.4; no source (G65) (assumptions.yml)
+# steps = maximum rounds of engine.run (assumptions.yml); convergence_tol is numerical, 0 = exact fixed point
+# (ADR-0029 pt 7, ADR-0030). null parameters: engine.run refuses the channels that need them (ADR-0030).
+time: {steps: 12, convergence_tol: 0.0}
 seeds: 200
 outputs: [L_sys, F_n, F_a, dCredit, LiqShort, TTF]

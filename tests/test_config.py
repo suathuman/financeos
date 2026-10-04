@@ -67,6 +67,34 @@ def test_base_matches_assumptions_file():
     assert cfg.time.steps == a["time"]["steps"]
     assert cfg.firesale.price_impact_form == a["firesale"]["price_impact_form"]
     assert cfg.failure.solvency_threshold == a["failure"]["solvency_threshold"]
+    # engine parameters without a sourced value stay null in both files (ADR-0030; G64, G65, G67)
+    assert cfg.firesale.impact == a["firesale"]["impact"] is None
+    assert cfg.firesale.depth == a["firesale"]["depth"] is None
+    assert cfg.deposit_run.capital_threshold == a["liquidity"]["run_capital_threshold"] is None
+    assert cfg.deposit_run.outflow_share == a["liquidity"]["run_outflow_share_per_step"] is None
+    assert cfg.failure.deadweight_cost_rate == a["failure"]["deadweight_cost_rate"] is None
+
+
+@pytest.mark.parametrize(("override", "match"), [
+    ({"firesale": {"impact": -0.1}}, "impact"),
+    ({"firesale": {"depth": 0.0}}, "depth"),
+    ({"deposit_run": {"outflow_share": 1.5}}, "outflow_share"),
+    ({"deposit_run": {"capital_threshold": "low"}}, "capital_threshold"),
+    ({"failure": {"deadweight_cost_rate": 1.2}}, "deadweight_cost_rate"),
+    ({"time": {"convergence_tol": -1e-9}}, "convergence_tol"),
+])
+def test_engine_parameter_domains(child, override, match):
+    """ADR-0030 domain constraints (spec section 12)."""
+    with pytest.raises(ConfigError, match=match):
+        load_config(child(override))
+
+
+def test_engine_parameters_accept_numbers_and_null(child):
+    cfg = load_config(child({"firesale": {"impact": 0.5, "depth": 1000}, "deposit_run":
+                             {"capital_threshold": 0.02, "outflow_share": 0.1},
+                             "failure": {"deadweight_cost_rate": 0.05}})).model
+    assert (cfg.firesale.impact, cfg.firesale.depth) == (0.5, 1000.0)
+    assert cfg.deposit_run.outflow_share == 0.1 and cfg.failure.deadweight_cost_rate == 0.05
 
 
 # --- extends and merging -----------------------------------------------------------------------

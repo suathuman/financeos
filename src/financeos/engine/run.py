@@ -1,0 +1,556 @@
+"""Deterministic simulation loop (spec 01 section 6.1, ADR-0029; config keys ADR-0030).
+
+Units: CHF mn for every amount; prices per unit (1 unit = CHF 1 mn at t = 0); ratios as decimals; steps are
+model time steps (weekly, `time.steps`).
+
+`run(config, state, network, shock, seed)` takes a t = 0 `SystemState`, one reconstructed network and a shock
+input, and runs steps t = 1..T in the order of ADR-0029 point 3: credit losses -> clearing (valuation, run
+trigger) -> deposit flows (funding shock at t = 1, runs) -> buffer -> fire-sale round -> clearing -> failure
+checks (+ deadweight costs). It stops early at an exact (tolerance 0) or approximate fixed point (ADR-0029
+point 7). `run_band` runs one config over the networks of the reporting band and returns ranges.
+
+Until the credit layer (M3) exists the shock input gives direct credit losses (`DirectLossShock`); the
+AI-signal and housing channels are refused when switched on. No global random state: a generator built from
+`seed` is handed to the shock input; same inputs -> bit-identical outputs.
+"""
+from __future__ import annotations
+
+import dataclasses
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+import numpy as np
+
+from financeos.config.schema import ModelConfig
+from financeos.engine.failure import (
+    LossBreakdown,
+    apply_failures,
+    check_failures,
+    clear,
+    deadweight_costs,
+    resolve_solvency_threshold,
+    systemic_loss,
+)
+from financeos.engine.firesale import FireSaleParams
+from financeos.engine.liquidity import (
+    RunParams,
+    funding_shock_outflow,
+    meet_outflows,
+    run_outflow,
+    total_outflow,
+)
+from financeos.engine.state import STATE_RTOL, SystemState, apply_credit_losses
+from financeos.network.reconstruct import acvp_sparse, band_networks, maximum_entropy, minimum_density
+from financeos.provenance import digest, git_hash
+
+FUNDING_SHOCK_TYPES = ("liquidity", "combined")  # funding outflow at step 1 (ADR-0029 pt 2)
+FUNDING_SHOCK_STEP = 1
+
+
+class EngineConfigError(ValueError):
+    """The config cannot be run by `engine.run` (null parameter of a switched-on channel, or a channel /
+    specification that is not implemented yet). The message names the gap or milestone (ADR-0030)."""
+
+
+# --- parameters --------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class EngineParams:
+    """Engine parameters read from one `ModelConfig` (ADR-0030). Values of switched-off channels may be None.
+
+    firesale_impact theta (dimensionless), firesale_depth (CHF mn): one value for every asset class.
+    run_threshold tau_run on NW / RWA, run_share omega per step; deadweight_rate c_dw (share of t = 0 total
+    assets); solvency_threshold f_E; funding_drop = share of customer deposits leaving at step 1 for shock
+    types `liquidity` / `combined`; steps = T (maximum rounds); convergence_tol (ADR-0029 pt 7).
+    """
+
+    shock_type: str
+    funding_drop: float
+    clearing: bool
+    firesale_on: bool
+    firesale_impact: float | None
+    firesale_depth: float | None
+    run_on: bool
+    run_threshold: float | None
+    run_share: float | None
+    default_costs: bool
+    deadweight_rate: float | None
+    solvency_threshold: float
+    steps: int
+    convergence_tol: float
+
+    @classmethod
+    def from_config(cls, config: ModelConfig) -> EngineParams:
+        """Read and check the parameters; raise EngineConfigError for anything engine.run cannot run."""
+        ch = config.channels
+        if ch.housing:
+            raise EngineConfigError("channels.housing is on: the housing feedback (spec 5.3) arrives with "
+                                    "the credit layer in M3; switch it off")
+        if ch.ai_signal:
+            raise EngineConfigError("channels.ai_signal is on: the AI-signal channel (spec 5.5) is M3; "
+                                    "switch it off")
+        if config.contagion != "eisenberg_noe":
+            raise EngineConfigError(f"contagion {config.contagion!r} is a robustness variant that needs its "
+                                    "own loop (ADR-0002: never stacked on Eisenberg-Noe); not implemented")
+        if config.firesale.price_impact_form != "exponential":
+            raise EngineConfigError(f"price_impact_form {config.firesale.price_impact_form!r} is not "
+                                    "implemented (spec 5.2 exponential form only)")
+        fs, dr, fl = config.firesale, config.deposit_run, config.failure
+        if ch.firesale and (fs.impact is None or fs.depth is None):
+            raise EngineConfigError("channels.firesale is on but firesale.impact / firesale.depth are null: "
+                                    "no sourced value (G64); give explicit values or switch the channel off")
+        if ch.run and (dr.capital_threshold is None or dr.outflow_share is None):
+            raise EngineConfigError("channels.run is on but deposit_run.capital_threshold / outflow_share "
+                                    "are null: no sourced value (G65); give explicit values or switch it off")
+        if ch.default_costs and fl.deadweight_cost_rate is None:
+            raise EngineConfigError("channels.default_costs is on but failure.deadweight_cost_rate is null: "
+                                    "no sourced value (G67); give an explicit value or switch it off")
+        try:
+            f_e = resolve_solvency_threshold(fl.solvency_threshold)
+        except ValueError as exc:
+            raise EngineConfigError(str(exc)) from None
+        return cls(shock_type=config.shock.type, funding_drop=config.shock.funding_drop, clearing=ch.clearing,
+                   firesale_on=ch.firesale, firesale_impact=fs.impact, firesale_depth=fs.depth,
+                   run_on=ch.run, run_threshold=dr.capital_threshold, run_share=dr.outflow_share,
+                   default_costs=ch.default_costs, deadweight_rate=fl.deadweight_cost_rate,
+                   solvency_threshold=f_e, steps=config.time.steps,
+                   convergence_tol=config.time.convergence_tol)
+
+    def firesale(self, n_classes: int) -> FireSaleParams:
+        """Fire-sale parameters for `n_classes` classes. Channel off without values: theta 0, depth 1 (not
+        parameter values: with enabled=False the impact is 0 whatever they are, ADR-0026 pt 6)."""
+        impact = 0.0 if self.firesale_impact is None else self.firesale_impact
+        depth = 1.0 if self.firesale_depth is None else self.firesale_depth
+        return FireSaleParams(np.full(n_classes, impact), np.full(n_classes, depth), enabled=self.firesale_on)
+
+    @property
+    def run(self) -> RunParams:
+        """Run parameters; channel off without values: placeholders that are never read (enabled=False)."""
+        tau = 0.0 if self.run_threshold is None else self.run_threshold
+        share = 0.0 if self.run_share is None else self.run_share
+        return RunParams(capital_threshold=tau, outflow_share=share, enabled=self.run_on)
+
+    @property
+    def funding_shock(self) -> bool:
+        return self.shock_type in FUNDING_SHOCK_TYPES
+
+    def as_dict(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+
+# --- shock input -------------------------------------------------------------------------------------------
+
+
+class ShockInput(Protocol):
+    """Shock input of a run (ADR-0029 pt 2). In M2 direct credit losses; in M3 `credit.decisions`.
+
+    last_step: last step with a scheduled credit loss (>= 1). credit_losses(t, state, rng) returns the
+    (mortgage, corporate) direct losses of step t per node, CHF mn (zero after last_step). fingerprint():
+    sha256 of the shock's inputs for the manifest.
+    """
+
+    @property
+    def last_step(self) -> int: ...
+
+    def credit_losses(self, t: int, state: SystemState,
+                      rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]: ...
+
+    def fingerprint(self) -> str: ...
+
+
+def _schedule(x: Any, name: str) -> np.ndarray:
+    a = np.array(x, dtype=float, copy=True)
+    if a.ndim == 1:
+        a = a[None, :]
+    if a.ndim != 2 or a.shape[0] < 1 or a.shape[1] < 1:
+        raise ValueError(f"{name} must have shape (n,) or (steps, n)")
+    if not np.all(np.isfinite(a)) or np.any(a < 0):
+        raise ValueError(f"{name} must be finite and non-negative")
+    a.setflags(write=False)
+    return a
+
+
+@dataclass(frozen=True)
+class DirectLossShock:
+    """Direct credit losses per node (CHF mn), the M2 shock input (ADR-0029 pt 2).
+
+    mortgage_loss, corporate_loss: shape (n,) = all at step 1, or (S, n) = row s at step s + 1. Each loss must
+    not exceed the loan book at its step (checked when booked). Deterministic: `rng` is not used.
+    """
+
+    mortgage_loss: Any
+    corporate_loss: Any
+
+    def __post_init__(self) -> None:
+        m = _schedule(self.mortgage_loss, "mortgage_loss")
+        c = _schedule(self.corporate_loss, "corporate_loss")
+        if m.shape != c.shape:
+            raise ValueError("mortgage_loss and corporate_loss must have the same shape")
+        object.__setattr__(self, "mortgage_loss", m)
+        object.__setattr__(self, "corporate_loss", c)
+
+    @classmethod
+    def none(cls, n: int) -> DirectLossShock:
+        """No credit loss (one step of zeros)."""
+        return cls(np.zeros(n), np.zeros(n))
+
+    @property
+    def last_step(self) -> int:
+        return int(self.mortgage_loss.shape[0])
+
+    def credit_losses(self, t: int, state: SystemState,
+                      rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+        if self.mortgage_loss.shape[1] != state.n:
+            raise ValueError(f"shock has {self.mortgage_loss.shape[1]} nodes, state has {state.n}")
+        if t < 1:
+            raise ValueError("steps start at 1")
+        if t > self.last_step:
+            return np.zeros(state.n), np.zeros(state.n)
+        return self.mortgage_loss[t - 1].copy(), self.corporate_loss[t - 1].copy()
+
+    def fingerprint(self) -> str:
+        return digest("DirectLossShock", self.mortgage_loss, self.corporate_loss)
+
+
+# --- results -----------------------------------------------------------------------------------------------
+
+
+def _ro(x: Any, dtype: Any = float) -> np.ndarray:
+    a = np.array(x, dtype=dtype, copy=True)
+    a.setflags(write=False)
+    return a
+
+
+@dataclass(frozen=True)
+class StepRecord:
+    """Channel bookkeeping of one step (CHF mn per node unless stated; ADR-0029 pt 8).
+
+    credit_loss: direct losses booked; net_worth_pre: NW of the valuation clearing (run trigger input);
+    run_triggered: banks with a run this step; funding_outflow, run_outflow: demanded before the deposit cap;
+    outflow: total demanded (capped at deposits); paid_buffer; sale_demand = outflow - paid_buffer (fire-sale
+    demand); proceeds; sold[i, k] units; mtm_loss (all holders); unmet (stays owed); prices after the round
+    (per class); payments, net_worth: end-of-step clearing; newly_failed; deadweight.
+    """
+
+    step: int
+    credit_loss: np.ndarray
+    net_worth_pre: np.ndarray
+    run_triggered: np.ndarray
+    funding_outflow: np.ndarray
+    run_outflow: np.ndarray
+    outflow: np.ndarray
+    paid_buffer: np.ndarray
+    sale_demand: np.ndarray
+    proceeds: np.ndarray
+    sold: np.ndarray
+    mtm_loss: np.ndarray
+    unmet: np.ndarray
+    prices: np.ndarray
+    payments: np.ndarray
+    net_worth: np.ndarray
+    newly_failed: np.ndarray
+    deadweight: np.ndarray
+
+
+SCALAR_OUTCOMES = ("L_sys", "L_shareholders_banks", "L_shareholders_rest", "L_ext", "L_senior",
+                   "L_deadweight", "direct_credit_loss", "mtm_loss", "F_n", "F_a", "F_solvency",
+                   "F_liquidity", "TTF", "LiqShort", "clearing_shortfall", "ros_insolvent", "steps")
+
+
+@dataclass(frozen=True)
+class RunResult:
+    """Outcome of one run (spec 7, ADR-0029 pt 8). Amounts CHF mn; never reduced to one number.
+
+    loss: L_sys components relative to the t = 0 clearing of the input state (same clearing mode).
+    failed_solvency / failed_liquidity: final flags per node; failure_step: first failure step (-1 = none).
+    unmet: (steps run, n) unmet need per step; price_path: (steps run + 1, K) prices from t = 0.
+    payments, net_worth: final clearing; initial_total_assets: t = 0 book total assets (for F_a, deadweight).
+    stationary: stopped at a fixed point before T (ADR-0029 pt 7); steps: steps run; horizon: T.
+    """
+
+    labels: tuple[str, ...]
+    node_type: tuple[str, ...]
+    asset_classes: tuple[str, ...]
+    is_bank: np.ndarray
+    loss: LossBreakdown
+    direct_credit_loss: float
+    mtm_loss: float
+    failed_solvency: np.ndarray
+    failed_liquidity: np.ndarray
+    failure_step: np.ndarray
+    ros_insolvent: tuple[str, ...]
+    unmet: np.ndarray
+    price_path: np.ndarray
+    payments: np.ndarray
+    p_bar: np.ndarray
+    net_worth: np.ndarray
+    initial_total_assets: np.ndarray
+    steps: int
+    horizon: int
+    stationary: bool
+    records: tuple[StepRecord, ...]
+    final_state: SystemState
+    manifest: Mapping[str, Any]
+
+    @property
+    def failed(self) -> np.ndarray:
+        return self.failed_solvency | self.failed_liquidity
+
+    @property
+    def l_sys(self) -> float:
+        return self.loss.total
+
+    @property
+    def n_failed(self) -> int:
+        """F_n: number of failed sample banks (rest nodes never fail)."""
+        return int(self.failed.sum())
+
+    @property
+    def failed_asset_share(self) -> float:
+        """F_a: t = 0 total assets of failed sample banks / of all sample banks."""
+        a = self.initial_total_assets
+        return float(a[self.failed].sum() / a[self.is_bank].sum())
+
+    @property
+    def ttf(self) -> float:
+        """Time to first failure in steps; inf if no bank fails."""
+        hit = self.failure_step[self.failure_step > 0]
+        return float(hit.min()) if hit.size else float("inf")
+
+    @property
+    def liq_short(self) -> float:
+        """LiqShort: unmet need summed over steps and nodes (CHF mn)."""
+        return float(self.unmet.sum())
+
+    @property
+    def clearing_shortfall(self) -> float:
+        """Unpaid junior obligations sum(p_bar - p) at the end (zero with clearing off)."""
+        return float((self.p_bar - self.payments).sum())
+
+    def outcomes(self) -> dict[str, float]:
+        """Scalar outcome vector (names in SCALAR_OUTCOMES) plus the final price of every class."""
+        lb = self.loss
+        out = {"L_sys": lb.total, "L_shareholders_banks": lb.shareholders_banks,
+               "L_shareholders_rest": lb.shareholders_rest, "L_ext": lb.ext, "L_senior": lb.senior,
+               "L_deadweight": lb.deadweight, "direct_credit_loss": self.direct_credit_loss,
+               "mtm_loss": self.mtm_loss, "F_n": float(self.n_failed), "F_a": self.failed_asset_share,
+               "F_solvency": float(self.failed_solvency.sum()),
+               "F_liquidity": float(self.failed_liquidity.sum()),
+               "TTF": self.ttf, "LiqShort": self.liq_short, "clearing_shortfall": self.clearing_shortfall,
+               "ros_insolvent": float(len(self.ros_insolvent)), "steps": float(self.steps)}
+        for k, name in enumerate(self.asset_classes):
+            out[f"price_{name}"] = float(self.price_path[-1, k])
+        return out
+
+
+# --- the loop ----------------------------------------------------------------------------------------------
+
+
+def _check_config_matches_state(config: ModelConfig, state: SystemState) -> None:
+    n_banks = int(state.is_bank.sum())
+    if n_banks != config.n_banks:
+        raise EngineConfigError(f"config n_banks = {config.n_banks} but the state has {n_banks} sample banks "
+                                "(G73); the manifest would misreport the run")
+    has_rest = bool(state.is_rest.any())
+    if has_rest != config.include_rest_of_system:
+        raise EngineConfigError(f"config include_rest_of_system = {config.include_rest_of_system} but the "
+                                f"state {'has' if has_rest else 'has no'} rest-of-system nodes")
+
+
+def _check_initial(state: SystemState) -> None:
+    if (np.any(state.cum_credit_loss != 0) or np.any(state.cum_mtm_loss != 0) or np.any(state.sold != 0)
+            or state.failed.any()):
+        raise ValueError("state must be a t = 0 state: no bookkeeping, no failure flag (ADR-0029 pt 1)")
+
+
+def with_network(state: SystemState, network: Any) -> SystemState:
+    """The state with network X (X[i, j] = i lends to j) as its liabilities X^T. X must be finite,
+    non-negative, zero-diagonal and reproduce the state's network marginals (rtol 1e-9 of the largest
+    balance sheet), so no balance sheet changes beyond that tolerance (ADR-0029 pt 1)."""
+    X = np.asarray(network, dtype=float)
+    if X.shape != (state.n, state.n):
+        raise ValueError(f"network must be ({state.n}, {state.n})")
+    if not np.all(np.isfinite(X)) or np.any(X < 0):
+        raise ValueError("network must be finite and non-negative")
+    if np.any(np.diag(X) != 0):
+        raise ValueError("network must have a zero diagonal")
+    atol = STATE_RTOL * max(float(np.max(np.abs(state.total_assets), initial=0.0)), 1.0)
+    for got, want, side in ((X.sum(axis=1), state.network_claims, "row (claims)"),
+                            (X.sum(axis=0), state.network_liabilities, "column (liabilities)")):
+        if not np.allclose(got, want, rtol=0.0, atol=atol):
+            raise ValueError(f"network {side} sums do not match the state's marginals")
+    return state.replace(network=X.T.copy())
+
+
+def _state_digest(state: SystemState) -> str:
+    return digest(*(getattr(state, f.name) for f in dataclasses.fields(state)))
+
+
+def _seed(seed: Any) -> int:
+    if isinstance(seed, bool) or not isinstance(seed, int | np.integer) or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
+    return int(seed)
+
+
+def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput, seed: int, *,
+        data_hashes: Mapping[str, str] | None = None) -> RunResult:
+    """One deterministic run (spec 6.1, ADR-0029). See the module docstring for the order of a step.
+
+    config: one ModelConfig (grid cell); state: t = 0 SystemState; network: X (i lends to j), CHF mn, with the
+    state's marginals; shock: ShockInput (M2: DirectLossShock); seed: non-negative int (generator for the
+    shock input); data_hashes: provenance of the inputs (bank-table digest, snapshot), copied to the manifest.
+    Raises EngineConfigError if the config cannot be run, ValueError on inconsistent inputs.
+    """
+    params = EngineParams.from_config(config)
+    seed = _seed(seed)
+    _check_config_matches_state(config, state)
+    _check_initial(state)
+    s0 = with_network(state, network)
+    n, k = s0.n, len(s0.asset_classes)
+    fs_params, run_params = params.firesale(k), params.run
+    rng = np.random.default_rng(seed)
+    base = clear(s0, enabled=params.clearing)
+    a0 = s0.total_assets
+    if a0[s0.is_bank].sum() <= 0:
+        raise ValueError("sample banks need positive total assets (F_a)")
+    scale = max(float(np.max(np.abs(a0), initial=0.0)), 1.0)
+    last_step = int(shock.last_step)
+    if last_step < 1:
+        raise ValueError("shock.last_step must be >= 1")
+
+    s = s0
+    post = base
+    records: list[StepRecord] = []
+    prices = [s0.prices.copy()]
+    unmet_rows: list[np.ndarray] = []
+    failure_step = np.full(n, -1, dtype=int)
+    deadweight_total = 0.0
+    stationary = False
+    for t in range(1, params.steps + 1):
+        # (a) direct credit losses of this step
+        m, c = (np.asarray(x, dtype=float) for x in shock.credit_losses(t, s, rng))
+        if m.shape != (n,) or c.shape != (n,):
+            raise ValueError("shock credit losses must have one value per node")
+        if params.shock_type == "liquidity" and (np.any(m != 0) or np.any(c != 0)):
+            raise ValueError("a liquidity shock has no credit losses (ADR-0029 pt 2)")
+        s = apply_credit_losses(s, m, c)
+        # (b) valuation clearing: NW after this step's losses (run trigger, ADR-0027 pt 3)
+        pre = clear(s, enabled=params.clearing)
+        # (c) deposit flows
+        funding = (funding_shock_outflow(s, params.funding_drop)
+                   if params.funding_shock and t == FUNDING_SHOCK_STEP else np.zeros(n))
+        run_o = run_outflow(s, pre.net_worth, run_params)
+        out = total_outflow(s, funding, run_o)
+        # (d) buffer -> fire-sale round -> unmet
+        liq = meet_outflows(s, out, fs_params)
+        s = liq.state
+        # (e) clearing after the mark-to-market, (f) failure checks and deadweight costs
+        post = clear(s, enabled=params.clearing)
+        chk = check_failures(s, post, liq.unmet, liq.outflow, params.solvency_threshold)
+        dw = deadweight_costs(a0, chk.newly_failed, params.deadweight_rate or 0.0,
+                              enabled=params.default_costs)
+        s = apply_failures(s, chk)
+        failure_step = np.where(chk.newly_failed, t, failure_step)
+        deadweight_total += float(dw.sum())
+        prices.append(s.prices.copy())
+        unmet_rows.append(liq.unmet.copy())
+        records.append(StepRecord(
+            step=t, credit_loss=_ro(m + c), net_worth_pre=_ro(pre.net_worth),
+            run_triggered=_ro(run_o > 0, bool),
+            funding_outflow=_ro(funding), run_outflow=_ro(run_o), outflow=_ro(liq.outflow),
+            paid_buffer=_ro(liq.paid_buffer), sale_demand=_ro(liq.outflow - liq.paid_buffer),
+            proceeds=_ro(liq.firesale.proceeds), sold=_ro(liq.firesale.sold),
+            mtm_loss=_ro(liq.firesale.mtm_loss),
+            unmet=_ro(liq.unmet), prices=_ro(s.prices), payments=_ro(post.payments),
+            net_worth=_ro(post.net_worth), newly_failed=_ro(chk.newly_failed, bool), deadweight=_ro(dw)))
+        change = float(m.sum() + c.sum() + liq.outflow.sum())
+        if t >= last_step and not chk.newly_failed.any() and change <= params.convergence_tol * scale:
+            stationary = True
+            break
+
+    loss = systemic_loss(base, post, s0.is_bank, deadweight_total)
+    ros = tuple(lab for lab, r, nw in zip(s.labels, s.is_rest, post.net_worth, strict=True) if r and nw <= 0)
+    manifest = {
+        "engine": "financeos.engine.run",
+        "spec": "docs/01_SCIENCE_SPEC.md section 6.1; ADR-0029, ADR-0030",
+        "git": git_hash(),
+        "seed": seed,
+        "config": dataclasses.asdict(config),
+        "parameters": params.as_dict(),
+        "inputs": {"state_sha256": _state_digest(state), "network_sha256": digest(np.asarray(network, float)),
+                   "shock_sha256": shock.fingerprint()},
+        "data": dict(data_hashes or {}),
+    }
+    return RunResult(
+        labels=s.labels, node_type=s.node_type, asset_classes=s.asset_classes, is_bank=_ro(s.is_bank, bool),
+        loss=loss, direct_credit_loss=float(s.cum_credit_loss.sum()), mtm_loss=float(s.cum_mtm_loss.sum()),
+        failed_solvency=_ro(s.failed_solvency, bool), failed_liquidity=_ro(s.failed_liquidity, bool),
+        failure_step=_ro(failure_step, int), ros_insolvent=ros, unmet=_ro(np.array(unmet_rows)),
+        price_path=_ro(np.array(prices)), payments=_ro(post.payments), p_bar=_ro(post.p_bar),
+        net_worth=_ro(post.net_worth), initial_total_assets=_ro(a0), steps=len(records), horizon=params.steps,
+        stationary=stationary, records=tuple(records), final_state=s, manifest=manifest)
+
+
+# --- network band ------------------------------------------------------------------------------------------
+
+
+def band_for_config(config: ModelConfig, state: SystemState, seed: int) -> dict[str, np.ndarray]:
+    """Networks (X, i lends to j) of the reporting band that `config.network.method` asks for, built on the
+    state's network marginals (ADR-0029 pt 11): ensemble -> `band_networks` (maxent, acvp, greedy and
+    `network.draws` ensemble draws); maximum_entropy / acvp / minimum_density -> that benchmark only."""
+    a, liab = state.network_claims, state.network_liabilities
+    method = config.network.method
+    if method == "ensemble":
+        return band_networks(a, liab, n_draws=config.network.draws, seed=_seed(seed))
+    if method == "maximum_entropy":
+        return {"maxent": maximum_entropy(a, liab)}
+    if method == "acvp":
+        return {"acvp": acvp_sparse(a, liab, seed=_seed(seed))}
+    if method == "minimum_density":
+        return {"greedy": minimum_density(a, liab)}
+    raise EngineConfigError(f"unknown network method {method!r}")
+
+
+@dataclass(frozen=True)
+class OutcomeRange:
+    """Range of one scalar outcome over the band: extremes and the networks at the ends (first in band order
+    on ties). Reported, never replaced by a central value."""
+
+    minimum: float
+    maximum: float
+    argmin: str
+    argmax: str
+
+
+@dataclass(frozen=True)
+class BandResult:
+    """Runs of one config over a network band (ADR-0029 pt 11): every single result and per-outcome ranges."""
+
+    results: Mapping[str, RunResult]
+    ranges: Mapping[str, OutcomeRange]
+    manifest: Mapping[str, Any]
+
+    @property
+    def networks(self) -> tuple[str, ...]:
+        return tuple(self.results)
+
+
+def run_band(config: ModelConfig, state: SystemState, networks: Mapping[str, Any], shock: ShockInput,
+             seed: int, *, data_hashes: Mapping[str, str] | None = None) -> BandResult:
+    """`run` over every network of the band (same config, shock, seed); outcomes reported as ranges."""
+    if not networks:
+        raise ValueError("the band needs at least one network")
+    results = {name: run(config, state, X, shock, seed, data_hashes=data_hashes)
+               for name, X in networks.items()}
+    names = list(results)
+    table = {name: r.outcomes() for name, r in results.items()}
+    ranges = {}
+    for key in table[names[0]]:
+        vals = np.array([table[nm][key] for nm in names])
+        ranges[key] = OutcomeRange(minimum=float(vals.min()), maximum=float(vals.max()),
+                                   argmin=names[int(np.argmin(vals))], argmax=names[int(np.argmax(vals))])
+    manifest = {"networks": {nm: r.manifest["inputs"]["network_sha256"] for nm, r in results.items()},
+                "run": {k: v for k, v in results[names[0]].manifest.items() if k != "inputs"}}
+    return BandResult(results=results, ranges=ranges, manifest=manifest)

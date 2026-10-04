@@ -43,3 +43,7 @@ losses the paper is about. Point 4 resolves G50 for failures without inventing r
 Tests: L_sys = direct credit losses + mark-to-market losses for every random state with deadweight costs
 off, with clearing on or off. G66, G67 opened; G50 partly closed (failure treatment decided; rest-node
 capital data still missing).
+
+Follow-up 2026-10-04: what a failed bank does afterwards is fixed by ADR-0029 point 5 (no resolution action; it
+keeps clearing and stays subject to the deposit and fire-sale rules; G72). `engine.run` computes L_sys against the
+t = 0 clearing of the input state in the run's clearing mode, as point 6 requires.

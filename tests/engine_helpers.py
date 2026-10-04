@@ -118,3 +118,46 @@ def one_step(state0: SystemState, p: StepParams) -> StepResult:
     loss = systemic_loss(clear(state0, enabled=p.clearing), c, state0.is_bank, float(dw.sum()))
     return StepResult(state=s, liquidity=liq, clearing=c, check=chk, loss=loss,
                       direct=float(s.cum_credit_loss.sum()))
+
+
+# --- configs for engine.run (ADR-0029, ADR-0030) ------------------------------------------------------------
+# Every parameter value below is a TEST VALUE, not a calibrated or sourced number (G64, G65, G67).
+TEST_FIRESALE = {"impact": 1.0, "depth": 150.0}  # test values
+TEST_RUN = {"capital_threshold": 0.03, "outflow_share": 0.15}  # test values
+TEST_DEADWEIGHT = 0.1  # test value
+
+
+def model_config(state: SystemState | None = None, *, n_banks: int | None = None, rest: bool | None = None,
+                 steps: int = 4, shock_type: str = "combined", funding_drop: float = 0.2,
+                 clearing: bool = True, firesale_on: bool = True, run_on: bool = True,
+                 default_costs: bool = True,
+                 deadweight_rate: float | None = TEST_DEADWEIGHT, depth: float = TEST_FIRESALE["depth"],
+                 impact: float = TEST_FIRESALE["impact"], tol: float = 0.0, **overrides: dict):
+    """base.yaml + engine test values; n_banks / rest-node flag taken from `state` unless given. `overrides`
+    are deep-merged last (sections such as firesale={...}, failure={...}, network={...})."""
+    from pathlib import Path
+
+    import yaml
+
+    from financeos.config.loader import deep_merge
+    from financeos.config.schema import ModelConfig, build
+
+    base = yaml.safe_load((Path(__file__).resolve().parents[1] / "experiments/configs/base.yaml").read_text())
+    if state is not None:
+        n_banks = int(state.is_bank.sum()) if n_banks is None else n_banks
+        rest = bool(state.is_rest.any()) if rest is None else rest
+    d = deep_merge(base, {
+        "n_banks": n_banks, "include_rest_of_system": rest,
+        "shock": {"type": shock_type, "funding_drop": funding_drop},
+        "channels": {"clearing": clearing, "firesale": firesale_on, "run": run_on,
+                     "default_costs": default_costs, "housing": False, "ai_signal": False},
+        "firesale": {"impact": impact, "depth": depth}, "deposit_run": dict(TEST_RUN),
+        "failure": {"deadweight_cost_rate": deadweight_rate},
+        "time": {"steps": steps, "convergence_tol": tol}})
+    d = deep_merge(d, overrides)
+    return build(ModelConfig, d)
+
+
+def lending(state: SystemState) -> np.ndarray:
+    """The state's network in the reconstruction convention X[i, j] = i lends to j."""
+    return state.network.T.copy()

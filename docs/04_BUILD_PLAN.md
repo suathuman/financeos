@@ -29,7 +29,7 @@ Gate G0: toy shows (or fails to show) an interior optimum; result recorded eithe
 - [x] [CLOUD] Intragroup netting (ADR-0022): parent-bank positions removed from the network; robustness rows (a) kept, (b) subsidiaries/affiliates removed (2026-10-04: ADR-0023; T_A / T_L as expected; row (b) refused on 2025 data, G61; local page check of the new fields pending, G63)
 - [x] Cross-check `engine.clearing` against NEVA (Barucca et al. 2020, open code) on shared test networks (docs/11 C1) (2026-10-04: ADR-0024, NEVA pinned + LP/MILP reference, max difference 1.1e-14, docs/reports/clearing_crosscheck.md)
 - [x] `SystemState`, fire-sale round, liquidity/deposit module, failure rules (2026-10-04: ADR-0025..0028, spec 4.1, 4.2, 5.2, 5.4, 7; G64-G70; `make state-report`)
-- [ ] `engine.run` deterministic loop; all invariants as property tests
+- [x] `engine.run` deterministic loop; all invariants as property tests (2026-10-04: ADR-0029..0031, spec 6.1; `run`, `run_band`, config keys with null = channel refused; nesting test vs the toy passes; G71-G75)
 - [ ] Bank table extended to 20-30 banks + rest-of-system node; reconciliation report
 Gate G1: invariants pass; reconciliation within tolerance; nesting test vs toy model passes.
 
