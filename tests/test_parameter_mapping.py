@@ -87,3 +87,40 @@ def test_housing_and_signal_values_equal_the_mapping(calib):
     assert math.sqrt(math.exp((ai.noise_scale * cfg.credit.sigma_H) ** 2) - 1) == pytest.approx(0.23)
     # o compounds to the SNB net growth of 2025
     assert h.origination_rate * 52 == pytest.approx(calib.MORTGAGES_2025 / calib.MORTGAGES_2024 - 1)
+
+
+def test_stress_rows_equal_the_mapping(calib):
+    """ADR-0050 pt 1: pilot_v2.yaml rows = ADR-0038 rows mapped by calibrate_parameters.stress_rows."""
+    from scipy import special
+
+    got = calib.stress_rows()
+    # severity: the combined scenario's factor at Phi^-1(q), split equally; q 0.999 is the base loading
+    for q in calib.SEVERITY_ROWS:
+        total = calib.SIZE_BP * got[f"severity.q{q}.macro_per_bp"] + \
+            calib.HOUSING_DROP * got[f"severity.q{q}.macro_per_housing_drop"]
+        assert total == pytest.approx(float(special.ndtri(q)), rel=1e-12)
+    assert got["severity.q0.9999.macro_per_bp"] * 400 == pytest.approx(3.7190164855, rel=1e-9)
+    # illiquid depth: 4% price impact per GBP 1bn (= 1000 CHF mn) -> exp(-1000 / depth) = 0.96
+    assert math.exp(-1000.0 / got["firesale.depth_illiquid"]) == pytest.approx(0.96, rel=1e-12)
+    assert round(got["firesale.depth_illiquid"]) == 24497  # ADR-0038 pt 3 prints it rounded
+    for r in calib.RUNOFF_ROWS_30D:
+        assert 1 - (1 - got[f"deposit_run.outflow_share.r{r}"]) ** (30 / 7) == pytest.approx(r)
+    cfg = load_config(ROOT / "experiments/configs/pilot_v2.yaml")
+    rows = {d.name: d.levels for d in cfg.stress_rows}
+    for lev, q in zip(rows["severity"], calib.SEVERITY_ROWS, strict=True):
+        for seg in ("mortgage", "corporate"):
+            assert lev.params[f"credit.{seg}.macro_per_bp"] == pytest.approx(
+                got[f"severity.q{q}.macro_per_bp"], rel=1e-9)
+            assert lev.params[f"credit.{seg}.macro_per_housing_drop"] == pytest.approx(
+                got[f"severity.q{q}.macro_per_housing_drop"], rel=1e-9)
+    for seg in ("mortgage", "corporate"):
+        shares = [lev.params[f"credit.{seg}.approval_share"] for lev in rows["approval_share"]]
+        assert shares == [0.97, 0.75, 0.5]
+    depth = [lev.params["firesale.depth"] for lev in rows["firesale_depth"]]
+    assert depth[0] == cfg.model.firesale.depth
+    assert depth[1] == pytest.approx(got["firesale.depth_illiquid"], rel=1e-9)
+    omega = [lev.params["deposit_run.outflow_share"] for lev in rows["runoff_30d"]]
+    assert omega == pytest.approx([got[f"deposit_run.outflow_share.r{r}"] for r in calib.RUNOFF_ROWS_30D],
+                                  rel=1e-9)
+    trig = [lev.params["deposit_run.capital_threshold"] for lev in rows["run_trigger"]]
+    assert trig == [0.08, 0.105, 0.128]

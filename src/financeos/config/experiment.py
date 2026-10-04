@@ -17,7 +17,7 @@ Scalar = bool | int | float | str
 Grid = dict[str, tuple[Scalar, ...]]
 
 EXPERIMENT_KEYS = ("grid", "variants", "policies", "report_costs", "channels_to_ablate", "cells",
-                   "experiment")
+                   "experiment", "stress_rows")
 AblationChannel = Literal[
     "ai_correlation", "housing", "firesale", "clearing", "run"
 ]  # spec section 8
@@ -107,6 +107,24 @@ class RunSettings:
 
 
 @dataclass(frozen=True)
+class RowLevel:
+    """One level of a stress-row dimension (ADR-0050 pt 2): a label and the parameters it sets (one or more
+    keys, e.g. both loan segments)."""
+
+    label: Scalar
+    params: dict[str, Scalar]
+
+
+@dataclass(frozen=True)
+class RowDimension:
+    """A stress-row dimension: levels from the base (index 0, equal to the model's values) to the most
+    severe."""
+
+    name: str
+    levels: tuple[RowLevel, ...]
+
+
+@dataclass(frozen=True)
 class ExperimentConfig:
     model: ModelConfig
     grid: Grid
@@ -119,6 +137,7 @@ class ExperimentConfig:
     raw: dict[str, Any] = field(repr=False, compare=False)  # merged mapping, for manifests
     model_raw: dict[str, Any] = field(repr=False, compare=False)
     settings: RunSettings | None = None  # `experiment:` section (CLI runs only, ADR-0045)
+    stress_rows: tuple[RowDimension, ...] = ()  # `stress_rows:` section (ADR-0050); crossed with the grid
 
 
 # --- grid keys -----------------------------------------------------------------------------------
@@ -228,6 +247,87 @@ def expand_grid(cfg: ExperimentConfig) -> list[GridCell]:
     return _expand(cfg.model_raw, cfg.grid, "grid cell")
 
 
+def expand_cells(cfg: ExperimentConfig) -> list[GridCell]:
+    """The cells a run executes: the grid, crossed with the stress rows if the config has them (ADR-0050 pt 2;
+    grid keys first, then the row dimensions in file order, the last varying fastest). A cell's params are the
+    grid values and the level labels; its config carries every value the levels set."""
+    if not cfg.stress_rows:
+        return expand_grid(cfg)
+    keys = list(cfg.grid)
+    out: list[GridCell] = []
+    combos = itertools.product(*(cfg.grid[k] for k in keys))
+    for g in combos:
+        gp = dict(zip(keys, g, strict=True))
+        for levels in itertools.product(*(d.levels for d in cfg.stress_rows)):
+            setp: dict[str, Scalar] = dict(gp)
+            for lev in levels:
+                setp.update(lev.params)
+            cell = _build_cell(cfg.model_raw, setp, len(out), "stress-row cell")
+            shown = {**gp, **{d.name: lev.label for d, lev in zip(cfg.stress_rows, levels, strict=True)}}
+            out.append(GridCell(index=cell.index, params=shown, config=cell.config))
+    return out
+
+
+def row_index(cfg: ExperimentConfig, params: Mapping[str, Any]) -> tuple[int, ...]:
+    """Level indices (0 = base) of a stress-row cell's params, in the dimension order of the config."""
+    return tuple([lev.label for lev in d.levels].index(params[d.name]) for d in cfg.stress_rows)
+
+
+def _get_path(data: Mapping[str, Any], path: tuple[str, ...]) -> Any:
+    node: Any = data
+    for part in path:
+        node = node[part]
+    return node
+
+
+def _parse_stress_rows(value: Any, model_raw: Mapping[str, Any], grid: Grid) -> tuple[RowDimension, ...]:
+    if not isinstance(value, Mapping) or not value:
+        raise ConfigError("stress_rows: expected a non-empty mapping of dimension -> list of levels")
+    taken: dict[tuple[str, ...], str] = {resolve_key(k): f"grid key {k!r}" for k in grid}
+    dims: list[RowDimension] = []
+    for name, levels in value.items():
+        where = f"stress_rows.{name}"
+        if not isinstance(name, str) or not name or name in grid:
+            raise ConfigError(f"{where}: dimension names must be non-empty and differ from the grid keys")
+        if not isinstance(levels, list) or not levels:
+            raise ConfigError(f"{where}: expected a non-empty list of levels")
+        parsed: list[RowLevel] = []
+        keys: tuple[tuple[str, ...], ...] | None = None
+        for i, lev in enumerate(levels):
+            w = f"{where}[{i}]"
+            if not isinstance(lev, Mapping) or set(lev) != {"label", "set"}:
+                raise ConfigError(f"{w}: a level is a mapping with exactly the keys 'label' and 'set'")
+            label = lev["label"]
+            if not isinstance(label, bool | int | float | str):
+                raise ConfigError(f"{w}.label: must be a scalar")
+            params = _parse_cell(lev["set"], f"{w}.set") if isinstance(lev["set"], Mapping) and lev["set"] \
+                else None
+            if params is None:
+                raise ConfigError(f"{w}.set: expected a non-empty mapping of parameter -> value")
+            paths = tuple(sorted(resolve_key(k) for k in params))
+            if keys is None:
+                keys = paths
+            elif paths != keys:
+                raise ConfigError(f"{w}.set: every level of {name!r} must set the same parameters")
+            if i == 0:
+                for k, v in params.items():
+                    base = _get_path(model_raw, resolve_key(k))
+                    if base != v:
+                        raise ConfigError(f"{w}: level 0 must equal the model's value ({k} = {base!r}, "
+                                          f"level sets {v!r}); the base row vector is the model as "
+                                          "configured")
+            parsed.append(RowLevel(label=label, params=params))
+        if len({(type(x.label), x.label) for x in parsed}) != len(parsed):
+            raise ConfigError(f"{where}: duplicate level labels")
+        assert keys is not None
+        for path in keys:
+            if path in taken:
+                raise ConfigError(f"{where}: {'.'.join(path)} is already set by {taken[path]}")
+            taken[path] = f"stress_rows.{name}"
+        dims.append(RowDimension(name=name, levels=tuple(parsed)))
+    return tuple(dims)
+
+
 def expand_variant(cfg: ExperimentConfig, variant: Variant) -> list[GridCell]:
     """Cells of a robustness variant: its overrides, crossed with its ``sweep`` (if any)."""
     return _expand(variant.raw, variant.sweep, f"variant {variant.name!r} cell")
@@ -302,6 +402,7 @@ def load_config(path: str | Path) -> ExperimentConfig:
             for i, c in enumerate(cells_raw)
         )
         settings = (build(RunSettings, data["experiment"], "experiment") if "experiment" in data else None)
+        stress = (_parse_stress_rows(data["stress_rows"], model_raw, grid) if "stress_rows" in data else ())
         cfg = ExperimentConfig(
             model=model,
             grid=grid,
@@ -314,8 +415,9 @@ def load_config(path: str | Path) -> ExperimentConfig:
             raw=data,
             model_raw=model_raw,
             settings=settings,
+            stress_rows=stress,
         )
-        expand_grid(cfg)  # validate every grid cell at load time
+        expand_cells(cfg)  # validate every grid (and stress-row) cell at load time
     except ConfigError as exc:
         raise ConfigError(f"{name}: {exc}") from None
     return cfg

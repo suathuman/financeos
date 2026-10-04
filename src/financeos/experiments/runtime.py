@@ -18,7 +18,7 @@ from typing import Any
 
 import pandas as pd
 
-from financeos.config.experiment import ExperimentConfig, expand_grid
+from financeos.config.experiment import ExperimentConfig, expand_grid, expand_variant
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,7 @@ class Target:
     multiplier: int = 1
     note: str = ""
     cell_filter: Any = None  # optional callable(GridCell) -> bool
+    variant: str | None = None  # run the cells of this `variants:` entry instead of the grid (ADR-0050 pt 10)
 
 
 def measured(run_dir: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
@@ -49,7 +50,11 @@ def measured(run_dir: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
 def target_runs(t: Target) -> dict[str, int]:
     """Runs per shock type of a target (cells x networks x seeds x multiplier)."""
     out: dict[str, int] = {}
-    for c in expand_grid(t.config):
+    if t.variant is None:
+        cells = expand_grid(t.config)
+    else:
+        cells = expand_variant(t.config, next(v for v in t.config.variants if v.name == t.variant))
+    for c in cells:
         if t.cell_filter is not None and not t.cell_filter(c):
             continue
         m = c.config

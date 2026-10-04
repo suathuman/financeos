@@ -1,0 +1,51 @@
+# Stress pilot (ADR-0048 pt 3, implementation ADR-0050). alpha = 0 ONLY: no bank adopts, so no gap W(1) - W(alpha)
+# exists here; the CLI refuses this file if any cell has alpha != 0 (experiments.stress.check_alpha_zero).
+# Model = the main pilot model of pilot_grid.yaml (ADR-0045 pt 1), restated here because extending pilot_grid.yaml
+# would inherit its alpha grid: n_banks 10, AI-signal channel off (tau_AI unsourced, G83), housing on, runs not linked
+# to the public signal (G85), pilot band (20 ensemble draws). Base technology (set A of ADR-0045 pt 8): gain 0.3,
+# rho_A 0.8, theta 0.2, beta_spread 0.1. c_dw 0.10 (base). Credit shocks only; `combined` carries the unsourced
+# funding shock (G114), which the selection ignores (solvency failures only, ADR-0048 pt 5).
+# stress_rows: ADR-0038 rows, level 0 = base (checked by the loader against the model), then towards more severe.
+# Derived values from scripts/calibrate_parameters.py `stress_rows` (tests/test_parameter_mapping.py). No number here
+# is new.
+extends: base.yaml
+n_banks: 10
+channels: {ai_signal: false}
+network: {method: ensemble, draws: 20}
+credit: {accuracy_gain: 0.3, rho_A: 0.8, theta: 0.2, beta_spread: 0.1}
+adoption: {alpha: 0.0}
+seeds: 50
+grid:
+  shock.type: [rate, housing, combined]
+stress_rows:
+  severity:            # ADR-0038 pt 14: combined scenario's factor at its q quantile, split equally
+    - {label: q0.999, set: {credit.mortgage.macro_per_bp: 0.007725580765, credit.corporate.macro_per_bp: 0.007725580765,
+                            credit.mortgage.macro_per_housing_drop: 10.30077435,
+                            credit.corporate.macro_per_housing_drop: 10.30077435}}
+    - {label: q0.9999, set: {credit.mortgage.macro_per_bp: 0.009297541214, credit.corporate.macro_per_bp: 0.009297541214,
+                             credit.mortgage.macro_per_housing_drop: 12.39672162,
+                             credit.corporate.macro_per_housing_drop: 12.39672162}}
+  approval_share:      # ADR-0038 pt 12 (d fixed, pt 13)
+    - {label: 0.97, set: {credit.mortgage.approval_share: 0.97, credit.corporate.approval_share: 0.97}}
+    - {label: 0.75, set: {credit.mortgage.approval_share: 0.75, credit.corporate.approval_share: 0.75}}
+    - {label: 0.5, set: {credit.mortgage.approval_share: 0.5, credit.corporate.approval_share: 0.5}}
+  firesale_depth:      # ADR-0038 pt 3: CFS rule (base); Coen-Lepore-Schaanning median asset 1000 / -ln 0.96 (illiquid)
+    - {label: base, set: {firesale.depth: 345808.5619}}
+    - {label: illiquid, set: {firesale.depth: 24496.59826}}
+  runoff_30d:          # ADR-0038 pt 5: omega = 1 - (1 - r)^(7/30)
+    - {label: 0.1, set: {deposit_run.outflow_share: 0.02428439204}}
+    - {label: 0.2, set: {deposit_run.outflow_share: 0.05073457339}}
+    - {label: 0.4, set: {deposit_run.outflow_share: 0.112363215}}
+  run_trigger:         # ADR-0038 pt 6: tau_run on NW / RWA (higher = runs start earlier = more severe)
+    - {label: 0.08, set: {deposit_run.capital_threshold: 0.08}}
+    - {label: 0.105, set: {deposit_run.capital_threshold: 0.105}}
+    - {label: 0.128, set: {deposit_run.capital_threshold: 0.128}}
+experiment:
+  run_id: pilot_v2
+  role: pilot
+  label: stress_alpha0
+  seed_start: 3000000          # registered block pilot_v2 (experiments/seed_registry.yaml); never reused
+  network_seed: 1000000        # the pilot band of pilot_v1
+  bootstrap: {resamples: 999, seed: 3000000}
+  mc_applicants: {m: 10000, seed: 1000000}
+  unsourced: []

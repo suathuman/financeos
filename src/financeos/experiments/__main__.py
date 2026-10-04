@@ -21,13 +21,14 @@ import numpy as np
 import pandas as pd
 
 from financeos.config import ExperimentConfig, deep_merge, load_config
-from financeos.config.experiment import expand_grid
+from financeos.config.experiment import expand_cells, expand_grid
 from financeos.config.schema import ModelConfig, build
 from financeos.experiments import pilot as P
 from financeos.experiments import report as R
 from financeos.experiments import runner as X
 from financeos.experiments import runtime as T
 from financeos.experiments import size as S
+from financeos.experiments import stress as STRESS
 from financeos.experiments.registry import check_seeds, load_registry
 from financeos.provenance import REPO_ROOT, git_hash
 
@@ -51,19 +52,16 @@ def default_workers() -> int:
 
 
 def rq2_targets() -> list[T.Target]:
-    """Confirmatory targets of the extrapolation (ADR-0045 pt 5): rq2 as written, with theta {0, 0.2} (G110),
-    with theta x beta_spread {0, 0.1, 0.2}, and the P2-only plan (3 primary cells x 11 alphas x 2 thetas)."""
+    """Confirmatory targets of the extrapolation (ADR-0050 pt 10): the rq2 grid as configured (theta {0, 0.2},
+    200 seeds) and every `variants:` entry (primary cells and sensitivities, 1,000 seeds)."""
     cfg = load_config(RQ2)
-    def one(c: Any) -> bool:
-        m = c.config
-        return bool(m.credit.gain == 0.3 and m.credit.rho_A == 0.8 and m.shock.type in P.CREDIT_SHOCKS)
-
-    return [
-        T.Target("rq2 as written", cfg, 1, "rho 11 x alpha 11 x gain 5 x shock 4; theta 0 only"),
-        T.Target("rq2 x theta {0, 0.2}", cfg, 2, "G110: theta added (ADR-0017 pt 4)"),
-        T.Target("rq2 x theta x beta_spread {0, 0.1, 0.2}", cfg, 6, "G57 sweep added"),
-        T.Target("P2 primary cells only", cfg, 2, "3 cells x 11 alphas x theta {0, 0.2}", one),
-    ]
+    grid = "x".join(str(len(v)) for v in cfg.grid.values())
+    note = f"{' x '.join(cfg.grid)} = {grid}; {cfg.model.seeds} seeds"
+    out = [T.Target("rq2 grid as configured", cfg, 1, note)]
+    for v in cfg.variants:
+        out.append(T.Target(f"variant {v.name}", cfg, 1, f"{v.config.seeds} seeds; sweep "
+                            + " x ".join(f"{k} {len(x)}" for k, x in v.sweep.items()), variant=v.name))
+    return out
 
 
 def write_tables(out_dir: Path, out: X.RunOutput, cfg: ExperimentConfig) -> dict[str, Path]:
@@ -92,13 +90,16 @@ def cmd_run(args: argparse.Namespace) -> int:
     if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
         print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
         return 2
+    cells = expand_cells(cfg)
+    if cfg.stress_rows:
+        STRESS.check_alpha_zero(cfg, cells)  # before anything runs (ADR-0050 pt 4)
     out_dir.mkdir(parents=True, exist_ok=True)
     state, hashes = X.load_state(cfg.model)
-    print(
-        f"{st.run_id}: {len(expand_grid(cfg))} cells x {len(seeds)} seeds, {args.workers} workers", flush=True
-    )
-    out = X.execute(cfg, state, data_hashes=hashes, workers=args.workers)
+    print(f"{st.run_id}: {len(cells)} cells x {len(seeds)} seeds, {args.workers} workers", flush=True)
+    out = X.execute(cfg, state, data_hashes=hashes, workers=args.workers, cells=cells)
     files = write_tables(out_dir, out, cfg)
+    if cfg.stress_rows:
+        return _finish_stress(args, cfg, out, out_dir, files, hashes, path, started)
     groups = pd.DataFrame()
     if "alpha" in cfg.grid:
         rows, groups = P.p2_pilot(out, seed=st.bootstrap.seed)
@@ -165,6 +166,41 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _finish_stress(args: argparse.Namespace, cfg: ExperimentConfig, out: X.RunOutput, out_dir: Path,
+                   files: dict[str, Path], hashes: dict[str, str], path: Path, started: str) -> int:
+    """Stress pilot outputs (ADR-0050 pt 7): shares, map, selection, figure, report, manifest. alpha = 0 only;
+    no P2 table, no gap, no extrapolation (the run has no liquidity cells)."""
+    from financeos.experiments.figures import stress_map_figure
+
+    sh = STRESS.shares(out, cfg)
+    fmap = STRESS.failure_map(sh, cfg)
+    sel = STRESS.select(fmap, cfg)
+    for name, df in (("stress_shares.csv", sh), ("stress_map.csv", fmap), ("stress_selection.csv", sel)):
+        df.to_csv(out_dir / name, **CSV)
+        files[name] = out_dir / name
+    X.write_runs_npz(out, out_dir / "runs.npz")
+    figs = stress_map_figure(out_dir, [d.name for d in cfg.stress_rows])
+    command = "python -m financeos.experiments run " + shlex.quote(_rel(path)) + f" --workers {args.workers}"
+    man = X.manifest(cfg, out, state_digest=out.cells[0].runs.state_digest or "", data_hashes=hashes,
+                     files=files, command=command, started=started)
+    X.write_json(out_dir / "manifest.json", man)  # first version: `measured` reads the runtime from it
+    per_shock, _ = T.measured(out_dir)
+    text = R.render_stress(man=man, cfg=cfg, fmap=fmap, sel=sel, failures=P.failure_diagnostic(out),
+                           per_shock=per_shock, figures=[_rel(f) for f in figs if f.suffix == ".png"])
+    (out_dir / "report.md").write_text(text + "\n", encoding="utf-8")
+    files["report.md"] = out_dir / "report.md"
+    files |= {f"figures/{f.name}": f for f in figs}
+    man = X.manifest(cfg, out, state_digest=out.cells[0].runs.state_digest or "", data_hashes=hashes,
+                     files=files, command=command, started=started)
+    man["stress_rule"] = {"adr": "ADR-0048 pt 3, ADR-0050", "band": list(STRESS.BAND),
+                          "measure": "median over draw_* of the share of seeds with F_solvency >= 1",
+                          "alpha": 0.0, "gaps_computed": False}
+    X.write_json(out_dir / "manifest.json", man)
+    size = (out_dir / "runs.npz").stat().st_size
+    print(f"wrote {out_dir} (runs.npz {size / 1e6:.1f} MB, not in git) in {out.wall_seconds:.0f} s")
+    return 0
+
+
 def _figures(run_dir: Path) -> list[Path]:
     from financeos.experiments.figures import pilot_figures
 
@@ -191,8 +227,57 @@ def cmd_figures(args: argparse.Namespace) -> int:
 
 
 def cmd_extrapolate(args: argparse.Namespace) -> int:
-    df = T.extrapolate(Path(args.run_dir), rq2_targets())
-    print("\n".join(R.md_table(df, fmt="{:.4g}")))
+    """Print the rq2 extrapolation from a measured run; with --out also write runtime.csv, report.md and a
+    manifest there (ADR-0050 pt 10); --compare <stress run> adds the measured cost ratio of its selected
+    cells."""
+    started = _now()
+    run_dir = Path(args.run_dir)
+    df = T.extrapolate(run_dir, rq2_targets())
+    tot = df.select_dtypes("number").sum()
+    total = pd.DataFrame([{"target": "total", "note": "sum of the rows above", **tot.to_dict()}])
+    table = pd.concat([df, total], ignore_index=True)
+    lines = R.md_table(table, fmt="{:.4g}")
+    notes: list[str] = []
+    if args.compare:
+        per, _ = T.measured(run_dir)
+        cmp_dir = Path(args.compare)
+        sel = pd.read_csv(cmp_dir / "stress_selection.csv")
+        fmap = pd.read_csv(cmp_dir / "stress_map.csv")
+        cells = pd.read_csv(cmp_dir / "cells.csv")
+        for _, r in sel[sel["selected"]].iterrows():
+            ci = fmap[(fmap["shock.type"] == r["shock.type"]) & (fmap["row_index"] == r["row_index"])]
+            c = cells[cells["cell_index"] == int(ci["cell_index"].iloc[0])].iloc[0]
+            ratio = c["seconds_per_run"] / per.loc[r["shock.type"], "seconds_per_run"]
+            notes.append(f"- {r['shock.type']}: selected stress cell ({r['row_index']}) measured "
+                         f"{c['seconds_per_run'] * 1e3:.3f} ms per run in `{cmp_dir.name}` (alpha 0) vs "
+                         f"{per.loc[r['shock.type'], 'seconds_per_run'] * 1e3:.3f} ms in `{run_dir.name}`: "
+                         "ratio "
+                         f"{ratio:.3f}; the stress-tier rows above use the `{run_dir.name}` rate.")
+    print("\n".join(lines + [""] + notes))
+    if args.out:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        table.to_csv(out / "runtime.csv", **CSV)
+        _, man_src = T.measured(run_dir)
+        text = [f"# rq2 runtime extrapolation `{out.name}` - generated, do not edit", "",
+                f"Git `{git_hash()}`, {started} UTC. Measured per-shock seconds per run from "
+                f"`{_rel(run_dir)}` "
+                f"(git {man_src['git']}, {man_src['machine']['cpu_model']}, {man_src['machine']['workers']} "
+                "workers); config `experiments/configs/rq2_confirmatory.yaml` (draft, not frozen). Local "
+                "columns ASSUME the same per-core speed; measure with `make timing`. The bootstrap summaries "
+                "are scaled "
+                "linearly (ASSUMPTION, `experiments.runtime`).", ""] + lines + [""] + notes
+        (out / "report.md").write_text("\n".join(text) + "\n", encoding="utf-8")
+        files = {k: out / k for k in ("runtime.csv", "report.md")}
+        X.write_json(out / "manifest.json", {
+            "run_id": out.name, "git": git_hash(), "started_utc": started,
+            "command": f"python -m financeos.experiments extrapolate {_rel(run_dir)} --out {_rel(out)}"
+            + (f" --compare {_rel(Path(args.compare))}" if args.compare else ""),
+            "measured_from": {"dir": _rel(run_dir),
+                              "manifest_sha256": X.sha256_file(run_dir / "manifest.json")},
+            "config_files": X.config_files(load_config(RQ2)),
+            "files": {k: {"sha256": X.sha256_file(p), "bytes": p.stat().st_size} for k, p in files.items()},
+        })
     return 0
 
 
@@ -429,6 +514,8 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("run_dir")
     e = sub.add_parser("extrapolate")
     e.add_argument("run_dir")
+    e.add_argument("--out", default=None, help="write runtime.csv, report.md, manifest.json here")
+    e.add_argument("--compare", default=None, help="a stress pilot run dir (selected cells' cost ratio)")
     t = sub.add_parser("timing")
     t.add_argument("config")
     t.add_argument("--cells", type=int, default=24)

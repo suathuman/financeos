@@ -13,7 +13,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
+
+from financeos.experiments.runner import FUNDING_SHOCKS, G114_LABEL
 
 SERIES = ("#2a78d6", "#eb6834", "#1baf7a")  # categorical slots 1-3 (validated all-pairs, light surface)
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
@@ -28,7 +31,8 @@ def _merge(run_dir: Path, table: str) -> pd.DataFrame:
     keep = [
         c
         for c in cells.columns
-        if c not in ("label", "unsourced", "runs", "run_seconds", "summary_seconds", "seconds_per_run")
+        if c not in ("label", "unsourced", "caveats", "runs", "run_seconds", "summary_seconds",
+                     "seconds_per_run")
     ]
     return t.merge(cells[keep], on="cell_index", how="left")
 
@@ -123,7 +127,8 @@ def rho_figure(
             ax.set_facecolor(SURFACE)
             sub = df[(df[rk] == r) & (df[ck] == c)]
             data += [{**d, rk: r, ck: c} for d in band_panel(ax, sub, "rho_A", lk, lv, annotate=lv[-1])]
-            ax.set_title(f"{SHORT.get(ck, ck)} = {c}\n{SHORT.get(rk, rk)} = {r}", fontsize=8, color=INK)
+            cav = f"\n{G114_LABEL}" if ck == "shock.type" and c in FUNDING_SHOCKS else ""
+            ax.set_title(f"{SHORT.get(ck, ck)} = {c}\n{SHORT.get(rk, rk)} = {r}{cav}", fontsize=8, color=INK)
             ax.grid(True, color=GRID, lw=0.6)
             ax.tick_params(labelsize=7, colors=INK2)
             for s in ax.spines.values():
@@ -210,3 +215,96 @@ def pilot_figures(run_dir: Path) -> list[Path]:
             data.to_csv(path.with_suffix(".csv"), index=False, float_format="%.10g")
             written += [path, path.with_suffix(".csv")]
     return written
+
+
+SEQ_BLUE = ("#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b")  # sequential ramp
+MARK = "#eb6834"  # categorical slot 2: the selected row vector
+
+
+def stress_map_figure(run_dir: Path, dims: Sequence[str]) -> list[Path]:
+    """Stress pilot (ADR-0050 pt 7): per shock type a heatmap of the median (over the ensemble draws) share of
+    runs with >= 1 solvency failure; `dims` = the stress-row dimensions in config order, the first half
+    (rounded up) form the rows (pilot_v2: severity, approval, depth), the rest the columns (run-off, trigger).
+    In-band cells ([0.10, 0.90]) outlined, the selected row vector ringed. Reads stress_map.csv and
+    stress_selection.csv; writes the PNG and its data CSV."""
+    import textwrap
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import LinearSegmentedColormap
+
+    fmap = pd.read_csv(run_dir / "stress_map.csv")
+    sel = pd.read_csv(run_dir / "stress_selection.csv")
+    dims = list(dims)
+    row_dims, col_dims = dims[: (len(dims) + 1) // 2], dims[(len(dims) + 1) // 2:]
+    idx = fmap["row_index"].str.split(",", expand=True).astype(int)
+    fmap = fmap.assign(**{f"_i{k}": idx[k] for k in range(len(dims))})
+    rk = [f"_i{k}" for k in range(len(row_dims))]
+    ck = [f"_i{k}" for k in range(len(row_dims), len(dims))]
+    shocks = [s for s in SHOCK_ORDER if s in set(fmap["shock.type"])]
+    cmap = LinearSegmentedColormap.from_list("seq_blue", SEQ_BLUE)
+    fig, axes = plt.subplots(1, len(shocks), figsize=(5.2 * len(shocks), 6.4), squeeze=False,
+                             facecolor=SURFACE)
+    image = None
+    for j, shock in enumerate(shocks):
+        ax = axes[0][j]
+        ax.set_facecolor(SURFACE)
+        d = fmap[fmap["shock.type"] == shock]
+        rows = sorted({tuple(r) for r in d[rk].to_numpy()})
+        cols = sorted({tuple(c) for c in d[ck].to_numpy()})
+        grid = np.full((len(rows), len(cols)), np.nan)
+        band = np.zeros_like(grid, dtype=bool)
+        for _, r in d.iterrows():
+            a, b = rows.index(tuple(r[rk])), cols.index(tuple(r[ck]))
+            grid[a, b] = r["median_solvency_share_draws"]
+            band[a, b] = bool(r["in_band"])
+        image = ax.imshow(grid, cmap=cmap, vmin=0.0, vmax=1.0, aspect="auto")
+        for a in range(len(rows)):
+            for b in range(len(cols)):
+                v = grid[a, b]
+                ax.text(b, a, f"{v:.2f}", ha="center", va="center", fontsize=6,
+                        color=SURFACE if v > 0.55 else INK)
+                if band[a, b]:
+                    ax.add_patch(plt.Rectangle((b - 0.5, a - 0.5), 1, 1, fill=False, ec=INK, lw=1.2))
+        s = sel[(sel["shock.type"] == shock) & (sel["selected"])]
+        if not s.empty:
+            v = [int(x) for x in str(s.iloc[0]["row_index"]).split(",")]
+            a, b = rows.index(tuple(v[: len(rk)])), cols.index(tuple(v[len(rk):]))
+            ax.add_patch(plt.Rectangle((b - 0.45, a - 0.45), 0.9, 0.9, fill=False, ec=MARK, lw=2.4))
+        labels = {k: [str(x) for x in fmap.drop_duplicates(f"_i{k}").sort_values(f"_i{k}")[dims[k]]]
+                  for k in range(len(dims))}
+        ax.set_yticks(range(len(rows)))
+        ax.set_yticklabels([" | ".join(labels[k][t] for k, t in enumerate(r)) for r in rows], fontsize=6.5,
+                           color=INK2)
+        ax.set_xticks(range(len(cols)))
+        ax.set_xticklabels(["\n".join(labels[len(rk) + k][t] for k, t in enumerate(c)) for c in cols],
+                           fontsize=6.5, color=INK2)
+        cav = str(d["caveats"].iloc[0]) if isinstance(d["caveats"].iloc[0], str) else ""
+        ax.set_title(f"shock = {shock}" + (f"\n{cav}" if cav else ""), fontsize=8.5, color=INK)
+        ax.set_xlabel(" / ".join(col_dims), fontsize=7.5, color=INK2)
+        if j == 0:
+            ax.set_ylabel(" | ".join(row_dims), fontsize=7.5, color=INK2)
+        for sp in ax.spines.values():
+            sp.set_color(GRID)
+    if image is not None:
+        cb = fig.colorbar(image, ax=axes[0].tolist(), fraction=0.025, pad=0.01)
+        cb.ax.tick_params(labelsize=7, colors=INK2)
+        cb.set_label("median over draws: share of runs with >= 1 solvency failure", fontsize=7.5, color=INK2)
+    fig.suptitle("pilot_v2 (alpha = 0 only, no gap computed): solvency-failure share by stress row vector",
+                 fontsize=9.5, color=INK)
+    foot = ("Black outline: median share in [0.10, 0.90] (ADR-0048 pt 3). Orange ring: selected row vector "
+            "(fewest non-base rows, ties to the smallest index vector). Base technology gain 0.3, rho_A 0.8, "
+            "theta 0.2, beta_spread 0.1; 50 pilot seeds; median over 20 ensemble draws. Liquidity failures "
+            "not counted (G114). Exploratory pilot, not a P2 result.")
+    fig.text(0.5, 0.01, "\n".join(textwrap.wrap(foot, 200)), ha="center", va="bottom", fontsize=6.8,
+             color=INK2)
+    fig.subplots_adjust(left=0.13, right=0.9, top=0.9, bottom=0.14, wspace=0.55)
+    out = run_dir / "figures" / "stress_solvency_share_map.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=150, facecolor=SURFACE)
+    plt.close(fig)
+    data = out.with_suffix(".csv")
+    fmap.drop(columns=[f"_i{k}" for k in range(len(dims))]).to_csv(data, index=False, float_format="%.10g")
+    return [out, data]

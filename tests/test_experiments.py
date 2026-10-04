@@ -404,3 +404,16 @@ def test_size_settings_keep_the_v1_shapes_and_add_the_primary_seed_count():
                                                                        (1000, 3, 1000)]
     assert cli.SIZE_BLOCK == "g99_size_v1" and cli.SIZE_RESAMPLES == 9999  # same pool, pre-registered B
     assert all(x.n_seeds * len(x.alphas) <= 4000 for x in st)  # disjoint seeds per alpha fit in the pool
+
+
+def test_extrapolation_covers_the_grid_and_every_rq2_variant():
+    from financeos.experiments import __main__ as cli
+    from financeos.experiments import runtime as T
+
+    targets = cli.rq2_targets()
+    cfg = load_config(CONFIGS / "rq2_confirmatory.yaml")
+    assert [t.variant for t in targets] == [None, *(v.name for v in cfg.variants)]
+    base = next(t for t in targets if t.variant == "primary_base_tier")
+    runs = T.target_runs(base)
+    assert runs == {s: 11 * 1000 * 23 for s in ("rate", "housing", "combined")}
+    assert sum(T.target_runs(targets[0]).values()) == 11 * 11 * 5 * 4 * 2 * 200 * 23

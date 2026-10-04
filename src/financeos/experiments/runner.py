@@ -29,7 +29,7 @@ import multiprocessing as mp
 import numpy as np
 import pandas as pd
 
-from financeos.config.experiment import ExperimentConfig, GridCell, RunSettings, expand_grid
+from financeos.config.experiment import ExperimentConfig, GridCell, RunSettings, expand_cells
 from financeos.config.schema import ModelConfig, NetworkConfig
 from financeos.credit.decisions import SEGMENTS
 from financeos.engine.run import RunResult, ShockInput, band_for_config
@@ -84,6 +84,15 @@ RunMetric = Callable[[RunResult, ShockInput], float]
 MIN_FAILED = 3
 SUPPRESSED = ("F_a", "L_deadweight", "mtm_loss", "direct_credit_loss")
 SUPPRESSED_NOTE = "suppressed (G52: fewer than 3 failed banks in some run)"
+# ADR-0048 pt 5 / ADR-0050 pt 8: shock.funding_drop has no source; every result of a cell whose shock contains
+# the funding shock carries this text in its `caveats` column (and in figure titles and report headers).
+G114_LABEL = "funding_drop unsourced (G114)"
+FUNDING_SHOCKS = ("liquidity", "combined")
+
+
+def caveats_for(config: ModelConfig) -> str:
+    """Caveat text of a cell (';'-joined): G114 for shock types with the unsourced funding shock."""
+    return G114_LABEL if config.shock.type in FUNDING_SHOCKS else ""
 
 
 class ExperimentError(ValueError):
@@ -230,6 +239,11 @@ class CellOutput:
     per_network: list[dict[str, Any]]
     run_seconds: float
     summary_seconds: float
+    caveats: str = ""
+
+
+def caveats_of(c: CellOutput) -> str:
+    return c.caveats
 
 
 @dataclass(frozen=True)
@@ -274,6 +288,7 @@ def _run_one(index: int, params: dict[str, Any], config: ModelConfig) -> CellOut
         per_network=per_net,
         run_seconds=t1 - t0,
         summary_seconds=t2 - t1,
+        caveats=caveats_for(config),
     )
 
 
@@ -312,9 +327,10 @@ def execute(
     workers: int,
     cells: Sequence[GridCell] | None = None,
 ) -> RunOutput:
-    """Run `cells` (default: the whole grid) of `cfg` on `state`; band from `experiment.network_seed`."""
+    """Run `cells` (default: the grid, crossed with the stress rows if any) of `cfg` on `state`; band from
+    `experiment.network_seed`."""
     st = settings_of(cfg)
-    cells = list(expand_grid(cfg) if cells is None else cells)
+    cells = list(expand_cells(cfg) if cells is None else cells)
     if not cells:
         raise ExperimentError("no cells to run")
     check_one_band(cells)
@@ -358,8 +374,8 @@ def execute(
 # --- tables ------------------------------------------------------------------------------------------------
 
 
-def _label_cols(st: RunSettings) -> dict[str, str]:
-    return {"label": st.label, "unsourced": ";".join(st.unsourced)}
+def _label_cols(st: RunSettings, c: CellOutput) -> dict[str, str]:
+    return {"label": st.label, "unsourced": ";".join(st.unsourced), "caveats": c.caveats}
 
 
 def cells_table(out: RunOutput, st: RunSettings) -> pd.DataFrame:
@@ -370,7 +386,7 @@ def cells_table(out: RunOutput, st: RunSettings) -> pd.DataFrame:
             {
                 "cell_index": c.index,
                 **c.params,
-                **_label_cols(st),
+                **_label_cols(st, c),
                 "runs": n,
                 "run_seconds": c.run_seconds,
                 "summary_seconds": c.summary_seconds,
@@ -381,12 +397,14 @@ def cells_table(out: RunOutput, st: RunSettings) -> pd.DataFrame:
 
 
 def summary_table(out: RunOutput, st: RunSettings) -> pd.DataFrame:
-    return pd.DataFrame([{"cell_index": c.index, **r, **_label_cols(st)} for c in out.cells for r in c.rows])
+    return pd.DataFrame(
+        [{"cell_index": c.index, **r, **_label_cols(st, c)} for c in out.cells for r in c.rows]
+    )
 
 
 def per_network_table(out: RunOutput, st: RunSettings) -> pd.DataFrame:
     return pd.DataFrame(
-        [{"cell_index": c.index, **r, **_label_cols(st)} for c in out.cells for r in c.per_network]
+        [{"cell_index": c.index, **r, **_label_cols(st, c)} for c in out.cells for r in c.per_network]
     )
 
 
@@ -421,7 +439,7 @@ def contrasts_table(
                     "outcome": o,
                     "statistic": f"mean - mean[{key}={reference}]",
                     **band_row(b),
-                    **_label_cols(st),
+                    **_label_cols(st, c),
                 }
             )
     return pd.DataFrame(rows)

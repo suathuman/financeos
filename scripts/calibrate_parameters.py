@@ -36,6 +36,11 @@ PBZ_LTV_VOLUME = (13199.0, 14853.0, 25607.0, 39165.0, 24317.0, 4560.0)
 MORTGAGES_2024, MORTGAGES_2025 = 1206990.64723633, 1242445.78025615
 STEPS_PER_YEAR = 52
 RCAP_CV_EQUAL_MULTIPLIERS = 0.23  # BCBS RCAP market risk (2013) Table 2: Stdev/Mean, equal multipliers
+# ADR-0038 rows used by the stress pilot `pilot_v2` (ADR-0048 pt 3, ADR-0050)
+SEVERITY_ROWS = (0.999, 0.9999)  # pt 14: combined scenario at the 99.9% (base) and 99.99% factor quantile
+COEN_IMPACT_PER_GBP_BN = 0.04  # pt 3: Coen, Lepore & Schaanning (BoE SWP 793), median asset, 4% per GBP 1bn
+COEN_CHF_MN_PER_GBP_BN = 1000.0  # pt 3: currency units treated as equal (order-of-magnitude mapping)
+RUNOFF_ROWS_30D = (0.10, 0.20, 0.40)  # pt 5: LiqO Annex 2 rates (base 10%; rows 20%, 40%)
 
 # --- base-cell values already in base.yaml (the threshold is calibrated once at the base cell) -------------
 SIGMA_H, THETA, BETA_SPREAD = 0.8, 0.0, 0.1
@@ -84,7 +89,32 @@ def calibrate() -> dict[str, float]:
         "system_holdings_chf_mn": holdings,
         "firesale.depth": holdings / -math.log(FIRE_SALE_PRICE_AT_FULL_SALE),
         **housing_and_signal(),
+        **stress_rows(),
     }
+
+
+def severity_loadings(q: float) -> tuple[float, float]:
+    """(macro_per_bp, macro_per_housing_drop) that put the combined scenario's factor at its q quantile,
+    M = Phi^-1(q), split equally between the rate and the house-price component (ADR-0038 pt 14)."""
+    half = float(special.ndtri(q)) / 2.0
+    return half / SIZE_BP, half / HOUSING_DROP
+
+
+def outflow_share(r30: float) -> float:
+    """Weekly outflow share omega = 1 - (1 - r)^(7/30) from a 30-day LiqO run-off rate r (ADR-0038 pt 5)."""
+    return 1.0 - (1.0 - r30) ** (7.0 / 30.0)
+
+
+def stress_rows() -> dict[str, float]:
+    """Derived values of the ADR-0038 rows swept by `pilot_v2` (ADR-0048 pt 3)."""
+    out: dict[str, float] = {}
+    for q in SEVERITY_ROWS:
+        bp, hd = severity_loadings(q)
+        out[f"severity.q{q}.macro_per_bp"], out[f"severity.q{q}.macro_per_housing_drop"] = bp, hd
+    out["firesale.depth_illiquid"] = COEN_CHF_MN_PER_GBP_BN / -math.log(1.0 - COEN_IMPACT_PER_GBP_BN)
+    for r in RUNOFF_ROWS_30D:
+        out[f"deposit_run.outflow_share.r{r}"] = outflow_share(r)
+    return out
 
 
 def housing_and_signal() -> dict[str, float]:
