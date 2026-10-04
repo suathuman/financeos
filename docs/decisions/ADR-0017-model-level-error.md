@@ -74,3 +74,13 @@ This is also the case the external evidence describes:
   lending rule (a shared coefficient error survives diversification; cyclical misestimation is its
   strongest form), supported by external
   evidence, applied symmetrically to in-house models, nested at theta = 0, and reported as a threshold.
+
+## Amendment 2026-10-04 (after the theta scan; changes no decision)
+The derivation above called the shared realized-accuracy channel (b_i^2, independent of M) "weaker" than
+the cyclical tilt. The two-bank theta scan (theory note section 7.4 point 5, run
+`theory_two_bank_theta_v1`) found the opposite ranking: with beta_spread = 0 (no tilt) the P2 region at
+theta = 0.2 already has 104 cells, against 129 and 223 with spread 0.1 and 0.2. So the shared model-level
+error matters mainly because adopters share one realized model quality; the cyclical tilt enlarges the
+region. The error law, symmetry, nesting and threshold reporting are unchanged. Consequence for the
+engine: the beta spread is reported as a separate sensitivity (G57), and the paper must not describe the
+mechanism as "shared misestimation of cyclical risk" alone.

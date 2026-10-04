@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-03 · **Milestone:** M1 (M0 done 2026-10-03) · **Version:** 0.0.2 (+ unreleased docs)
+**Date:** 2026-10-04 · **Milestone:** M2 (M1 done 2026-10-03) · **Version:** 0.0.2 (+ unreleased docs)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -113,19 +113,19 @@ G45 parent-company figures for group-scope banks, G49 LIQ1 deposit outflow rows.
   (Lemma 1 unproven for theta > 0, holds in every cell), G57 (beta spread assumption). `make check` green:
   316 tests.
 
+- 2026-10-04 local review of PR #8 (no credit): independent re-implementation (different numerics:
+  quantile grid in b, brentq cut-off, fine x-grid) reproduces W(1) - W(1/2) and P_A at theta = 0.1 / 0.2 /
+  0.5 of the MC rule-b cells (0.0014 / 0.0118 / 0.0324 vs 0.0015 / 0.0118 / 0.0325). Local re-run of the
+  full scan: every line of summary.md and extra.md identical to theory note 7.3. Grid unchanged since
+  e1cc4f0. ADR-0017 amended: the shared realized-accuracy channel, not the cyclical tilt, carries most of
+  the theta region (no decision changed). Merged.
+
 ## Next
-- Suat: review ADR-0019 and theory note section 7 (Prop. 4 draft, reading point 5 on the beta spread);
-  merge PR m2-theory-theta.
-- Cloud next: M2 reconstruction follow-up (ACvP prior, ADR-0018 EXT node), then NEVA cross-check; G55 fix
-  (small, `two_bank` random-M failure integration) can ride with a later theory change.
-- Suat: review ADR-0016 (exact marginals instead of ACvP penalties; ensemble design; G53 rescaling
-  placeholder); merge PR m2-reconstruction.
-- Local: G54 read ACvP (2015) and list differences from ADR-0016; G53 decide on the totals mismatch.
-- Cloud next: M2 task 2 (NEVA cross-check of `engine.clearing`).
-- Suat: review ADR-0015 and Figure 1 (theory note 6.1); merge PR m1-toy-figure.
-- M1 [CLOUD] tasks are all done; remaining M1 work is [LOCAL] (raw downloads, `data.sources`).
-- Before M3: G46 decision (error structure / granularity), a priori, not by looking at P2.
-- Local: G40 database searches.
+- Cloud next: M2 reconstruction follow-up (ACvP selection-prior variant; ADR-0018 domestic marginals + EXT
+  node in `interbank_marginals` and `engine.clearing`).
+- Cloud after that: NEVA cross-check of `engine.clearing`; G55 fix can ride with a later theory change.
+- Local: extend the bank sample to 20-30 banks (G43); G40 database searches; G45 parent-company figures.
+- Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
 
 ## Working rule (G39)
 Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
