@@ -166,6 +166,11 @@
   clearing shortfall and no failure on all 23 band networks. Findings: HQLA vs balance-sheet basis (G69),
   debtor_exact row negative residual for one rest node (G70). `make check` green: 435 tests.
 
+- 2026-10-04 local review of PR #11 (no credit): ADR-0025..0028 read; L_sys accounting (losses counted
+  once at whoever bears them) checked against the conservation test; liquidity-only fire-sale motive and
+  f_E = 0 kept as conservative main choices. Fixed 7 ruff E501 lines in `scripts/system_state_report.py`
+  (CI was red; report output unchanged), report regenerated on a clean tree. Merged.
+
 ## Next
 - Cloud next: `engine.run` deterministic loop (spec 6) on top of these pieces; config keys for the new
   parameters (fire-sale impact/depth, run threshold/share, deadweight rate) with null = channel refused
