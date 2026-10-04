@@ -372,10 +372,7 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10), combined; system-state task started | 16 | 205 |
 | 2026-10-04 | Cloud: SystemState etc., engine.run, credit.decisions (PR #11-#13), combined; AI-signal task started | 22 | 183 |
 | 2026-10-04 | Cloud: engine.aisignal, credit.housing (PR #15, #16), combined; outcomes task started | 19 | 164 |
-| 2026-10-04 | Cloud: engine.aisignal (m3-aisignal) | (Suat to fill) | - |
-| 2026-10-04 | Cloud: credit.housing (m3-housing) | (Suat to fill) | - |
-| 2026-10-04 | Cloud: outcomes / indices / P2 rule (m3-outcomes) | (Suat to fill) | - |
-| 2026-10-04 | Cloud: pilot grid + runtime + G99 (m3-pilot) | (Suat to fill) | - |
+| 2026-10-04 | Cloud: outcomes / indices / P2 rule, pilot grid + runtime + G99 (PR #19, #20), combined; ADR-0048 task started | 27 | 137 |
 
 ## Weak points (hostile referee)
 13. Pilot: at the base calibration no bank fails because of credit losses (the only failure is a deterministic
