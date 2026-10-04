@@ -2,6 +2,29 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M3 `credit.housing` (spec 01 section 5.3.1 added; sections 2.1, 5.3, 5.5.1, 6, 6.1, 7, 12 extended; ADR-0040).
+  One national house-price index HPI_t = HPI_{t-1} (1 + eta g_{t-1} - h_t): the scenario's fall h_1 =
+  `shock.housing_drop` for types `housing` / `combined` at step 1, and the deviation of mortgage credit growth
+  g_t = - o x (t = 0 mortgage-weighted lending-capacity shortfall) from the lending stop and the AI lending cut
+  (rest nodes keep full capacity). Mortgage LGD from collateral: LGD(h) = min(1, LGD_m + S(h) - S(1)), S(h) =
+  sum_k w_k max(0, 1 - (1 - c) h / LTV_k) over t = 0 LTV buckets, anchored at the credit layer's LGD_m (LGD(1)
+  = LGD_m exactly; S(1) <= LGD_m required). The housing update is now the first operation of a step (spec 6
+  order changed, ADR-0040 pt 5); mortgage losses of step t are the credit layer's scheduled losses x LGD(HPI_t) /
+  LGD_m (LGD of the booking step, no re-marking). Outputs: `RunResult.hpi_path`, `hpi_horizon` (outcome `HPI`,
+  continued to T after an early stop), `StepRecord.hpi` / `mortgage_lgd` / `credit_growth`;
+  `CreditShock.mortgage_lgd`. Config: new section `housing` (`credit_elasticity`, `origination_rate`, `ltv`,
+  `ltv_weights`, `sale_cost`), required and nullable, null in base.yaml and assumptions.yml (replaces
+  `housing.credit_price_elasticity_range`); `engine.run` refuses the channel with a null value (G11, G95, G96),
+  with `DirectLossShock`, or with S(1) > LGD_m; the blanket refusal of `channels.housing` is removed. No number
+  was added without a source. Tests (34 new, 678 total): channel off = PR #15 outputs (stored from the unchanged
+  PR #15 code in a separate commit, `tests/data/golden_pr15.json`, incl. AI-signal cases; 1e-12); inert channel
+  on = off bit for bit; no shock -> index unchanged (random states and the 2025 state); run records vs the
+  formulas; ADR-0007 neutralities with the channel on (Hypothesis, with AI signal, fire sales, runs); same seed
+  bit-identical; scale x1e-3 / x1e6; LGD non-increasing in the index; index non-increasing; with fire sales,
+  runs and AI off direct losses / F_n / L_sys monotone in housing_drop, eta and o; conservation; refusals.
+  `scripts/housing_monotonicity_search.py` (G98: no counterexample in 300 trials with fire sales and runs on,
+  not a proof). Gaps G95-G98 opened; G11, G51, G73, G88 updated. ADR-0038/0039 and G89-G94 are reserved for the
+  local parameter-mapping session.
 - M3 `engine.aisignal` (spec 01 section 5.5.1 added; sections 2.1, 5.4, 6.1, 7, 12 extended; ADR-0035 AI-signal
   channel, ADR-0036 public distress signal (closes G71), ADR-0037 dCredit (closes G81); follow-up notes in
   ADR-0026, -0027, -0029, -0030, -0034). Public stress index S_t (`public_signal.observable`: `price` = drawdown

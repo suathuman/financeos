@@ -2,7 +2,7 @@
 
 Spec 01 sections 2 and 2.1; ADR-0017 (model-level error theta), ADR-0032 (loan books, loss law, scenario
 factor, timing, config keys), ADR-0033 (adoption, providers, rest nodes, draw order), ADR-0034 (lending stop,
-protocol).
+protocol), ADR-0040 pt 6 (mortgage LGD for the housing channel).
 
 Units: amounts in CHF mn; loss rates are fractions of a loan book (LGD x defaulted share of approved loans);
 the macro factor M and the model draws b are in standard-deviation units.
@@ -36,6 +36,7 @@ import numpy as np
 from scipy import special
 
 from financeos.config.schema import ModelConfig, SegmentConfig
+from financeos.credit.housing import HOUSING_TYPES
 from financeos.engine.aisignal import TechnologyProfile
 from financeos.engine.run import DirectLossShock
 from financeos.engine.state import SystemState
@@ -45,7 +46,6 @@ SEGMENTS = ("mortgage", "corporate")  # order of the segment axis everywhere (AD
 BOOK_FIELD = {"mortgage": "mortgages", "corporate": "corporate_loans"}  # SystemState loan books
 TECH_SHARED, TECH_IN_HOUSE, TECH_REST = "A", "H", "R"  # R = rest-of-system node (in-house, mean over b)
 RATE_TYPES = ("rate", "combined")  # shock types whose factor includes size_bp (ADR-0032 pt 4)
-HOUSING_TYPES = ("housing", "combined")  # shock types whose factor includes housing_drop
 NO_CREDIT_TYPES = ("liquidity",)  # no credit loss (ADR-0029 pt 2)
 
 _Z_TYPES = (1.0, -1.0)  # z_j = +1 / -1, probability 1/2 each (ADR-0019 pt 2)
@@ -302,6 +302,12 @@ class CreditShock:
     @property
     def last_step(self) -> int:
         return self._params.loss_steps
+
+    @property
+    def mortgage_lgd(self) -> float:
+        """The constant mortgage LGD of the scheduled losses (`credit.mortgage.lgd`); with the housing channel
+        on, `engine.run` rescales the mortgage losses to the LGD of the current index (ADR-0040 pt 6)."""
+        return self._params.mortgage.lgd
 
     @property
     def realization(self) -> CreditRealization | None:

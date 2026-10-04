@@ -44,3 +44,8 @@ the two lending rules the spec names (lending stop, k_cut).
 G81 closed. G88 opened (proportional origination, t = 0 weights, no capital/funding constraint, no
 balance-sheet effect until origination or the housing channel exists). dCredit is reported with every run;
 with the AI channel off it measures the lending stop alone.
+
+## Follow-up 2026-10-04 (ADR-0040)
+The housing channel uses the per-bank capacity of point 1 (lending stop and k_cut) as its credit-growth input:
+g_t = - o x the t = 0 mortgage-weighted capacity shortfall over all nodes (rest nodes at full capacity), so point 5
+("no balance-sheet effect") now holds only with `channels.housing` off. dCredit itself is unchanged.

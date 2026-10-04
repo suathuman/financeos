@@ -35,7 +35,7 @@ Gate G1: invariants pass; reconciliation within tolerance; nesting test vs toy m
 
 ## M3 — AI channel + outcomes (5-20 Nov)
 - [x] `credit.decisions` (spec 2) with provider groups (2026-10-04: spec 2.1, ADR-0032..0034; `CreditShock` as engine shock input, large-pool theta law, ADR-0007 neutralities as Hypothesis properties, nesting test second path; segment parameters null until sourced, G76-G82)
-- [ ] `credit.housing` (spec 5.3: HPI update, mortgage LGD from collateral)
+- [x] `credit.housing` (spec 5.3: HPI update, mortgage LGD from collateral) (2026-10-04: spec 5.3.1, ADR-0040; national index with the scenario fall and credit growth from the lending capacity, collateral LGD anchored at the observed LGD, LGD of the booking step; channel off = PR #15 (stored outputs); parameters null until sourced, G95-G98)
 - [x] `engine.aisignal` (spec 5.5) (2026-10-04: spec 5.5.1, ADR-0035..0037; public stress index, AI reactions with lending cut + target sales, public-signal run link as robustness row (G71 closed), dCredit as lending-capacity change (G81 closed); channel off = PR #13 bit for bit; parameters null until sourced, G83-G88)
 - [ ] Outcome vector, DeltaL/SAR/tail, indices PC/MC/DC/ASCM/ABRI
 - [ ] Pilot grid run + runtime extrapolation

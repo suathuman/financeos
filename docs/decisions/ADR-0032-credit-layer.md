@@ -69,3 +69,8 @@ segment draws) and otherwise the option with the fewest new unknowns, each named
   their theta. The pilot grid has no theta dimension yet (G82).
 - Gaps opened: G76 (segment parameters), G77 (factor loadings), G78 (baseline and timing), G80 (segment
   draws). No result exists, so nothing is re-run.
+
+## Follow-up 2026-10-04 (ADR-0040)
+Point 5's constant LGD holds with `channels.housing` off. With the channel on, `engine.run` rescales each step's
+scheduled mortgage loss by LGD(HPI_t) / LGD_s (spec 5.3.1); LGD_s = `credit.mortgage.lgd` is the LGD at t = 0
+prices. The credit layer's realization and draws are unchanged.

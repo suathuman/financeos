@@ -57,6 +57,8 @@ def _arrays_equal(a, b) -> bool:
         return all(_arrays_equal(getattr(a, f.name), getattr(b, f.name)) for f in dataclasses.fields(a))
     if isinstance(a, tuple):
         return len(a) == len(b) and all(_arrays_equal(x, y) for x, y in zip(a, b, strict=True))
+    if isinstance(a, float) and isinstance(b, float) and a != a and b != b:  # NaN = "not computed" (ADR-0040)
+        return True
     return a == b
 
 
@@ -429,7 +431,7 @@ def test_outcome_definitions_on_a_hand_case():
 
 
 @pytest.mark.parametrize(("override", "match"), [
-    ({"channels": {"housing": True}}, "housing"),
+    ({"channels": {"housing": True}}, "G11"),
     ({"channels": {"ai_signal": True}}, "G83"),
     ({"contagion": "debtrank"}, "debtrank"),
     ({"firesale": {"price_impact_form": "linear"}}, "linear"),

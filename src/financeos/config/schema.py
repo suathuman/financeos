@@ -285,6 +285,29 @@ class AISignalConfig:
 
 
 @dataclass(frozen=True)
+class HousingConfig:
+    """Housing channel (spec 5.3.1, ADR-0040). credit_elasticity eta >= 0 (house-price growth per unit of
+    mortgage credit growth); origination_rate o in [0, 1] (gross new mortgage lending per step / t = 0
+    mortgage book); ltv: t = 0 loan-to-value buckets (> 0); ltv_weights: their exposure shares (>= 0, sum 1);
+    sale_cost c in [0, 1) (share of the collateral value lost in a forced sale); eta o < 1. null = no sourced
+    value (G11, G95, G96); engine.run refuses the channel while any of them is null (ADR-0030 pattern)."""
+
+    credit_elasticity: float | None
+    origination_rate: float | None
+    ltv: tuple[float, ...] | None
+    ltv_weights: tuple[float, ...] | None
+    sale_cost: float | None
+
+    _required_nullable = ("credit_elasticity", "origination_rate", "ltv", "ltv_weights", "sale_cost")
+
+    def __post_init__(self) -> None:
+        from financeos.credit.housing import check_housing_values
+
+        check_housing_values(self.credit_elasticity, self.origination_rate, self.ltv, self.ltv_weights,
+                             self.sale_cost, ConfigError)
+
+
+@dataclass(frozen=True)
 class TimeConfig:
     steps: int  # T, number of model steps (weekly) = maximum number of rounds of engine.run (ADR-0029)
     # early stop of engine.run: step change <= tol x largest t = 0 balance sheet; 0 = exact fixed point
@@ -375,6 +398,7 @@ class ModelConfig:
     deposit_run: DepositRunConfig
     public_signal: PublicSignalConfig
     ai_signal: AISignalConfig
+    housing: HousingConfig
     time: TimeConfig
     seeds: int  # number of Monte Carlo seeds per cell
     outputs: tuple[OutputName, ...]

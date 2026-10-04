@@ -104,7 +104,8 @@ fractions of a loan book; M in units of the systematic factor (sd 1).
 - **Loss and timing (ADR-0032 pt 5).** Scenario loss of node i: sum_s LR_is x book_is at t = 0, i.e. all
   defaults among approved borrowers in the scenario (section 2 "Defaults under shock s"), including the part
   expected without a shock [a provision-netted variant is G78]. Booked in equal parts at steps
-  1..`loss_steps`. LGD_s is a constant per segment until `credit.housing` links mortgage LGD to house prices.
+  1..`loss_steps`. LGD_s is a constant per segment; with `channels.housing` on, the mortgage LGD of the step's
+  losses follows the house-price index (5.3.1, ADR-0040) and LGD_s is its t = 0 level.
 - **Draws and common random numbers (ADR-0033 pt 4).** One realization per run from the run's generator,
   in a fixed order: epsilon; Bbar (providers x segments); Btilde (nodes x segments); a permutation of the
   sample banks. Every alpha, rho_A, sigma, assignment and shock type uses the same draws, so the ADR-0007
@@ -217,6 +218,7 @@ nominal; NW_i < 0 iff i defaults or its senior creditors lose).
    no defaults. Channel off: theta = 0 (sales at the current price, no mark-to-market loss).
 3. **Housing feedback:** regional price index HPI_r(t+1) = HPI_r(t) * (1 + eta_ms * g_credit_r(t) +
    shock_r(t)); collateral -> LTV -> LGD_mortgage. eta_ms range from Swiss evidence; sensitivity band.
+   Engine version (one national index, ADR-0040): 5.3.1.
 4. **Run / deposit flight:** flighty deposits leave when E_i/RWA_i falls below threshold or when a
    public distress signal fires; outflow share per step is a parameter.
    Liquidity module (`engine.liquidity`, ADR-0027). Outflows are taken from customer deposits D_i (the
@@ -236,6 +238,51 @@ nominal; NW_i < 0 iff i defaults or its senior creditors lose).
    signal_i = common market signal + model error (shared for adopters, idiosyncratic otherwise).
    Response: cut new lending by k_cut and sell securities by s_sell. Adopters respond synchronously.
 
+### 5.3.1 Engine housing channel (`credit.housing`, ADR-0040)
+
+Units: HPI, LTV, LGD, shortfalls and growth rates are dimensionless decimals; books in CHF mn; g per step.
+
+- **One national index** HPI_t, HPI_0 = 1: the house-price level relative to the no-shock path [ASSUMPTION,
+  G97]. The regional form of 5.3 needs regional shocks, elasticities and LTVs (none sourced) and the nodes'
+  regional books (G51); with one national shock it would differ only through regional credit growth (G97 row).
+- **Update** (step t, first in the step, 6.1): HPI_t = HPI_{t-1} (1 + eta g_{t-1} - h_t) with h_1 =
+  `shock.housing_drop` for types `housing` and `combined` (the scenario's fall, the magnitude the credit factor
+  of 2.1 already uses), h_t = 0 otherwise, g_0 = 0. eta = `housing.credit_elasticity` >= 0 (HPI growth per unit
+  of mortgage credit growth; no source, G11).
+- **Credit growth** g_t: deviation of national mortgage credit growth from the no-shock path in step t,
+  g_t = - o sum_i M_i (1 - c_i(t)) / sum_i M_i over all nodes, M_i = t = 0 mortgage book (negative residual
+  books count as 0), c_i(t) = l_i(t) (1 - k_cut r_i(t)) the step's lending capacity of sample bank i (lending
+  stop and AI lending cut, ADR-0037), c_i = 1 for rest nodes (no lending decision). o =
+  `housing.origination_rate` in [0, 1]: gross new mortgage lending per step as a share of the t = 0 mortgage
+  book (no source, G95). A capacity cut lowers the stock one for one; no other lender takes over the refused
+  borrowers [ASSUMPTION, G97]. eta o < 1 (config check), so HPI_t > 0; g_t <= 0 and h_t >= 0, so HPI is
+  non-increasing over the steps and in (0, 1]. No link from fire sales or the public stress index to HPI
+  (5.3 names credit growth and the shock only).
+- **Collateral LGD.** Shortfall S(h) = sum_k w_k max(0, 1 - (1 - c) h / LTV_k): LTV_k = t = 0 loan-to-value of
+  bucket k (`housing.ltv`, > 0), w_k its share of the mortgage exposure (`housing.ltv_weights`, sum 1), c =
+  `housing.sale_cost` in [0, 1) the share of the collateral's market value lost in the forced sale (no source
+  for any of them, G96; one distribution for every node [ASSUMPTION, G96]). Mortgage LGD at index h:
+  LGD(h) = min(1, LGD_m + S(h) - S(1)), LGD_m = `credit.mortgage.lgd` = the LGD at t = 0 prices. So LGD(1) =
+  LGD_m exactly, and a house-price fall adds the increase of the collateral shortfall [ASSUMPTION: additive
+  anchoring at the observed level, G97]. Required S(1) <= LGD_m (the non-collateral part of the observed LGD,
+  e.g. workout costs, is non-negative); otherwise `engine.run` refuses the config. LGD(h) is non-increasing in h.
+- **Losses.** Node i's mortgage loss booked at step t = the credit layer's scheduled loss at constant LGD_m x
+  LGD(HPI_t) / LGD_m (= default share x LGD(HPI_t) x the step's share of the book). Defaults booked at an
+  earlier step are not re-marked when the index falls later (LGD of the booking step) [ASSUMPTION, less
+  amplifying; re-marking is a G97 row]. With `credit.loss_steps` = 1 every loss is booked at step 1, so only
+  the scenario fall reaches losses; the credit-growth feedback reaches losses booked later. The index does not
+  feed back into the default factor M of 2.1 (fixed at the realization) [ASSUMPTION, less amplifying, G97].
+- **Shock input.** The channel needs the credit layer's LGD (`CreditShock.mortgage_lgd`); with given losses
+  (`DirectLossShock`) `engine.run` refuses it. No random draw: A and H are treated alike, so the ADR-0007
+  neutralities hold bit for bit with the channel on.
+- **Off.** HPI held at 1, LGD = LGD_m: exactly the PR #15 operations (tested against stored outputs to 1e-12).
+  On with HPI staying at 1 (no housing fall, no failure, no lending cut, or eta o = 0 without a housing
+  fall) is bit for bit the channel off (LGD(1) / LGD_m = 1 exactly).
+- **Monotonicity.** Guaranteed and tested: LGD non-increasing in HPI; HPI non-increasing over the steps; with
+  fire sales, runs and the AI-signal channel off, the HPI path is non-increasing and direct losses, failures
+  and L_sys non-decreasing in housing_drop, eta and o (failures are then monotone in the losses, and fewer
+  lenders mean a lower index). With fire sales, runs or the AI-signal channel on: not guaranteed (G98).
+
 ### 5.5.1 Engine AI-signal channel (`engine.aisignal`, ADR-0035; public signal ADR-0036)
 
 - **Public stress index** S_t in [0, 1], end of step t, S_0 = 0; `public_signal.observable`: `price` (main)
@@ -250,7 +297,7 @@ nominal; NW_i < 0 iff i defaults or its senior creditors lose).
   `ai_signal.noise_scale` (G83). Multiplicative: S = 0 -> no reaction. r_i(t) = 1[reading_i(t) > tau_AI],
   tau_AI = `ai_signal.reaction_threshold` > 0 (G83), no memory.
 - **Responses.** Lending: capacity x (1 - k_cut) in a reacting step (dCredit, section 7; no balance-sheet
-  effect with the static book; later the credit growth of 5.3). Securities: a reacting bank holds at most
+  effect with the static book; with `channels.housing` on it lowers the credit growth g of 5.3.1). Securities: a reacting bank holds at most
   (1 - s_sell) x its t = 0 units; target fraction phi_T = max(0, 1 - (1 - s_sell) / c_i), c_i = current / t = 0
   units. Sold in the step's single fire-sale round with the liquidity sales at one uniform price:
   phi_i(P') = min(1, max(phi_T,i, v_i / h_i . P')) (5.2; greatest fixed point). k_cut =
@@ -272,8 +319,10 @@ alternative contagion specification for robustness. Never stacked on top of Eise
 1. Load config: N, network draw, rho, alpha (or adoption profile), policy, shock, seed.
 2. t = 0: generate borrower pools, scoring errors, approvals -> initial balance sheets reconcile to data.
 3. Apply shock s (rate +200bp -> PD and debt-service; housing -15%; liquidity -20% funding; combined).
-4. For t = 1..T until convergence: realize defaults -> losses -> housing update -> AI-signal reactions
-   -> deposit flows -> fire-sale round -> clearing -> update equity/liquidity -> failure checks.
+4. For t = 1..T until convergence: housing update -> realize defaults -> losses (mortgage LGD from the
+   updated index) -> AI-signal reactions -> deposit flows -> fire-sale round -> clearing -> update
+   equity/liquidity -> failure checks (ADR-0040 pt 5: the scenario's house-price fall must reach the losses of
+   the step it hits).
 5. Record outcome vector (section 7) and channel bookkeeping for attribution.
 
 ### 6.1 Deterministic loop (`engine.run`, ADR-0029; config keys ADR-0030)
@@ -288,7 +337,9 @@ state (`check_run`, ADR-0034 pt 3). Funding shock:
 `combined`; `rate` and `housing` act only through credit losses; a `liquidity` shock has no credit losses.
 Steps t = 1..T (T = `time.steps`, the maximum number of rounds), one pass per step:
 
-  (a) book the step's direct credit losses (2; the housing update follows here with `credit.housing`);
+  (a0) housing update (5.3.1, channel on): HPI_t from HPI_{t-1}, the previous step's credit growth g_{t-1}
+      and the scenario fall at t = 1;
+  (a) book the step's direct credit losses (2; mortgage losses at LGD(HPI_t) with the housing channel on);
   (a') AI-signal reactions (5.5.1, channel on): readers = sample banks not failed at the start of the step;
       reactions from S_{t-1}; lending capacity recorded (7); target sale fractions set for (d);
   (b) clearing as valuation (no state change): NW after the step's losses, the run trigger's input;
@@ -303,11 +354,13 @@ So spec order 4 (losses -> deposit flows -> fire sale -> clearing -> failure che
 values the state. A bank pushed below tau_run by this step's fire sale is run on in the next step (one
 step = the reaction lag) [ASSUMPTION]. Failed banks keep clearing and stay subject to the same deposit and
 fire-sale rules (no resolution regime modelled, G72). After (f) the public stress index S_t is computed
-(5.5.1). Stop: after step t the run stops early if t is at
+(5.5.1); with the housing channel on, g_t is computed from the step's lending capacity (used at t + 1). Stop: after step t the run stops early if t is at
 or after the shock's last step, no bank failed for the first time, and the step's credit losses plus
 outflows (plus, with the AI channel on, the step's sale proceeds) are <= `time.convergence_tol` x the
 largest t = 0 total assets; with tolerance 0 this is an exact
 fixed point (the step changed nothing, so every later step would repeat it). Otherwise it runs to T.
+Index changes after the shock's last step reach no balance sheet (no loss is booked any more), so they do
+not block the stop; the index path is continued to T with the repeating g (exact at the fixed point).
 `run_band` runs one config over the networks of the reporting band (03 section 5.4) and reports every
 outcome as a range with the networks at its ends; no network is preferred.
 
@@ -342,7 +395,9 @@ the start of step t (lending stop), r_i(t) = AI-signal reaction (0 with the chan
 (steps after an early stop repeat the last one, exact at the fixed point). The no-shock run has no failure
 and S = 0, hence dCredit = 0: the ratio is the change vs the no-shock run (tested). No balance-sheet effect
 in this version (static book). Also returned: the lending set and the reactions per step, the S path and the
-misreadings. Tail is a statistic over seeds x networks, not a run
+misreadings. Housing (5.3.1, ADR-0040): the index path HPI_0..HPI_steps, the outcome `HPI` = HPI_T at the
+horizon (1 with the channel off), and per step the index, mortgage LGD and credit growth. Tail is a statistic
+over seeds x networks, not a run
 output. L_sys is monotone in a larger credit shock within one step and, without fire sales and runs, over
 several steps (tested); with fire sales over several steps it is not guaranteed (nor with the AI-signal
 channel, G87): units sold earlier escape later price falls, so their loss falls on
@@ -445,7 +500,7 @@ Experiment configs live in `experiments/configs/*.yaml`; the loader is the only 
   `deposit_run.outflow_share` omega in [0, 1]; `failure.deadweight_cost_rate` c_dw in [0, 1];
   `time.convergence_tol` >= 0. These keys are required and may be `null` (written, never omitted): a null
   value means "no sourced value" (G64, G65, G67), and `engine.run` refuses a config whose switched-on
-  channel needs a null value. `channels.housing` on, `contagion: debtrank`,
+  channel needs a null value. `contagion: debtrank`,
   `price_impact_form: linear` and `regulatory_minimum` are refused by `engine.run` until implemented.
 - **AI-signal and public-signal parameters (ADR-0035 pt 10, ADR-0036).** `public_signal.observable` in
   {`price`, `failures`} (base `price`); `ai_signal.reaction_threshold` tau_AI > 0, `ai_signal.noise_scale`
@@ -454,6 +509,13 @@ Experiment configs live in `experiments/configs/*.yaml`; the loader is the only 
   numeric keys are required and nullable (null in base.yaml: G83, G84, G85); `engine.run` refuses
   `channels.ai_signal` on with a null `ai_signal` value or with a shock input without technology
   (`DirectLossShock`), and `on_public_signal` with `channels.run` on and a null `signal_threshold`.
+- **Housing parameters (ADR-0040 pt 9).** Section `housing`: `credit_elasticity` eta >= 0,
+  `origination_rate` o in [0, 1], `ltv` (list of t = 0 loan-to-value buckets, each > 0), `ltv_weights` (same
+  length, >= 0, sum 1 within 1e-9), `sale_cost` c in [0, 1); eta o < 1 when both are given. All five are required
+  and nullable (null in base.yaml: G11, G95, G96); `engine.run` refuses `channels.housing` on with a null value,
+  with a shock input without a mortgage LGD (`DirectLossShock`), and with S(1) > `credit.mortgage.lgd`.
+  `channels.housing` on is no longer refused as such. List-valued keys cannot be grid keys (grids take scalars);
+  LTV distributions are varied by robustness variants.
 - **Credit-layer parameters (ADR-0032 pt 6).** `credit.theta` in [0, 1) (latent, reported as a threshold,
   ADR-0017 pt 4); `credit.beta_spread` delta >= 0; `credit.macro_sd` >= 0; `credit.loss_steps` integer in
   [1, `time.steps`]. Per segment (`credit.mortgage`, `credit.corporate`): `approval_share` a_s in (0, 1),
