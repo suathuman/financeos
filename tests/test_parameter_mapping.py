@@ -64,3 +64,26 @@ def test_threshold_reproduces_the_reported_pd(calib):
         assert calib.ttc_pd_of_approved(d, beta, calib.APPROVAL_SHARE) == pytest.approx(pd, rel=1e-8)
         # screening: the approved pool is safer than the population (Phi(-d / sqrt 2))
         assert pd < 0.5 * math.erfc(d / 2.0)
+
+
+def test_housing_and_signal_values_equal_the_mapping(calib):
+    """ADR-0039: housing and AI-signal base values; tau_AI stays null (G83)."""
+    from financeos.credit.housing import collateral_shortfall
+
+    cfg = load_config(ROOT / "experiments/configs/base.yaml").model
+    got = calib.housing_and_signal()
+    h, ai = cfg.housing, cfg.ai_signal
+    assert list(h.ltv) == [got[f"housing.ltv.{k}"] for k in range(6)]
+    want = [got[f"housing.ltv_weights.{k}"] for k in range(6)]
+    assert list(h.ltv_weights) == pytest.approx(want, rel=1e-11)
+    assert h.origination_rate == pytest.approx(got["housing.origination_rate"], rel=1e-11)
+    assert ai.noise_scale == pytest.approx(got["ai_signal.noise_scale"], rel=1e-11)
+    assert (h.credit_elasticity, h.sale_cost) == (0.12, 0.28)
+    assert (ai.lending_cut, ai.securities_sale, ai.reaction_threshold) == (0.082, 0.0, None)
+    # ADR-0040 consistency: collateral shortfall at the t = 0 index below the observed mortgage LGD
+    s1 = collateral_shortfall(1.0, h.ltv, h.ltv_weights, h.sale_cost)
+    assert s1 == pytest.approx(0.0137, abs=5e-5) and s1 < cfg.credit.mortgage.lgd
+    # misreading CV equals the RCAP dispersion at sigma_H (lognormal)
+    assert math.sqrt(math.exp((ai.noise_scale * cfg.credit.sigma_H) ** 2) - 1) == pytest.approx(0.23)
+    # o compounds to the SNB net growth of 2025
+    assert h.origination_rate * 52 == pytest.approx(calib.MORTGAGES_2025 / calib.MORTGAGES_2024 - 1)

@@ -28,12 +28,17 @@ firesale: {price_impact_form: exponential, impact: 1.0, depth: 345808.5619}   # 
 deposit_run: {capital_threshold: 0.08, outflow_share: 0.02428439204,   # spec 5.4; ADR-0038 pts 5-6 (assumptions.yml)
               on_public_signal: false, signal_threshold: null}  # ADR-0036: runs not linked to S (main); s_run no source (G85)
 public_signal: {observable: price}            # public stress index S_t (spec 5.5.1, ADR-0035 pt 1)
-# AI-signal channel (spec 5.5.1, ADR-0035): no sourced value (G83, G84) (assumptions.yml); engine.run refuses
-# channels.ai_signal on while any value is null.
-ai_signal: {reaction_threshold: null, noise_scale: null, lending_cut: null, securities_sale: null}
-# Housing channel (spec 5.3.1, ADR-0040): no sourced value (G11, G95, G96) (assumptions.yml); engine.run refuses
-# channels.housing on while any value is null.
-housing: {credit_elasticity: null, origination_rate: null, ltv: null, ltv_weights: null, sale_cost: null}
+# AI-signal channel (spec 5.5.1, ADR-0035), values ADR-0039 (assumptions.yml); reaction_threshold has no source
+# (G83): engine.run refuses channels.ai_signal on while it is null.
+ai_signal: {reaction_threshold: null, noise_scale: 0.283803028857, lending_cut: 0.082, securities_sale: 0.0}
+# Housing channel (spec 5.3.1, ADR-0040), values ADR-0039 (assumptions.yml); derived values from
+# scripts/calibrate_parameters.py (tests/test_parameter_mapping.py)
+housing:
+  credit_elasticity: 0.12
+  origination_rate: 0.000564900384863
+  ltv: [0.2, 0.45, 0.55, 0.65, 0.75, 0.85]
+  ltv_weights: [0.108454326587, 0.122045011956, 0.210409117427, 0.321813296522, 0.199809368863, 0.0374688786452]
+  sale_cost: 0.28
 # steps = maximum rounds of engine.run (assumptions.yml); convergence_tol is numerical, 0 = exact fixed point
 # (ADR-0029 pt 7, ADR-0030). null parameters: engine.run refuses the channels that need them (ADR-0030).
 time: {steps: 12, convergence_tol: 0.0}

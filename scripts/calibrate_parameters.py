@@ -27,6 +27,15 @@ PD_CORPORATE = 0.010  # ZKB CR6 30.06.2025, corporates other financing (F-IRB), 
 APPROVAL_SHARE = 0.97  # SECO KMU-Finanzierung 2021: 97% of processed SME credit applications approved
 RUNOFF_30D = 0.10  # LiqO Annex 2 item 1.1.2: retail less stable deposits, 30-day outflow rate 10%
 FIRE_SALE_PRICE_AT_FULL_SALE = 0.5  # Cifuentes, Ferrucci & Shin (2005): price halves if all holdings are sold
+# ADR-0039 (housing and AI-signal channels)
+# Pfandbriefzentrale cover pool 30.09.2025, section 3.8: CHF mn by LTV bucket (PDF p. 9)
+PBZ_LTV_BUCKETS = ((0.0, 0.40), (0.40, 0.50), (0.50, 0.60), (0.60, 0.70), (0.70, 0.80), (0.80, 0.90))
+PBZ_LTV_VOLUME = (13199.0, 14853.0, 25607.0, 39165.0, 24317.0, 4560.0)
+# top bucket ">= 80 %" closed at 90%: SBVg minimum down payment of 10% (SNB FSR 2026 fn. 13)
+# SNB data cube babilhypisdpua, domestic mortgage claims of all banks (CHF mn), end of year
+MORTGAGES_2024, MORTGAGES_2025 = 1206990.64723633, 1242445.78025615
+STEPS_PER_YEAR = 52
+RCAP_CV_EQUAL_MULTIPLIERS = 0.23  # BCBS RCAP market risk (2013) Table 2: Stdev/Mean, equal multipliers
 
 # --- base-cell values already in base.yaml (the threshold is calibrated once at the base cell) -------------
 SIGMA_H, THETA, BETA_SPREAD = 0.8, 0.0, 0.1
@@ -74,7 +83,19 @@ def calibrate() -> dict[str, float]:
         "deposit_run.outflow_share": 1.0 - (1.0 - RUNOFF_30D) ** (7.0 / 30.0),
         "system_holdings_chf_mn": holdings,
         "firesale.depth": holdings / -math.log(FIRE_SALE_PRICE_AT_FULL_SALE),
+        **housing_and_signal(),
     }
+
+
+def housing_and_signal() -> dict[str, float]:
+    total = sum(PBZ_LTV_VOLUME)
+    out = {f"housing.ltv.{k}": round(0.5 * (lo + hi), 10) for k, (lo, hi) in enumerate(PBZ_LTV_BUCKETS)}
+    out |= {f"housing.ltv_weights.{k}": v / total for k, v in enumerate(PBZ_LTV_VOLUME)}
+    net_growth = MORTGAGES_2025 / MORTGAGES_2024 - 1.0
+    out["housing.origination_rate"] = net_growth / STEPS_PER_YEAR
+    # lognormal misreading: CV of exp(kappa sigma_H U) = sqrt(exp((kappa sigma_H)^2) - 1) = RCAP CV
+    out["ai_signal.noise_scale"] = math.sqrt(math.log1p(RCAP_CV_EQUAL_MULTIPLIERS ** 2)) / SIGMA_H
+    return out
 
 
 def main() -> int:
