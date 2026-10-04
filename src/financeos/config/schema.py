@@ -231,17 +231,57 @@ class FiresaleConfig:
 class DepositRunConfig:
     """Deposit run (spec 5.4, ADR-0027): tau_run on NW / RWA and omega = share of deposits lost per step.
 
-    null = no sourced value (G65), refused by engine.run when channels.run is on (ADR-0030).
+    on_public_signal: runs also triggered by the public distress signal (ADR-0036; main false, robustness row
+    true); signal_threshold s_run > 0 on the public stress index S (dimensionless). null = no sourced value
+    (G65, G85), refused by engine.run when the run channel (and, for s_run, the link) is on (ADR-0030).
     """
 
     capital_threshold: float | None
     outflow_share: float | None
+    on_public_signal: bool
+    signal_threshold: float | None
 
-    _required_nullable = ("capital_threshold", "outflow_share")
+    _required_nullable = ("capital_threshold", "outflow_share", "signal_threshold")
 
     def __post_init__(self) -> None:
         if self.outflow_share is not None:
             _unit("outflow_share", self.outflow_share)
+        if self.signal_threshold is not None:
+            _check(self.signal_threshold > 0, f"signal_threshold must be > 0, got {self.signal_threshold}")
+
+
+@dataclass(frozen=True)
+class PublicSignalConfig:
+    """Public stress index S_t (spec 5.5.1, ADR-0035 pt 1): `price` = drawdown of the t = 0 securities
+    portfolio (main), `failures` = asset share of failed sample banks (robustness)."""
+
+    observable: Literal["price", "failures"]
+
+
+@dataclass(frozen=True)
+class AISignalConfig:
+    """AI-signal channel (spec 5.5.1, ADR-0035). reaction_threshold tau_AI > 0 on the model's reading of S;
+    noise_scale kappa >= 0 (log misreading per unit of the technology's error scale sigma); lending_cut k_cut
+    and securities_sale s_sell in [0, 1]. null = no sourced value (G83, G84); engine.run refuses the channel
+    while any of them is null (ADR-0030 pattern)."""
+
+    reaction_threshold: float | None
+    noise_scale: float | None
+    lending_cut: float | None
+    securities_sale: float | None
+
+    _required_nullable = ("reaction_threshold", "noise_scale", "lending_cut", "securities_sale")
+
+    def __post_init__(self) -> None:
+        if self.reaction_threshold is not None:
+            _check(self.reaction_threshold > 0,
+                   f"reaction_threshold must be > 0, got {self.reaction_threshold}")
+        if self.noise_scale is not None:
+            _check(self.noise_scale >= 0, f"noise_scale must be >= 0, got {self.noise_scale}")
+        if self.lending_cut is not None:
+            _unit("lending_cut", self.lending_cut)
+        if self.securities_sale is not None:
+            _unit("securities_sale", self.securities_sale)
 
 
 @dataclass(frozen=True)
@@ -333,6 +373,8 @@ class ModelConfig:
     failure: FailureConfig
     firesale: FiresaleConfig
     deposit_run: DepositRunConfig
+    public_signal: PublicSignalConfig
+    ai_signal: AISignalConfig
     time: TimeConfig
     seeds: int  # number of Monte Carlo seeds per cell
     outputs: tuple[OutputName, ...]

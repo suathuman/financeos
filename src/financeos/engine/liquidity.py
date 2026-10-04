@@ -107,11 +107,16 @@ class LiquidityStep:
         return float(self.unmet.sum())
 
 
-def meet_outflows(state: SystemState, outflow: Any, firesale_params: FireSaleParams) -> LiquidityStep:
-    """Run the waterfall of ADR-0027 pt 4: buffer -> fire-sale round on the remaining need -> unmet."""
+def meet_outflows(state: SystemState, outflow: Any, firesale_params: FireSaleParams,
+                  min_fraction: Any = None) -> LiquidityStep:
+    """Run the waterfall of ADR-0027 pt 4: buffer -> fire-sale round on the remaining need -> unmet.
+
+    min_fraction: optional AI-signal target sale fraction per node, sold in the same round (ADR-0035 pt 6b);
+    its proceeds stay in the buffer after the need is paid. None = the ADR-0027 path unchanged.
+    """
     out = np.asarray(outflow, dtype=float) * np.ones(state.n)
     s1, paid_buffer, need = pay_from_buffer(state, out)
-    fs = firesale_round(s1, need, firesale_params)
+    fs = firesale_round(s1, need, firesale_params, min_fraction)
     s2, paid_proceeds, unmet = pay_from_buffer(fs.state, need)
     return LiquidityStep(state=s2, outflow=out, paid_buffer=paid_buffer, firesale=fs,
                          paid_proceeds=paid_proceeds, unmet=unmet)

@@ -91,3 +91,8 @@ except where that would break a sanity property (point 5). Point 7 makes early s
 housing and AI-signal channels on, n_banks 25 vs 10 sample banks): G64, G65, G67, G73. Gaps opened: G71
 (public distress signal), G72 (resolution regime), G73 (base config vs data), G74 (multi-step L_sys
 monotonicity).
+
+Follow-up 2026-10-04 (M3 `engine.aisignal`): point 3's slot after (a) now holds the AI-signal reactions (step
+(a'), ADR-0035 pt 7); point 6 is decided by ADR-0036 (the public distress signal is the public stress index;
+runs stay capital-triggered in the main specification, the link is a robustness row; G71 closed); point 8's
+dCredit is defined by ADR-0037 (G81 closed). With both channels off the loop is unchanged (tested bit for bit).

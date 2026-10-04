@@ -209,17 +209,34 @@
   spread 0.1, b in {-0.7, 0, 1.3}): agreement within sampling error. Null segment parameters (G76, G77) and
   the theta-free pilot grid (G82) confirmed as blockers for the pilot, not for this merge. Merged.
 
+- 2026-10-04 cloud (branch m3-aisignal): M3 `engine.aisignal` done, spec first (5.5.1 added; 2.1, 5.4, 6.1, 7, 12
+  extended) with ADR-0035 (AI-signal channel), ADR-0036 (public distress signal, G71 closed), ADR-0037 (dCredit,
+  G81 closed). Public stress index S_t = drawdown of the t = 0 securities portfolio (failed asset share as
+  robustness row). Sample banks not failed read S_{t-1} through their own technology (multiplicative misreading
+  kappa sigma_i e_i with the spec 2 (sigma, rho), one draw per run, own seed stream, so the credit draws do not
+  change); reaction -> lending capacity x (1 - k_cut) and a sale down to (1 - s_sell) of t = 0 holdings in the
+  step's single fire-sale round. Runs stay capital-triggered in the main specification; the public-signal link is
+  an implemented robustness row. dCredit = change in new-lending capacity vs the no-shock run (no origination
+  rate needed); in `RunResult`. All four AI parameters and s_run have no source: null in base.yaml, refused
+  (G83-G85). Channel off reproduces the PR #13 outputs bit for bit (stored from the unchanged code before the
+  change). ADR-0007 neutralities hold with the channel on (Hypothesis); alpha = 0 does NOT switch the channel off
+  (in-house banks react to their own reading) - see decision below. Monotonicity: reactions in S, direct losses,
+  dCredit in k_cut guaranteed and tested; a larger s_sell can lower L_sys and a higher threshold can raise it
+  (engine cases, search script), none found for the shock (G87). Design rows G86, dCredit assumptions G88.
+  `make check` green: 644 tests.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
-- Cloud next (M3): `credit.housing` (spec 5.3: HPI update, mortgage LGD from collateral; G11, G51), then
-  `engine.aisignal` (defines the public signal, G71, and the lending cut, G81); extend the cross-check when
-  default costs propagate (ADR-0024 consequences, G67).
+- Cloud next (M3): `credit.housing` (spec 5.3: HPI update, mortgage LGD from collateral; G11, G51; the AI lending
+  capacity path is its credit-growth input, G88); then the outcome vector / indices task (DeltaL, SAR, Tail, PC,
+  MC, DC, ASCM, ABRI); extend the cross-check when default costs propagate (ADR-0024 consequences, G67).
 - Before the pilot: theta (and beta_spread) in the pilot grid (G82); sourced or explicitly swept credit segment
   parameters (G76, G77).
 - Before the pilot: G73 (pilot config that the engine can run), G74 (monotonicity), G75 (RAS forced zeros).
 - Local: sourced ranges for G64 (price impact/depth), G65 (run), G66 (regulatory minimum), G67 (resolution
-  costs); G69 (LIQ1 Level 1/2 split); G76 (LGD, baseline PD, macro loading, approval share per segment) and G77
+  costs); G83/G84 (AI reaction threshold, misreading scale, lending cut, securities sale) and G85 (public-signal
+  run threshold); G69 (LIQ1 Level 1/2 split); G76 (LGD, baseline PD, macro loading, approval share per segment) and G77
   (PD sensitivity to rate / house-price shocks).
 - Local: G60 (bank-level domestic/foreign split); extend the bank sample to 20-30 banks (G43); G40
   database searches; G45 parent-company figures.
@@ -231,6 +248,13 @@ Cloud sessions cannot reach scholarly or regulator hosts. Web verification and d
 in local sessions; cloud sessions do code, tests and experiments.
 
 ## Blockers / decisions for Suat
+- Review ADR-0035 pt 8 (decision under delegation, reversible): the task asked for "alpha = 0 => signal channel
+  has no effect". That conflicts with the CLAUDE.md section 6 invariant "sigma_A = sigma_H and rho_A = 0 =>
+  outcomes do not depend on alpha" as soon as the channel is on: if only adopters react, alpha changes outcomes
+  even when the two technologies coincide. Spec 5.5 says every bank reads the signal ("idiosyncratic
+  otherwise"), so in-house banks react to their own reading and alpha = 0 switches off only the shared part
+  (tested: no shared draw used, rho_A irrelevant). If you prefer "only adopters react", the invariant must be
+  dropped for the channel; say so and it becomes an ADR amendment.
 - Otherwise none open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
   ADR-0007 invariants/accuracy_gain, ADR-0008 P2 inference rule + kappa.
 - Publishing the repo stays Suat's decision.
@@ -243,14 +267,21 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: data.build, two-bank theory, toy figure, reconstruction, theta theory (PR #3-#8), combined; reconstruction follow-up started | 25 | 221 |
 | 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10), combined; system-state task started | 16 | 205 |
 | 2026-10-04 | Cloud: SystemState etc., engine.run, credit.decisions (PR #11-#13), combined; AI-signal task started | 22 | 183 |
+| 2026-10-04 | Cloud: engine.aisignal (m3-aisignal) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+10. The AI-signal channel has four unsourced parameters (G83, G84) and several design choices (G86: price
+    observable, persistent misreading tied to the credit technology's sigma and rho, target sale). A referee will
+    ask why the stress-reading error should scale with credit-scoring accuracy; the answer is that this is the
+    only choice that keeps ADR-0007 exact, and every channel result must be shown as a sweep with the channel
+    off as reference (H4). The channel is not monotone in s_sell or the threshold (G87).
 9. The credit layer's segment parameters and shock loadings have no source (G76, G77), so until they do, every
    engine loss level is a sweep over assumptions; and the scenario loss includes the losses expected without a
    shock (G78). A referee will ask how a +200 bp shock maps to the default factor; the answer must be the
    loading range with its source, reported with every result.
 8. Engine behaviour rules without sources: one pass per step (runs react with a one-step lag), no resolution
-   regime (G72), no public distress signal (G71). Each was chosen as the option with no new parameter; a
+   regime (G72), runs not linked to the public distress signal in the main specification (ADR-0036; link as a
+   robustness row, G85). Each was chosen as the option with no new parameter; a
    referee may ask for the within-step cascade and a resolution variant as robustness rows.
 7. The amplification channels the P4 boundary depends on (fire-sale depth/impact, run threshold/share,
    deadweight costs) have no sourced parameter yet (G64, G65, G67). Until they do, any engine result with

@@ -36,3 +36,7 @@ mismatches loud.
 
 ## Consequences
 dCredit stays undefined until origination exists (G81). ADR-0029 pt 5 is complete.
+
+Follow-up 2026-10-04: dCredit is defined as the change in new-lending capacity vs the no-shock run (ADR-0037,
+G81 closed); the lending stop and the AI-signal lending cut (ADR-0035 pt 6a) move it; still no balance-sheet
+effect (G88). `CreditShock.technology_profile()` gives the AI-signal channel the realized technology.

@@ -43,3 +43,6 @@ main specification (CLAUDE.md section 8: the conservative option a referee accep
 ## Consequences
 G64 (theta, depth, classes) and G68 (leverage motive) opened. The engine cannot run with the fire-sale
 channel on until G64 has at least a documented sweep range in assumptions.yml.
+
+Follow-up 2026-10-04 (ADR-0035 pt 6b): the AI-signal target sales enter the round as a minimum sale fraction per
+seller, phi_i(P') = min(1, max(f_i, v_i / h_i . P')); without it the round is unchanged (bit for bit).
