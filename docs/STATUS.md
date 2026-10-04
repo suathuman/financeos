@@ -155,6 +155,7 @@ in local sessions; cloud sessions do code, tests and experiments.
 | --- | --- | --- | --- |
 | 2026-10-03 | Local bootstrap (not cloud) | 0 | 250 |
 | 2026-10-03 | Cloud: related-work pass 1 + M1 config loader (PR #1, #2), combined | 4 | 246 |
+| 2026-10-04 | Cloud: data.build, two-bank theory, toy figure, reconstruction, theta theory (PR #3-#8), combined; reconstruction follow-up started | 25 | 221 |
 
 ## Weak points (hostile referee)
 1. P2 may be read as "convexity assumed". Two-bank answer: no wedge for gamma <= 1 (Prop. 1, scan).
