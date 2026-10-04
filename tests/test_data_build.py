@@ -248,6 +248,10 @@ def test_unit_conversion_and_unverified_fields(tmp_path: Path) -> None:
     assert math.isnan(rest.mortgages)  # never a partial subtraction
     assert math.isnan(rest.equity)  # synthetic bank has no equity
     assert not math.isnan(rest.total_assets)
+    # synthetic bank without interbank values: marginals not built, reason recorded (ADR-0018 point 5)
+    assert out.interbank == {} and out.interbank_error and "missing" in out.interbank_error
+    assert "Not built" in B.render_report(out, {"snapshot_date": "2025-12-31", "git_hash": "x",
+                                                "table_digest": "0" * 16, "reconciliation_a30": {}})
 
 
 def test_snb_list_category_mismatch_is_rejected(tmp_path: Path) -> None:
@@ -270,6 +274,14 @@ def test_write_outputs_round_trip(built: B.BankBuild, tmp_path: Path) -> None:
     report = (tmp_path / "report.md").read_text()
     names = [load_extract(p).name for p in BANKS.glob("*.yaml")]
     assert not any(n in report for n in names)  # labels only (Hard Rule 6)
+    # ADR-0018 point 5: shares, T_A, T_L and EXT per node in the manifest and the report
+    ib = saved["interbank"]
+    assert set(ib) == {"creditor_exact", "debtor_exact", "proportional"} and saved["interbank_error"] is None
+    main = ib["creditor_exact"]
+    assert main["total_claims_domestic_T_A"] < main["total_liabilities_domestic_T_L"]
+    assert set(main["nodes"]["ext_liabilities"]) == set(built.table.label_public)
+    assert set(main["category_shares"]["categories"]) == {*CODES, "A30"}
+    assert "## 6. Interbank network marginals (ADR-0018)" in report and "EXT total" in report
     B.write_outputs(built, tmp_path / "out2", tmp_path / "report2.md", "test")
     assert (tmp_path / "report.md").read_bytes() == (tmp_path / "report2.md").read_bytes()
 
@@ -287,10 +299,18 @@ def test_bank_table_feeds_network_reconstruction(built: B.BankBuild) -> None:
         n_links,
     )
 
-    m = interbank_marginals(built.table)
+    from financeos.data.snb import domestic_shares
+
+    shares = domestic_shares(SNB / "babilpobgua.csv", 2025)
+    m = interbank_marginals(built.table, shares)
     assert m.labels == tuple(built.table.label_public)
+    # ADR-0018 facts: the nodes add up to the SNB domestic values of all banks (A30), CHF mn
+    assert m.total_claims_domestic == pytest.approx(shares.claims_domestic["A30"], rel=1e-9)
+    assert m.total_liabilities_domestic == pytest.approx(shares.liabilities_domestic["A30"], rel=1e-9)
+    assert m.factor == pytest.approx(m.total_claims_domestic / m.total_liabilities_domestic)
+    old = interbank_marginals(built.table, method="proportional")
     t = built.table
-    assert m.factor == pytest.approx(t.interbank_assets.sum() / t.interbank_liabilities.sum())
+    assert old.factor == pytest.approx(t.interbank_assets.sum() / t.interbank_liabilities.sum())
     lo, hi = minimum_density(m.assets, m.liabilities), maximum_entropy(m.assets, m.liabilities)
     for X in [lo, hi, *ensemble(m.assets, m.liabilities, n_draws=3, seed=0)]:
         assert np.allclose(X.sum(1), m.assets, rtol=1e-8) and np.allclose(X.sum(0), m.liabilities, rtol=1e-8)

@@ -74,3 +74,88 @@ def test_rejects_self_loans():
 def test_rejects_non_finite():
     with pytest.raises(ValueError):
         eisenberg_noe(np.zeros((2, 2)), np.array([np.nan, 1.0]))
+
+
+# --- External creditor node EXT (ADR-0018) ---
+
+from financeos.engine.clearing import external_payments  # noqa: E402
+
+
+def _augmented(L: np.ndarray, e: np.ndarray, ext: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Explicit EXT node: last column = ext, last row = 0 (owes nothing), external assets 0."""
+    n = len(e)
+    La = np.zeros((n + 1, n + 1))
+    La[:n, :n] = L
+    La[:n, n] = ext
+    return La, np.append(e, 0.0)
+
+
+@pytest.mark.invariant
+@settings(max_examples=60, deadline=None)
+@given(seed=st.integers(0, 10_000), n=st.integers(2, 12), ext_share=st.sampled_from([0.0, 0.3, 1.0]))
+def test_ext_clearing_equals_augmented_matrix(seed, n, ext_share):
+    L, e = _random_system(seed, n)
+    rng = np.random.default_rng(seed + 1)
+    ext = rng.uniform(0, 10, n) * (rng.uniform(size=n) < ext_share)
+    p = eisenberg_noe(L, e, external_liabilities=ext)
+    La, ea = _augmented(L, e, ext)
+    pa = eisenberg_noe(La, ea)
+    assert pa[n] == 0.0  # EXT owes nothing, so it never defaults
+    assert np.allclose(p, pa[:n], rtol=1e-9, atol=1e-9)
+    assert np.allclose(p, picard_clearing(L, e, external_liabilities=ext), rtol=1e-9, atol=1e-9)
+    # EXT receives exactly the augmented column payments
+    pbar_a, Pi_a = relative_liabilities(La)
+    assert np.allclose(external_payments(p, L, ext), Pi_a[:n, n] * pa[:n], rtol=1e-9, atol=1e-9)
+
+
+@pytest.mark.invariant
+@settings(max_examples=40, deadline=None)
+@given(seed=st.integers(0, 10_000), n=st.integers(2, 12))
+def test_ext_bounds_and_fixed_point(seed, n):
+    L, e = _random_system(seed, n)
+    ext = np.random.default_rng(seed + 7).uniform(0, 20, n)
+    p = eisenberg_noe(L, e, external_liabilities=ext)
+    pbar, Pi = relative_liabilities(L, ext)
+    assert np.allclose(pbar, L.sum(1) + ext)
+    assert np.all(p >= 0) and np.all(p <= pbar)
+    assert np.allclose(p, np.minimum(pbar, np.maximum(0, e + Pi.T @ p)), atol=1e-9)
+    # money is conserved: every payment goes to a network creditor or to EXT
+    received = Pi.T @ p
+    assert received.sum() + external_payments(p, L, ext).sum() == pytest.approx(p.sum(), rel=1e-12)
+
+
+@pytest.mark.invariant
+@settings(max_examples=40, deadline=None)
+@given(seed=st.integers(0, 10_000), n=st.integers(2, 12))
+def test_zero_ext_is_bit_identical_to_old_clearing(seed, n):
+    L, e = _random_system(seed, n)
+    old = eisenberg_noe(L, e)
+    assert np.array_equal(eisenberg_noe(L, e, external_liabilities=np.zeros(n)), old)
+    assert np.array_equal(picard_clearing(L, e, external_liabilities=np.zeros(n)), picard_clearing(L, e))
+
+
+def test_ext_obligation_makes_debtor_default_and_lowers_network_receipts():
+    # bank 0 owes bank 1 10 and EXT 30, holds 20: pays 20 pro rata -> 5 to bank 1, 15 to EXT
+    L = np.array([[0.0, 10.0], [0.0, 0.0]])
+    e = np.array([20.0, 1.0])
+    ext = np.array([30.0, 0.0])
+    p = eisenberg_noe(L, e, external_liabilities=ext)
+    assert np.allclose(p, [20.0, 0.0])
+    assert np.allclose(external_payments(p, L, ext), [15.0, 0.0])
+    assert np.allclose(eisenberg_noe(L, e), [10.0, 0.0])  # without EXT bank 0 pays in full
+
+
+@pytest.mark.invariant
+def test_ext_no_shock_no_shortfall():
+    L, _ = _random_system(5, 8)
+    ext = np.full(8, 50.0)
+    p = eisenberg_noe(L, np.full(8, 1_000.0), external_liabilities=ext)
+    assert np.allclose(p, L.sum(1) + ext)
+
+
+def test_ext_rejects_bad_input():
+    L = np.zeros((2, 2))
+    with pytest.raises(ValueError, match="external liabilities"):
+        eisenberg_noe(L, np.ones(2), external_liabilities=np.array([-1.0, 0.0]))
+    with pytest.raises(ValueError, match="shape"):
+        eisenberg_noe(L, np.ones(2), external_liabilities=np.ones(3))

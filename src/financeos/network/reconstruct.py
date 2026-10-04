@@ -15,23 +15,91 @@ from typing import Any, Literal
 
 import numpy as np
 
+from financeos.data.snb import DomesticShares
+
 # Remaining volume at or below ZERO_RTOL * total counts as exhausted in the sparse fill (CHF mn rounding
 # noise, not data). Far below the 1e-9 total-mismatch tolerance of `check_feasible`.
 ZERO_RTOL = 1e-12
 
 
+MarginalsMethod = Literal["creditor_exact", "debtor_exact", "proportional"]
+MARGINALS_METHODS: tuple[str, ...] = ("creditor_exact", "debtor_exact", "proportional")
+
+
 @dataclass(frozen=True)
 class InterbankMarginals:
-    """Reconciled interbank marginals of a bank table (CHF mn), in table row order.
+    """Network marginals of a bank table and the external positions around them (CHF mn, table order).
 
-    `factor` is the scale applied to interbank liabilities by `reconcile_totals`; it must be recorded in
-    the provenance of every result built on these marginals.
+    `assets` / `liabilities` are the row / column sums of the reconstructed domestic network (ADR-0018).
+    Per node, the reported balance-sheet lines are split without changing them:
+
+    - creditor_exact (main, ADR-0018 point 3): reported_assets = assets + foreign_assets;
+      reported_liabilities = liabilities + ext_liabilities, where ext_liabilities = ext_domestic
+      (domestic liabilities above the creditors' reported volume) + foreign_liabilities. EXT is one
+      external creditor: no balance sheet, never defaults, receives its share of clearing payments.
+    - debtor_exact (robustness, ADR-0018 point 4a as read in ADR-0021): every domestic liability stays
+      in the network; claims are scaled up by T_L / T_A. The added claims `asset_reclass` = assets -
+      domestic claims are moved from the bank's non-interbank assets (an external debtor's claims), so
+      total assets do not change; the engine must subtract `asset_reclass` from external assets.
+      Foreign liabilities -> EXT.
+    - proportional (robustness, ADR-0018 point 4b = old ADR-0016 point 6): reported totals, liabilities
+      rescaled to total assets, no EXT; deletes (1 - factor) of every bank's borrowing.
+
+    `factor`: creditor_exact T_A / T_L (in-network share of domestic liabilities), debtor_exact T_L / T_A
+    (claims scale), proportional the `reconcile_totals` factor. Record `provenance()` with every result.
     """
 
     labels: tuple[str, ...]
     assets: np.ndarray
     liabilities: np.ndarray
     factor: float
+    method: str = "proportional"
+    reported_assets: np.ndarray | None = None
+    reported_liabilities: np.ndarray | None = None
+    claims_share: np.ndarray | None = None
+    liabilities_share: np.ndarray | None = None
+    foreign_assets: np.ndarray | None = None
+    foreign_liabilities: np.ndarray | None = None
+    ext_domestic: np.ndarray | None = None
+    asset_reclass: np.ndarray | None = None
+    total_claims_domestic: float = math.nan
+    total_liabilities_domestic: float = math.nan
+    share_source: dict[str, Any] | None = None
+
+    @property
+    def ext_liabilities(self) -> np.ndarray:
+        """Amount each node owes the external creditor EXT (zeros for `proportional`)."""
+        out = np.zeros(len(self.labels))
+        if self.ext_domestic is not None:
+            out = out + self.ext_domestic
+        if self.foreign_liabilities is not None and self.method != "proportional":
+            out = out + self.foreign_liabilities
+        return out
+
+    def provenance(self) -> dict[str, Any]:
+        """Manifest record (ADR-0018 point 5): method, T_A, T_L, factor, shares, per-node EXT amounts."""
+
+        def per_node(x: np.ndarray | None) -> dict[str, float] | None:
+            return None if x is None else {lab: float(v) for lab, v in zip(self.labels, x, strict=True)}
+
+        return {
+            "method": self.method, "adr": "ADR-0018", "units": "CHF mn",
+            "total_claims_domestic_T_A": self.total_claims_domestic,
+            "total_liabilities_domestic_T_L": self.total_liabilities_domestic,
+            "network_volume": float(self.assets.sum()), "factor": self.factor,
+            "ext_total": float(self.ext_liabilities.sum()),
+            "category_shares": self.share_source,
+            "nodes": {
+                "network_assets": per_node(self.assets), "network_liabilities": per_node(self.liabilities),
+                "claims_share": per_node(self.claims_share),
+                "liabilities_share": per_node(self.liabilities_share),
+                "foreign_assets": per_node(self.foreign_assets),
+                "foreign_liabilities": per_node(self.foreign_liabilities),
+                "ext_domestic": per_node(self.ext_domestic),
+                "ext_liabilities": per_node(self.ext_liabilities),
+                "asset_reclass": per_node(self.asset_reclass),
+            },
+        }
 
 
 def reconcile_totals(assets: np.ndarray, liabilities: np.ndarray) -> tuple[np.ndarray, float]:
@@ -49,23 +117,68 @@ def reconcile_totals(assets: np.ndarray, liabilities: np.ndarray) -> tuple[np.nd
     return liab * factor, factor
 
 
-def interbank_marginals(table: Any, label_column: str = "label_public") -> InterbankMarginals:
-    """Marginals from the `financeos.data.build` bank table (columns interbank_assets/_liabilities).
+def interbank_marginals(table: Any, shares: DomesticShares | None = None, *,
+                        method: MarginalsMethod = "creditor_exact",
+                        label_column: str = "label_public") -> InterbankMarginals:
+    """Network marginals from the `financeos.data.build` bank table (ADR-0018, ADR-0021; spec 03 5.0).
 
-    Every row (sample banks and rest-of-system nodes) is kept, in table order; nodes with zero volume
-    stay isolated. A missing value is an error (no node is dropped silently). Liabilities are rescaled to
-    total assets with `reconcile_totals` (ADR-0016 point 6); the factor is returned for provenance.
+    Reads columns interbank_assets / interbank_liabilities (reported due from / due to banks, CHF mn) and,
+    except for `proportional`, snb_category. Every row is kept in table order; a missing value is an error.
+    Domestic claims a_i = due_from_banks_i x FBA I/T and domestic liabilities l_i = due_to_banks_i x VBA I/T
+    of the node's SNB category (`shares`, read from babilpobgua by `financeos.data.snb.domestic_shares`)
+    [ASSUMPTION: one share per category]. For a rest-of-system node (category aggregate minus sample
+    banks) this equals the category's domestic value minus the sample banks' domestic estimates, so the
+    nodes of a category add up to the SNB domestic value. T_A = sum a_i, T_L = sum l_i; both main
+    methods need T_L >= T_A (true in the data, ADR-0018 facts) and raise otherwise.
+    See `InterbankMarginals` for the three methods.
     """
-    a = np.asarray(table["interbank_assets"], dtype=float)
-    liab = np.asarray(table["interbank_liabilities"], dtype=float)
+    if method not in MARGINALS_METHODS:
+        raise ValueError(f"method must be one of {MARGINALS_METHODS}, got {method!r}")
+    a_rep = np.asarray(table["interbank_assets"], dtype=float)
+    l_rep = np.asarray(table["interbank_liabilities"], dtype=float)
     labels = tuple(str(x) for x in table[label_column])
-    finite = np.isfinite(a) & np.isfinite(liab)
+    finite = np.isfinite(a_rep) & np.isfinite(l_rep)
     bad = [lab for lab, ok in zip(labels, finite, strict=True) if not ok]
     if bad:
         raise ValueError(f"interbank marginals missing for {bad}; fill or drop them explicitly")
-    liab, factor = reconcile_totals(a, liab)
-    check_feasible(a, liab)
-    return InterbankMarginals(labels=labels, assets=a, liabilities=liab, factor=factor)
+    if method == "proportional":
+        liab, factor = reconcile_totals(a_rep, l_rep)
+        check_feasible(a_rep, liab)
+        return InterbankMarginals(labels=labels, assets=a_rep, liabilities=liab, factor=factor,
+                                  method=method, reported_assets=a_rep, reported_liabilities=l_rep)
+    if shares is None:
+        raise ValueError(f"method {method!r} needs the SNB domestic shares "
+                         "(financeos.data.snb.domestic_shares)")
+    if np.any(a_rep < 0) or np.any(l_rep < 0):
+        raise ValueError("reported interbank positions must be non-negative")
+    codes = [str(c) for c in table["snb_category"]]
+    s_a = np.array([shares.claims_share(c) for c in codes])
+    s_l = np.array([shares.liabilities_share(c) for c in codes])
+    dom_a = a_rep * s_a
+    dom_l = l_rep * s_l
+    foreign_a = a_rep - dom_a
+    foreign_l = l_rep - dom_l
+    t_a, t_l = float(dom_a.sum()), float(dom_l.sum())
+    if t_a <= 0:
+        raise ValueError("total domestic interbank claims must be positive")
+    if t_l < t_a * (1 - 1e-12):
+        raise ValueError(f"domestic claims {t_a:.6g} exceed domestic liabilities {t_l:.6g}; ADR-0018 "
+                         "assumes T_L >= T_A (decide the other case in an ADR first)")
+    zero = np.zeros(len(labels))
+    if method == "creditor_exact":
+        factor = t_a / t_l
+        assets, liab = dom_a, dom_l * factor
+        ext_dom, reclass = dom_l - liab, zero
+    else:  # debtor_exact
+        factor = t_l / t_a
+        assets, liab = dom_a * factor, dom_l
+        ext_dom, reclass = zero, assets - dom_a
+    check_feasible(assets, liab)
+    return InterbankMarginals(
+        labels=labels, assets=assets, liabilities=liab, factor=factor, method=method,
+        reported_assets=a_rep, reported_liabilities=l_rep, claims_share=s_a, liabilities_share=s_l,
+        foreign_assets=foreign_a, foreign_liabilities=foreign_l, ext_domestic=ext_dom, asset_reclass=reclass,
+        total_claims_domestic=t_a, total_liabilities_domestic=t_l, share_source=shares.as_dict())
 
 
 def check_feasible(assets: np.ndarray, liabilities: np.ndarray, rtol: float = 1e-9) -> None:
@@ -153,8 +266,11 @@ FillRule = Literal["largest", "value", "random_order"]
 
 
 def _sparse_fill(a: np.ndarray, liab: np.ndarray, rule: FillRule,
-                 rng: np.random.Generator | None = None) -> np.ndarray:
+                 rng: np.random.Generator | None = None, start: np.ndarray | None = None) -> np.ndarray:
     """Sequential sparse allocation with exact marginals (ADR-0016 points 2-3).
+
+    `start` (optional): a partial allocation (non-negative, zero diagonal, row/column sums <= a / l)
+    that is completed; the diagonal-repair bound below holds for any such start (ADR-0020 point 5).
 
     Each step picks an off-diagonal pair (i, j) with remaining assets of i and remaining liabilities of j
     both positive and books the largest possible exposure min(a_i, l_j), which exhausts row i or column j.
@@ -165,9 +281,9 @@ def _sparse_fill(a: np.ndarray, liab: np.ndarray, rule: FillRule,
     n = len(a)
     total = a.sum()
     eps = ZERO_RTOL * total
-    ar = a.copy()
-    lr = liab.copy()
-    X = np.zeros((n, n))
+    X = np.zeros((n, n)) if start is None else np.array(start, dtype=float)
+    ar = a - X.sum(axis=1)
+    lr = liab - X.sum(axis=0)
     off = ~np.eye(n, dtype=bool)
 
     def book(i: int, j: int) -> None:
@@ -249,6 +365,153 @@ def minimum_density(assets: np.ndarray, liabilities: np.ndarray, *, n_restarts: 
     return best
 
 
+@dataclass(frozen=True)
+class ACvPParams:
+    """Parameters of the ACvP-prior sparse benchmark (Anand, Craig & von Peter, Bundesbank DP 02/2014,
+    Algorithm 1; ADR-0020). No defaults: `ACVP_BASE` is the set fixed before any result.
+
+    V(X) = -link_cost x links - sum_i alpha (AD_i / T)^2 - sum_j delta (LD_j / T)^2, AD / LD = unallocated
+    assets / liabilities, T = total volume (deviations as shares of T so V is scale-free [ASSUMPTION]).
+    theta = Metropolis inverse temperature (math.inf = accept only if V does not fall); delete_prob =
+    epsilon, probability that a proposal also deletes one random existing link; loading = lambda, a new
+    link books lambda x min(AD_i, LD_j); stop_share = stop once this share of T is allocated; trials =
+    independent runs from one seeded generator, the run with the fewest final links wins (ties: first).
+    """
+
+    link_cost: float
+    alpha: float
+    delta: float
+    theta: float
+    delete_prob: float
+    loading: float
+    stop_share: float
+    trials: int
+
+    def __post_init__(self) -> None:
+        if not (math.isfinite(self.link_cost) and self.link_cost >= 0):
+            raise ValueError("link_cost must be finite and >= 0")
+        if not all(math.isfinite(w) and w > 0 for w in (self.alpha, self.delta)):
+            raise ValueError("alpha and delta must be finite and > 0")
+        if not self.theta > 0:
+            raise ValueError("theta must be > 0 (math.inf allowed)")
+        if not 0 <= self.delete_prob < 1:
+            raise ValueError("delete_prob must be in [0, 1)")
+        if not 0 < self.loading <= 1:
+            raise ValueError("loading must be in (0, 1]")
+        if not 0 < self.stop_share <= 1:
+            raise ValueError("stop_share must be in (0, 1]")
+        if self.trials < 1:
+            raise ValueError("trials must be >= 1")
+
+
+# Pre-fixed base (ADR-0020 point 3): lambda = 1 and the 99.9% stop are ACvP's (ADR-0016 amendment);
+# c = 0, theta = inf, epsilon = 0 are the exact-marginal limit of ADR-0016 point 1 (marginal misfit
+# infinitely costly relative to links), in which alpha and delta do not move the result; trials = 100
+# is [ASSUMPTION]. Published values of c, alpha, delta, theta, epsilon: [VERIFY] (G58).
+ACVP_BASE = ACvPParams(link_cost=0.0, alpha=1.0, delta=1.0, theta=math.inf, delete_prob=0.0,
+                       loading=1.0, stop_share=0.999, trials=100)
+
+
+@dataclass(frozen=True)
+class ACvPResult:
+    """Outcome of `acvp_sparse_details`: the network and what the stochastic stage did (for reports)."""
+
+    network: np.ndarray
+    trial: int  # index of the winning trial
+    links: int
+    links_at_stop: int  # links when the Metropolis stage stopped (before the exact completion)
+    completed_share: float  # share of T placed by stage 2 (<= 1 - stop_share when stop_reason = "volume")
+    steps: int  # proposals in the winning trial
+    stop_reason: str  # "volume" (stop_share reached) or "diagonal" (only one node owing itself was left)
+
+
+def _acvp_value(X: np.ndarray, a: np.ndarray, liab: np.ndarray, total: float, p: ACvPParams) -> float:
+    ad = (a - X.sum(axis=1)) / total
+    ld = (liab - X.sum(axis=0)) / total
+    return float(-p.link_cost * n_links(X) - p.alpha * np.sum(ad * ad) - p.delta * np.sum(ld * ld))
+
+
+def _acvp_run(a: np.ndarray, liab: np.ndarray, p: ACvPParams, rng: np.random.Generator,
+              max_steps: int) -> tuple[np.ndarray, int, int, float, str]:
+    """One run of the ACvP stage, then the exact completion.
+
+    Returns (X, links at stop, steps, share of the volume placed by the completion, stop reason).
+    """
+    n = len(a)
+    total = float(a.sum())
+    eps = ZERO_RTOL * total
+    off = ~np.eye(n, dtype=bool)
+    X = np.zeros((n, n))
+    V = _acvp_value(X, a, liab, total, p)
+    steps = 0
+    reason = "volume"
+    while X.sum() < p.stop_share * total:
+        ad = a - X.sum(axis=1)
+        ld = liab - X.sum(axis=0)
+        ok = np.outer(ad > eps, ld > eps) & off
+        if not ok.any():
+            reason = "diagonal"  # only one node owing itself is left; the completion repairs it
+            break
+        steps += 1
+        if steps > max_steps:
+            raise RuntimeError(f"ACvP stage did not reach {p.stop_share:.4g} of the volume in {max_steps} "
+                               "proposals; parameters stall the chain")
+        adp = np.where(ad > eps, ad, 1.0)
+        ldp = np.where(ld > eps, ld, 1.0)
+        q = np.where(ok, np.maximum(adp[:, None] / ldp[None, :], ldp[None, :] / adp[:, None]), 0.0)
+        idx = int(rng.choice(n * n, p=q.ravel() / q.sum()))
+        i, j = divmod(idx, n)
+        Xp = X.copy()
+        Xp[i, j] += p.loading * min(ad[i], ld[j])
+        if p.delete_prob > 0 and rng.uniform() < p.delete_prob:
+            existing = np.flatnonzero(X.ravel() > 0)
+            existing = existing[existing != idx]
+            if len(existing):
+                Xp.flat[int(rng.choice(existing))] = 0.0
+        Vp = _acvp_value(Xp, a, liab, total, p)
+        if Vp >= V or (math.isfinite(p.theta) and rng.uniform() < math.exp(p.theta * (Vp - V))):
+            X, V = Xp, Vp
+    completed = max(0.0, 1.0 - float(X.sum()) / total)
+    return _sparse_fill(a, liab, "largest", start=X), n_links(X), steps, completed, reason
+
+
+def acvp_sparse_details(assets: np.ndarray, liabilities: np.ndarray, *, seed: int,
+                        params: ACvPParams = ACVP_BASE, max_steps: int = 1_000_000) -> ACvPResult:
+    """ACvP-prior sparse benchmark with exact marginals (spec 03 section 5.2a, ADR-0020).
+
+    Stage 1 (Anand, Craig & von Peter, DP 02/2014, Algorithm 1, as summarised in the ADR-0016
+    amendment): propose pair (i, j), i != j, AD_i > 0, LD_j > 0, with probability proportional to
+    max(AD_i / LD_j, LD_j / AD_i) on the current unallocated volumes (favours pairs of very different
+    size) [VERIFY: current vs initial volumes, G58]; book lambda x min(AD_i, LD_j); with probability epsilon
+    also delete one random existing link; accept if V does not fall, else with probability
+    exp(theta (V' - V)); stop when stop_share of the volume is allocated.
+    Stage 2 (ours, ADR-0016 point 1): complete the residual exactly with the largest-first fill and the
+    diagonal repair (`_sparse_fill` from the stage-1 matrix), so marginals hold exactly.
+    `params.trials` runs from `default_rng(seed)`; fewest final links wins. Same inputs -> bit-identical.
+    """
+    check_feasible(assets, liabilities)
+    if seed < 0:
+        raise ValueError("seed must be a non-negative integer")
+    a = np.asarray(assets, dtype=float)
+    liab = np.asarray(liabilities, dtype=float)
+    rng = np.random.default_rng(seed)
+    best: ACvPResult | None = None
+    for t in range(params.trials):
+        X, at_stop, steps, completed, reason = _acvp_run(a, liab, params, rng, max_steps)
+        res = ACvPResult(network=X, trial=t, links=n_links(X), links_at_stop=at_stop,
+                         completed_share=completed, steps=steps, stop_reason=reason)
+        if best is None or res.links < best.links:
+            best = res
+    assert best is not None
+    return best
+
+
+def acvp_sparse(assets: np.ndarray, liabilities: np.ndarray, *, seed: int,
+                params: ACvPParams = ACVP_BASE, max_steps: int = 1_000_000) -> np.ndarray:
+    """The network of `acvp_sparse_details` (main sparse benchmark, ADR-0020)."""
+    return acvp_sparse_details(assets, liabilities, seed=seed, params=params, max_steps=max_steps).network
+
+
 def ensemble(assets: np.ndarray, liabilities: np.ndarray, n_draws: int, seed: int, *,
              tol: float = 1e-10, max_iter: int = 100_000, max_patterns: int = 10_000) -> list[np.ndarray]:
     """K admissible networks between the two benchmarks (spec 03 section 5.3, ADR-0016 points 4-5).
@@ -284,3 +547,19 @@ def ensemble(assets: np.ndarray, liabilities: np.ndarray, n_draws: int, seed: in
                 break
         draws.append(_ras(a, liab, support, tol, max_iter))
     return draws
+
+
+def band_networks(assets: np.ndarray, liabilities: np.ndarray, *, n_draws: int, seed: int,
+                  acvp_params: ACvPParams = ACVP_BASE) -> dict[str, np.ndarray]:
+    """All networks of the reporting band (spec 03 section 5.4, ADR-0020 point 6), in a fixed order:
+    "maxent" (dense benchmark), "acvp" (main sparse benchmark), "greedy" (second sparse benchmark,
+    `minimum_density` with R = 0), then "draw_000" ... (ensemble). A network-dependent result is
+    reported as the range over all of them. `seed` seeds the ACvP trials and the ensemble separately
+    (each function builds its own generator from it).
+    """
+    nets = {"maxent": maximum_entropy(assets, liabilities),
+            "acvp": acvp_sparse(assets, liabilities, seed=seed, params=acvp_params),
+            "greedy": minimum_density(assets, liabilities)}
+    for k, X in enumerate(ensemble(assets, liabilities, n_draws=n_draws, seed=seed)):
+        nets[f"draw_{k:03d}"] = X
+    return nets

@@ -32,9 +32,11 @@ from financeos.data.snb import (
     SnbError,
     cube_dimension_items,
     load_bank_list,
+    domestic_shares,
     load_cube,
     verify_snapshot,
 )
+from financeos.network.reconstruct import InterbankMarginals, interbank_marginals
 
 REPO = Path(__file__).resolve().parents[3]
 DEFAULT_BANKS_DIR = REPO / "data" / "external" / "banks" / "2025"
@@ -96,6 +98,10 @@ class BankBuild:
     mortgage_share_year: int  # year of the canton x category shares used (ADR-0014 point 5)
     home_canton: pd.DataFrame  # cantonal sample banks: home-canton allocation and whether it was capped
     inputs: dict[str, str]  # input file -> sha256
+    # Network marginals per method (ADR-0018): "creditor_exact" (main), "debtor_exact", "proportional".
+    # Empty if they cannot be built (e.g. a missing interbank value); the reason is in ``interbank_error``.
+    interbank: dict[str, InterbankMarginals]
+    interbank_error: str | None
 
 
 def label_public(bank_id: str) -> str:
@@ -346,7 +352,16 @@ def build(
                                             "subsidiary_category", "other_category"])
     home_df = pd.DataFrame(home, columns=["label", "canton", "mortgages", "home_alloc", "home_share",
                                           "capped"])
-    return BankBuild(table, pd.DataFrame(recon), cross_df, share_year, home_df, dict(sorted(inputs.items())))
+    ib_shares = domestic_shares(snb_dir / "babilpobgua.csv", snapshot.year)
+    interbank: dict[str, InterbankMarginals] = {}
+    interbank_error = None
+    try:
+        interbank = {m: interbank_marginals(table, ib_shares, method=m)
+                     for m in ("creditor_exact", "debtor_exact", "proportional")}
+    except ValueError as err:  # reported in the manifest and the report, never patched
+        interbank_error = str(err)
+    return BankBuild(table, pd.DataFrame(recon), cross_df, share_year, home_df, dict(sorted(inputs.items())),
+                     interbank, interbank_error)
 
 
 def build_bank_table(
@@ -450,7 +465,51 @@ def render_report(bb: BankBuild, manifest: dict[str, Any]) -> str:
               "| field | all nodes | relative difference |", "| --- | ---: | ---: |"]
     for f, d in manifest["reconciliation_a30"].items():
         lines.append(f"| {f} | {_fmt(d['nodes'])} | {d['rel_diff']:.1e} |")
+    lines += _interbank_section(bb)
     return "\n".join(lines) + "\n"
+
+
+def _interbank_section(bb: BankBuild) -> list[str]:
+    """Report section 6 (ADR-0018 point 5): category shares, T_A, T_L, EXT per node, robustness totals."""
+    if bb.interbank_error is not None or "creditor_exact" not in bb.interbank:
+        return ["", "## 6. Interbank network marginals (ADR-0018)", "",
+                f"Not built: {bb.interbank_error}"]
+    m = bb.interbank["creditor_exact"]
+    src = m.share_source or {}
+    cats = src.get("categories", {})
+    lines = ["", "## 6. Interbank network marginals (ADR-0018)", "",
+             f"Domestic shares per SNB category from {src.get('source')} {src.get('year')} "
+             "(INLANDAUSLAND I / T; FBA = due from banks, VBA = due to banks) [ASSUMPTION: one share per "
+             "category]. Main method `creditor_exact`: the network volume T_A = sum of domestic claims; each "
+             "node owes l_i x T_A / T_L inside the network and the rest of its domestic plus all foreign "
+             "liabilities to banks to the external creditor EXT. No balance-sheet number changes.", "",
+             "| category | FBA domestic | FBA total | claims share | VBA domestic | VBA total | "
+             "liabilities share |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for code, v in cats.items():
+        lines.append(f"| {code} | {_fmt(v['claims_domestic'])} | {_fmt(v['claims_total'])} | "
+                     f"{v['claims_share']:.4f} | {_fmt(v['liabilities_domestic'])} | "
+                     f"{_fmt(v['liabilities_total'])} | {v['liabilities_share']:.4f} |")
+    ext_total = _fmt(float(m.ext_liabilities.sum()))
+    lines += ["", f"T_A (domestic claims, all nodes) = {_fmt(m.total_claims_domestic)}; T_L (domestic "
+              f"liabilities, all nodes) = {_fmt(m.total_liabilities_domestic)}; in-network share of domestic "
+              f"liabilities T_A / T_L = {m.factor:.4f}; owed to EXT in total = {ext_total}.",
+              "", "| label | reported due from banks | network claims | foreign claims | "
+              "reported due to banks | network liabilities | EXT domestic | EXT foreign | EXT total |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    assert m.reported_assets is not None and m.reported_liabilities is not None
+    assert m.foreign_assets is not None and m.foreign_liabilities is not None and m.ext_domestic is not None
+    ext = m.ext_liabilities
+    for i in sorted(range(len(m.labels)), key=lambda k: m.labels[k]):
+        lines.append(f"| {m.labels[i]} | {_fmt(m.reported_assets[i])} | {_fmt(m.assets[i])} | "
+                     f"{_fmt(m.foreign_assets[i])} | {_fmt(m.reported_liabilities[i])} | "
+                     f"{_fmt(m.liabilities[i])} | {_fmt(m.ext_domestic[i])} | "
+                     f"{_fmt(m.foreign_liabilities[i])} | {_fmt(ext[i])} |")
+    lines += ["", "Robustness (ADR-0018 point 4): network volume, factor and total owed to EXT.", "",
+              "| method | network volume | factor | EXT total |", "| --- | ---: | ---: | ---: |"]
+    for name, mm in bb.interbank.items():
+        lines.append(f"| {name} | {_fmt(float(mm.assets.sum()))} | {mm.factor:.4f} | "
+                     f"{_fmt(float(mm.ext_liabilities.sum()))} |")
+    return lines
 
 
 def write_outputs(
@@ -471,6 +530,8 @@ def write_outputs(
         "git_hash": git_hash, "snapshot_date": snapshot, "units": "CHF mn; ratios as decimals",
         "rows": len(t), "table_digest": table_digest(t), "mortgage_share_year": bb.mortgage_share_year,
         "reconcile_rtol": RECONCILE_RTOL, "reconciliation_a30": a30, "inputs": bb.inputs,
+        "interbank": {name: m.provenance() for name, m in bb.interbank.items()},
+        "interbank_error": bb.interbank_error,
     }
     t.to_parquet(out_dir / "bank.parquet", index=False)
     bb.reconciliation.to_csv(out_dir / "reconciliation.csv", index=False)

@@ -270,8 +270,9 @@ def test_interbank_marginals_from_bank_table():
         "interbank_assets": [30.0, 30.0, 40.0, 0.0],
         "interbank_liabilities": [80.0, 40.0, 80.0, 0.0],
     })
-    m = interbank_marginals(table)
+    m = interbank_marginals(table, method="proportional")  # old placeholder, ADR-0018 point 4b
     assert m.labels == ("B-1", "B-2", "ROS-G10", "ROS-G25")
+    assert m.method == "proportional" and np.all(m.ext_liabilities == 0)
     assert m.factor == pytest.approx(0.5)
     assert np.allclose(m.assets, [30.0, 30.0, 40.0, 0.0])
     assert np.allclose(m.liabilities, [40.0, 20.0, 40.0, 0.0])
@@ -284,8 +285,9 @@ def test_interbank_marginals_rejects_missing_values():
 
     table = pd.DataFrame({"label_public": ["B-1", "B-2"], "interbank_assets": [10.0, np.nan],
                           "interbank_liabilities": [5.0, 5.0]})
-    with pytest.raises(ValueError, match="missing"):
-        interbank_marginals(table)
+    for method in ("proportional", "creditor_exact"):
+        with pytest.raises(ValueError, match="missing"):
+            interbank_marginals(table, method=method)  # type: ignore[arg-type]
 
 
 def test_weakly_feasible_boundary():
@@ -303,3 +305,136 @@ def test_admissible_pairs_equal_maxent_links():
     liab = np.array([12.0, 8.0, 0.0, 10.0])
     # lenders {0, 2, 3} x borrowers {0, 1, 3} minus (0, 0) and (3, 3)
     assert int(admissible_pairs(a, liab).sum()) == n_links(maximum_entropy(a, liab)) == 7
+
+
+# --- ACvP-prior sparse benchmark (ADR-0020; spec 03 section 5.2a) ---
+
+import math  # noqa: E402
+from dataclasses import replace  # noqa: E402
+
+from financeos.network.reconstruct import (  # noqa: E402
+    ACVP_BASE,
+    ACvPParams,
+    acvp_sparse,
+    acvp_sparse_details,
+    band_networks,
+)
+
+# A general parameter set that exercises every ACvP component (link cost, finite temperature, deletions,
+# partial loading). Test values only: not used for results (ADR-0020 point 4, G58).
+ACVP_TEST = ACvPParams(link_cost=1e-4, alpha=1.0, delta=2.0, theta=50.0, delete_prob=0.05, loading=0.9,
+                       stop_share=0.999, trials=3)
+
+
+def test_acvp_base_parameters_are_the_adr_values():
+    assert ACVP_BASE == ACvPParams(link_cost=0.0, alpha=1.0, delta=1.0, theta=math.inf, delete_prob=0.0,
+                                   loading=1.0, stop_share=0.999, trials=100)
+
+
+@pytest.mark.invariant
+@settings(max_examples=40, deadline=None)
+@given(seed=st.integers(0, 10_000), n=st.integers(2, 20), zero_share=st.sampled_from([0.0, 0.2]),
+       general=st.booleans())
+def test_acvp_property_marginals_and_reproducibility(seed, n, zero_share, general):
+    feas = _feasible_marginals(seed, n, zero_share)
+    if feas is None:
+        return
+    a, liab = feas
+    params = ACVP_TEST if general else replace(ACVP_BASE, trials=5)
+    r = acvp_sparse_details(a, liab, seed=seed, params=params)
+    _assert_admissible(r.network, a, liab)  # exact marginals after the completion stage
+    assert n_links(r.network) == r.links <= n_links(maximum_entropy(a, liab))
+    assert 0 <= r.completed_share <= 1 and 0 <= r.trial < params.trials
+    again = acvp_sparse_details(a, liab, seed=seed, params=params)
+    assert np.array_equal(r.network, again.network)
+    if not general:  # lambda = 1: every booking exhausts a side, so the greedy bound holds as well
+        n_active = int(np.sum(a > 0) + np.sum(liab > 0))
+        assert r.links <= max(n_active - 1, 2 * n_active - 2)
+
+
+def test_acvp_stage_one_stop_rule():
+    """Stage 1 stops at 99.9% of the volume (ACvP rule) unless only a self-loop is left; then stage 2
+    (largest-first completion + diagonal repair) places the rest. Both cases occur and are reported."""
+    from financeos.network.reconstruct import _acvp_run
+
+    reasons = set()
+    for seed in range(30):
+        feas = _feasible_marginals(seed, 8)
+        if feas is None:
+            continue
+        a, liab = feas
+        X, _, _, completed, reason = _acvp_run(a, liab, ACVP_TEST, np.random.default_rng(seed), 1_000_000)
+        _assert_admissible(X, a, liab)
+        reasons.add(reason)
+        if reason == "volume":
+            assert completed <= 1 - ACVP_TEST.stop_share + 1e-12  # residual within the 0.1% tolerance
+        else:
+            assert reason == "diagonal" and completed > 0
+    assert reasons == {"volume", "diagonal"}
+
+
+def test_acvp_seed_changes_draw_and_trials_never_add_links():
+    feas = _feasible_marginals(8, 14)
+    assert feas is not None
+    a, liab = feas
+    one = [acvp_sparse_details(a, liab, seed=s, params=replace(ACVP_BASE, trials=1)) for s in range(6)]
+    assert len({r.network.tobytes() for r in one}) > 1  # stochastic
+    best = acvp_sparse_details(a, liab, seed=0, params=replace(ACVP_BASE, trials=6))
+    assert best.links <= one[0].links
+
+
+def test_acvp_prior_prefers_pairs_of_different_size():
+    """ACvP's prior favours large-small pairs; the greedy books the largest (large-large) pair first."""
+    a = np.array([100.0, 100.0, 1.0, 1.0])
+    liab = np.array([100.0, 100.0, 1.0, 1.0])
+    G = minimum_density(a, liab)
+    assert G[0, 1] == 100.0  # largest possible exposure first
+    first_pairs = []
+    for s in range(50):
+        r = acvp_sparse_details(a, liab, seed=s, params=replace(ACVP_BASE, trials=1))
+        _assert_admissible(r.network, a, liab)
+        first_pairs.append(bool(r.network[2:, :2].sum() + r.network[:2, 2:].sum() > 0))
+    assert all(first_pairs)  # every draw links a small bank to a large one
+
+
+def test_acvp_density_differs_from_greedy_and_is_reported():
+    """Link counts are reported side by side; on these marginals the ACvP prior is sparser."""
+    rows = []
+    for seed in range(40):
+        feas = _feasible_marginals(seed, 10)
+        if feas is None:
+            continue
+        a, liab = feas
+        acvp, greedy = acvp_sparse(a, liab, seed=0), minimum_density(a, liab)
+        rows.append((density(acvp, a, liab), density(greedy, a, liab)))
+    assert rows and any(x != y for x, y in rows)
+    # seed 0 of _feasible_marginals: fixed regression values (both are reported by the example script)
+    a, liab = _feasible_marginals(0, 13)  # type: ignore[misc]
+    assert (n_links(acvp_sparse(a, liab, seed=0)), n_links(minimum_density(a, liab))) == (25, 26)
+
+
+def test_acvp_argument_errors():
+    with pytest.raises(ValueError, match="seed"):
+        acvp_sparse(A4, L4, seed=-1)
+    with pytest.raises(ValueError, match="infeasible"):
+        acvp_sparse(np.array([90.0, 5.0, 5.0]), np.array([90.0, 5.0, 5.0]), seed=0)
+    for bad in (dict(link_cost=-1.0), dict(alpha=0.0), dict(theta=0.0), dict(delete_prob=1.0),
+                dict(loading=0.0), dict(loading=1.5), dict(stop_share=0.0), dict(trials=0)):
+        with pytest.raises(ValueError):
+            replace(ACVP_BASE, **bad)
+    stalled = replace(ACVP_BASE, link_cost=10.0, trials=1)  # theta = inf: every proposal lowers V
+    with pytest.raises(RuntimeError, match="stall"):
+        acvp_sparse(A4, L4, seed=0, params=stalled, max_steps=200)
+
+
+def test_band_networks_order_and_contract():
+    feas = _feasible_marginals(5, 9)
+    assert feas is not None
+    a, liab = feas
+    nets = band_networks(a, liab, n_draws=3, seed=1)
+    assert list(nets) == ["maxent", "acvp", "greedy", "draw_000", "draw_001", "draw_002"]
+    for X in nets.values():
+        _assert_admissible(X, a, liab)
+    assert np.array_equal(nets["acvp"], acvp_sparse(a, liab, seed=1))
+    again = band_networks(a, liab, n_draws=3, seed=1)
+    assert all(np.array_equal(nets[k], again[k]) for k in nets)

@@ -159,6 +159,8 @@ def test_missing_nested_required_key_rejected(tmp_path, base_dict):
         ({"shock": {"type": "meteor"}}, "shock.type"),
         ({"shock": {"housing_drop": 1.0}}, "housing_drop"),
         ({"network": {"draws": 0}}, "draws"),
+        ({"network": {"marginals": "invented"}}, "marginals"),
+        ({"network": {"method": "acvp"}}, None),
         ({"outputs": ["L_sys", "L_sys"]}, "outputs.*duplicate"),
         ({"outputs": []}, "outputs.*empty"),
         ({"outputs": ["profit"]}, "outputs"),
@@ -324,6 +326,12 @@ def test_robustness_variants():
     assert by_name["debtrank_contagion"].config.contagion == "debtrank"
     assert by_name["debtrank_contagion"].config.network.method == "ensemble"
     assert by_name["horizon_T24"].config.time.steps == 24
+    # ADR-0018 / ADR-0020 network rows: one dimension changed at a time
+    assert by_name["debtrank_contagion"].config.network.marginals == "creditor_exact"
+    assert by_name["network_acvp_only"].config.network.method == "acvp"
+    assert by_name["network_marginals_debtor_exact"].config.network.marginals == "debtor_exact"
+    assert by_name["network_marginals_debtor_exact"].config.network.method == "ensemble"
+    assert by_name["network_marginals_proportional"].config.network.marginals == "proportional"
     assert by_name["regulatory_failure_threshold"].config.failure.solvency_threshold == "regulatory_minimum"
     sweep = expand_variant(cfg, by_name["shock_size_sweep"])
     assert len(sweep) == 9
