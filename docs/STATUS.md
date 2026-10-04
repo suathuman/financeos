@@ -266,11 +266,30 @@
   no number from it is reported. Stated in advance: at approval share 0.97 screening matters little (G90).
   G64-G67, G76, G77 closed; G89, G90 opened. `make check` green: 680 tests.
 
+- 2026-10-04 cloud (branch m3-outcomes): M3 outcome vector and indices done, spec first (7 Tail row amended; 8
+  rewritten with 8.1 cell aggregation and 8.2 indices; 9 P2 operational sentence) with ADR-0041 (aggregation),
+  ADR-0042 (indices), ADR-0043 (P2 rule in code); `docs/preregistration.md` draft gains the operational rule (a test
+  pins the code constants to it). `metrics.outcomes`: `run_cell` = one cell over seeds x band networks; every
+  statistic per network over seeds (mean, VaR / ES at 0.95 and 0.99) with Monte Carlo SE and bootstrap CI; band =
+  extremes with the networks at the ends, never a mean (so spec 7's "Tail over seeds x network draws" is no longer
+  pooled: the benchmarks would get an arbitrary weight); DeltaL generalised to a paired contrast between any two
+  cells (pairing checked: seeds, network digests, state); SAR with a numerical epsilon only; TTF as failure share +
+  conditional mean. `metrics.indices`: PC, DC (explicit assignment only, no engine input: G101), MC (rank-rule
+  decisions on a common synthetic applicant set, per segment), ASCM (caller weights, components always carried),
+  ABRI (asset share reacting within w steps x speed). `metrics.inference`: the ADR-0008 rule (contiguous halves,
+  cross-fit, one-sided paired bootstrap B = 9999, Holm per network, 80% of `draw_*` networks; benchmarks reported,
+  not counted; pilot seeds refused). Identical cells and the ADR-0007 neutral pairs give every contrast exactly 0 on
+  full engine runs; the engine-neutral P2 cell gives gap 0, not supported. No index is a risk score; no output
+  carries a node label (G52). No pilot run, no parameter value added. Gaps G99-G104. `make check` green: 756 tests.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
-- Cloud next (M3): the outcome vector / indices task (DeltaL, SAR, Tail, PC, MC, DC, ASCM, ABRI); extend the
+- Cloud next (M3): pilot grid run + runtime extrapolation. The experiment CLI must write `results/<run_id>/` with
+  `manifest.json` incl. the bootstrap resamples and seed, the MC applicant count and seed, the ABRI windows (all w =
+  1..T, G102), and build one band per network seed shared by all cells it compares (ADR-0041 consequences). Extend the
   cross-check when default costs propagate (ADR-0024 consequences, G67).
+- Before the pre-registration freeze: G99 (size / power of the P2 test by simulation on engine nulls).
 - Before the pilot: theta (and beta_spread) in the pilot grid (G82); sourced or explicitly swept credit segment
   parameters (G76, G77).
 - Before the pilot: G73 (pilot config that the engine can run), G74 (monotonicity), G75 (RAS forced zeros).
@@ -283,6 +302,8 @@
 - Local: G60 (bank-level domestic/foreign split); extend the bank sample to 20-30 banks (G43); G40
   database searches; G45 parent-company figures.
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
+- Local: verify the two methodological references added as UNVERIFIED in docs/09 (Holm 1979 for ADR-0043, Acerbi &
+  Tasche 2002 for ADR-0041).
 - G55 fix can ride with a later theory change.
 
 ## Working rule (G39)
@@ -309,8 +330,14 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: engine.aisignal, credit.housing (PR #15, #16), combined; outcomes task started | 19 | 164 |
 | 2026-10-04 | Cloud: engine.aisignal (m3-aisignal) | (Suat to fill) | - |
 | 2026-10-04 | Cloud: credit.housing (m3-housing) | (Suat to fill) | - |
+| 2026-10-04 | Cloud: outcomes / indices / P2 rule (m3-outcomes) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+12. The P2 test conditions on the cross-fitted selections (ADR-0043 pt 5); its size is checked only on an i.i.d.
+    normal null (G99). A referee will ask for the size on engine-like nulls and for power on a planted gap; both must
+    be simulated before the freeze. Tail values with 200 seeds rest on 2 runs above p99 (G100); the indices' free
+    choices (ABRI window and speed, MC applicant set, ASCM weights) have no source and are reported as sweeps
+    (G102, G103).
 11. The housing channel has five unsourced parameters (G11, G95, G96) and a timing consequence a referee will find
     at once: with loss_steps = 1 the credit-growth feedback never reaches a loss, so the channel is the scenario's
     LGD effect only (ADR-0040 pt 5). The answer is that this is the less amplifying reading (no re-marking of
