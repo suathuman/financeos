@@ -13,12 +13,18 @@ import numpy as np
 import pandas as pd
 import pytest
 import yaml
-from conftest import COMMITTED_BANKS, strip_pending_block
+from conftest import COMMITTED_BANKS
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from financeos.data import build as B
-from financeos.data.bank_extracts import INTRAGROUP_FIELDS, STRUCTURAL_ZERO, ExtractError, load_extract
+from financeos.data.bank_extracts import (
+    INTRAGROUP_FIELDS,
+    STRUCTURAL_ZERO,
+    ExtractError,
+    load_extract,
+    load_verified,
+)
 from financeos.data.snb import ALL_BANKS, DomesticShares, SnbError, domestic_shares, net_intragroup
 from financeos.engine.clearing import eisenberg_noe
 from financeos.network.reconstruct import (
@@ -300,8 +306,6 @@ def test_schema_intragroup_fields(tmp_path: Path):
 
 
 def test_load_verified_structural_zero_needs_its_status(tmp_path: Path):
-    from financeos.data.bank_extracts import load_verified
-
     zero = {"value": 0, "reason": "no parent bank in Switzerland"}
     path = _extract_yaml(tmp_path, {"parent_bank_due_from_banks": zero, "parent_bank_due_to_banks": zero})
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -313,16 +317,12 @@ def test_load_verified_structural_zero_needs_its_status(tmp_path: Path):
         assert out["parent_bank_due_from_banks"] == expected
 
 
-def test_committed_extracts_differ_from_verified_only_by_adr0022_block():
-    """The verified 17 fields are byte-identical; only the marked ADR-0022 block was added (conftest)."""
-    from conftest import pending_banks
-
-    pending = pending_banks()
-    for path in sorted(COMMITTED_BANKS.glob("*.yaml")):
-        ex = load_extract(path)
-        assert {"parent_bank_due_from_banks", "parent_bank_due_to_banks"} <= set(ex.fields)
-        if path.stem in pending:
-            assert not (set(INTRAGROUP_FIELDS) & set(pending[path.stem]["fields"]))  # type: ignore[arg-type]
+def test_committed_extracts_have_verified_intragroup_fields():
+    """The ADR-0022 fields of every committed extract passed the local page check (or are structural zeros)."""
+    out = load_verified(COMMITTED_BANKS)
+    for bank, values in out.items():
+        assert values["parent_bank_due_from_banks"] is not None, bank
+        assert values["parent_bank_due_to_banks"] is not None, bank
 
 
 # ---------- the 2025 bank table ----------
@@ -385,30 +385,6 @@ def test_2025_robustness_rows(built: B.BankBuild):
     kinds = sorted(p.kind for p in built.intragroup["group_removed"])
     assert kinds == ["affiliated", "parent", "subsidiary"]
     assert len(built.intragroup_missing["group_removed"]) == 18  # 9 banks x 2 kinds not extracted
-
-
-def _strip_copy(tmp_path: Path) -> Path:
-    """The verified extracts exactly as page-checked (ADR-0022 block removed), committed verification.json."""
-    d = tmp_path / "verified_original"
-    d.mkdir()
-    for path in COMMITTED_BANKS.glob("*.yaml"):
-        (d / path.name).write_text(strip_pending_block(path.read_text(encoding="utf-8")), encoding="utf-8")
-    shutil.copy(COMMITTED_BANKS / "verification.json", d / "verification.json")
-    return d
-
-
-@pytest.mark.calibration
-def test_2025_verified_original_inputs_give_pr9_networks(built: B.BankBuild, tmp_path: Path):
-    """Without the ADR-0022 fields the main marginals are not built (reason recorded), and row (a) equals
-    the PR #9 result bit for bit on the same (verified) inputs."""
-    orig = B.build(_strip_copy(tmp_path), SNB, SNB_LIST)
-    assert orig.interbank == {} and orig.interbank_error is not None and "ADR-0022" in orig.interbank_error
-    assert B.table_digest(orig.table) == B.table_digest(built.table)  # the new fields change no table value
-    a, b = orig.interbank_variants["intragroup_kept"], built.interbank_variants["intragroup_kept"]
-    assert np.array_equal(a.assets, b.assets) and np.array_equal(a.liabilities, b.liabilities)
-    assert np.array_equal(a.ext_liabilities, b.ext_liabilities)
-    assert "Not built" in B.render_report(orig, {"snapshot_date": "2025-12-31", "git_hash": "x",
-                                                 "table_digest": "0" * 16, "reconciliation_a30": {}})
 
 
 def _rewrite(directory: Path, bank: str, mutate) -> None:

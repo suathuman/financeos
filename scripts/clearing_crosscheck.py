@@ -5,24 +5,19 @@
 Writes docs/reports/clearing_crosscheck.md; exits 1 if any difference exceeds CROSSCHECK_RTOL. Networks:
 hand-made cases with hand-derived answers, N_RANDOM seeded random networks, and the 2025 networks (maxent,
 ACvP-prior, greedy, ensemble draws) with the shock scenarios of `financeos.engine.crosscheck.cases_2025`.
-The 2025 inputs come from the committed, verified bank extracts. While the ADR-0022 fields await the local
-page check (ADR-0023), the committed extracts do not load; the report then uses the extracts as page-checked
-(ADR-0022 block removed, sha256 checked by `load_verified` against the committed verification.json), where
-only robustness row (a) (intragroup kept) can be built, and says so.
+The 2025 inputs come from the committed, verified bank extracts (ADR-0022 fields page-checked locally).
 """
 
 from __future__ import annotations
 
 import subprocess
 import sys
-import tempfile
 import tomllib
 from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
 
-from financeos.data.bank_extracts import ExtractError, without_adr0022_block
 from financeos.data.build import DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST, BankBuild, build
 from financeos.engine.crosscheck import (
     CROSSCHECK_RTOL,
@@ -49,16 +44,7 @@ def git_hash() -> str:
 
 
 def bank_build() -> tuple[BankBuild, str]:
-    try:
-        return build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST), "committed extracts (verified)"
-    except ExtractError:
-        tmp = Path(tempfile.mkdtemp(prefix="verified_original_"))
-        for path in DEFAULT_BANKS_DIR.glob("*.yaml"):
-            (tmp / path.name).write_text(without_adr0022_block(path.read_text(encoding="utf-8")),
-                                         encoding="utf-8")
-        (tmp / "verification.json").write_bytes((DEFAULT_BANKS_DIR / "verification.json").read_bytes())
-        return (build(tmp, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST),
-                "extracts as page-checked (ADR-0022 block pending the local page check, ADR-0023)")
+    return build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST), "committed extracts (verified)"
 
 
 def fmt(x: float) -> str:

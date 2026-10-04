@@ -1,8 +1,8 @@
 {
-  "checked": "2026-10-03T19:00:05+00:00",
+  "checked": "2026-10-04T10:51:45+00:00",
   "banks": {
     "bcv": {
-      "yaml_sha256": "4924ab506c8acb53e27347747145e0a20902b33b88d2f165297ace2cb7878141",
+      "yaml_sha256": "ea135795b8b1e8b0532984cd94f6b46352fa5da37f53ad3dc283086f40915eaa",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -20,11 +20,13 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "structural-zero",
+        "parent_bank_due_to_banks": "structural-zero"
       }
     },
     "bekb": {
-      "yaml_sha256": "19c98546f42554bc54031b3bf53a1bef66f84047286f9e30da9f58d9b518776b",
+      "yaml_sha256": "62cd83f16e883a83aed3e4e15e07fa8f91d65b9ccda3e023aa93296d08a5054b",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -42,11 +44,13 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "structural-zero",
+        "parent_bank_due_to_banks": "structural-zero"
       }
     },
     "bkb": {
-      "yaml_sha256": "785e038d17e5b3fa808d2219893969ec2ea463873c9b095d28010aa84d28addb",
+      "yaml_sha256": "693312612a54076318447f2075eb2d2a6261fa0df792577e9ddcd460bd22852e",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -64,11 +68,13 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "structural-zero",
+        "parent_bank_due_to_banks": "structural-zero"
       }
     },
     "lukb": {
-      "yaml_sha256": "1f5c03dc1c461c107454f22e54b7b91b30987e152a09f7595a95b1da34e0f4b1",
+      "yaml_sha256": "0968f4a75ececc4434108c0c0ab3db8719b361bb1bf3eaa95e932f74caf9daa0",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -86,11 +92,13 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "structural-zero",
+        "parent_bank_due_to_banks": "structural-zero"
       }
     },
     "migros": {
-      "yaml_sha256": "5f1fd102a4a6a6d8881c45192342bfddd4e068413ef6ecc23cc59ffbac04cdbe",
+      "yaml_sha256": "a072131eb7241f502de8f5f7fb1c7100c2b7597f2bf2bee6b701b03eef492d19",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -108,11 +116,13 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "structural-zero",
+        "parent_bank_due_to_banks": "structural-zero"
       }
     },
     "postfinance": {
-      "yaml_sha256": "2e309190ef7362577c0369a11c68baa5827fe7142b72c5ebead473a5ca5bd197",
+      "yaml_sha256": "3c68b162bd56e5c1aadeccb834d264242add5e1b603c3c79403fa0198a7efac3",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -130,11 +140,13 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "structural-zero",
+        "parent_bank_due_to_banks": "structural-zero"
       }
     },
     "raiffeisen": {
-      "yaml_sha256": "2d8ef31fbbf37b913b5d647f1d842e913d988d01de4d1d5cd2621a50a5c88ed8",
+      "yaml_sha256": "70e4a64012f3788d55d339ca2f339dc70cc4a1f4aace162c07438a6486f3639a",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -152,11 +164,13 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "structural-zero",
+        "parent_bank_due_to_banks": "structural-zero"
       }
     },
     "sgkb": {
-      "yaml_sha256": "b0346e05bfc2727b7f5d8ee12863f80f93129bed81702075c4688ba5f6f2cb42",
+      "yaml_sha256": "e7b2de8aa1f1a03c57649d21c42c7aac227bc9c79a8d8477afe4650458ca44f0",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -174,11 +188,13 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "structural-zero",
+        "parent_bank_due_to_banks": "structural-zero"
       }
     },
     "ubs_ch": {
-      "yaml_sha256": "6430b59e1b9ec209004e6284a45d5a2f736ca90c730908557f3fca59aeced90d",
+      "yaml_sha256": "0d7cee1b3620dfee3680532f01a85dc5660ab5d590d846e12a3bbe6e1940fa37",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -196,11 +212,17 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "pass",
+        "parent_bank_due_to_banks": "pass",
+        "subsidiary_due_from_banks": "pass",
+        "subsidiary_due_to_banks": "pass",
+        "affiliated_due_from_banks": "pass",
+        "affiliated_due_to_banks": "pass"
       }
     },
     "zkb": {
-      "yaml_sha256": "88f6895bdafa414286955e6d4e2f1e4469527f5f68ad4f65071353b8b581fa45",
+      "yaml_sha256": "2dfa18c1e5aa371fc4a93dc6ff557c5e81dcb8469539b3bd5fa86efafb594feb",
       "fields": {
         "total_assets": "pass",
         "total_equity": "pass",
@@ -218,7 +240,9 @@
         "cet1_ratio": "pass",
         "leverage_ratio": "pass-manual",
         "lcr": "pass",
-        "nsfr": "pass"
+        "nsfr": "pass",
+        "parent_bank_due_from_banks": "structural-zero",
+        "parent_bank_due_to_banks": "structural-zero"
       }
     }
   }
