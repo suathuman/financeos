@@ -3,7 +3,7 @@
 n_banks: 25
 include_rest_of_system: true
 network: {method: ensemble, draws: 20, marginals: creditor_exact, intragroup: parent_removed}   # ADR-0018/0022 main; band ADR-0020
-shock: {type: rate, size_bp: 200, housing_drop: 0.15, funding_drop: 0.20}   # magnitudes [ASSUMPTION] (assumptions.yml shocks, G42)
+shock: {type: rate, size_bp: 200, housing_drop: 0.15, funding_drop: 0.06251448845}   # rate/housing [ASSUMPTION] (G42); funding ADR-0044
 credit:                                       # spec 2 and 2.1; sigma_A = sigma_H - accuracy_gain (ADR-0007)
   sigma_H: 0.8
   accuracy_gain: 0.3
