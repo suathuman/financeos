@@ -8,7 +8,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from financeos.experiments.pilot import CANDIDATE_SPREAD, CANDIDATE_THETA, CREDIT_SHOCKS, PILOT_LABEL
+from financeos.experiments.pilot import (
+    CANDIDATE_SPREAD,
+    CANDIDATE_THETA,
+    CREDIT_SHOCKS,
+    PILOT_LABEL,
+    ranking_note,
+)
 
 
 def md_table(df: pd.DataFrame, cols: Sequence[str] | None = None, fmt: str = "{:.6g}") -> list[str]:
@@ -124,11 +130,11 @@ def render(
         ]
         lines += md_table(runtime, fmt="{:.4g}") + [""]
     lines += ["## Warnings stated in advance (ADR-0038 / ADR-0039 / ADR-0040), with pilot numbers", ""]
-    lines += warnings + [
-        "- s_sell = 0 (ADR-0039 pt 10): the AI-signal channel is off in the main pilot; see the "
-        "unsourced variant's report for what it does with tau_AI swept.",
-        "",
-    ]
+    if man["role"] == "pilot":
+        note = ("- s_sell = 0 (ADR-0039 pt 10): the AI-signal channel is off in the main pilot; see the "
+                "unsourced variant's report for what it does with tau_AI swept.")
+        warnings = [*warnings, note]
+    lines += [*warnings, ""]
     p3 = prop3_check(contrasts, cells)
     if p3:
         lines += ["## Prop. 3 check (theta = 0: no rho channel in the large-pool engine)", ""] + p3 + [""]
@@ -150,7 +156,7 @@ def render(
             f"{', '.join(CREDIT_SHOCKS)}; ties to the lower rho_A, then the lower gain.",
             "",
         ]
-        lines += candidate_lines(cands)
+        lines += candidate_lines(cands) + ranking_note(groups) + [""]
     if extra:
         lines += ["## Unsourced AI-signal variant vs main pilot", ""] + list(extra) + [""]
     lines += ["## Figures", ""] + [f"- `{f}`" for f in figures] + [""]

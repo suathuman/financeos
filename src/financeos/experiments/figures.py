@@ -41,9 +41,12 @@ def _select(df: pd.DataFrame, fixed: Mapping[str, Any]) -> pd.DataFrame:
 def band_panel(
     ax: Any, df: pd.DataFrame, x: str, line_key: str, line_vals: Sequence[Any], annotate: Any
 ) -> list[dict[str, Any]]:
-    """Shaded band min..max per line value with both edges drawn; extreme network names at the last x for the
-    line value `annotate`. Returns the plotted rows (figure data)."""
+    """Shaded band min..max of the point estimates per line value (both edges drawn) and, dashed, the extreme
+    95% bootstrap CI bounds over the networks; extreme network names at the last x for the line value
+    `annotate` ("all networks equal" when the band has zero width). Lines that coincide are named in the
+    panel. Returns the plotted rows (figure data)."""
     out = []
+    drawn: list[tuple[Any, pd.DataFrame]] = []
     for i, lv in enumerate(line_vals):
         d = df[df[line_key] == lv].sort_values(x)
         if d.empty:
@@ -52,25 +55,27 @@ def band_panel(
         ax.fill_between(d[x], d["min"], d["max"], color=col, alpha=0.16, linewidth=0)
         ax.plot(d[x], d["min"], color=col, lw=1.5, marker="o", ms=3.5, label=f"{line_key} = {lv}")
         ax.plot(d[x], d["max"], color=col, lw=1.5, marker="o", ms=3.5)
+        if {"ci_low", "ci_high"} <= set(d.columns):
+            ax.plot(d[x], d["ci_low"], color=col, lw=0.8, ls="--", alpha=0.8)
+            ax.plot(d[x], d["ci_high"], color=col, lw=0.8, ls="--", alpha=0.8)
         if lv == annotate:
             last = d.iloc[-1]
-            ax.annotate(
-                f"max: {last['argmax']}",
-                (last[x], last["max"]),
-                xytext=(4, 4),
-                textcoords="offset points",
-                fontsize=6.5,
-                color=INK2,
-            )
-            ax.annotate(
-                f"min: {last['argmin']}",
-                (last[x], last["min"]),
-                xytext=(4, -10),
-                textcoords="offset points",
-                fontsize=6.5,
-                color=INK2,
-            )
+            if last["min"] == last["max"]:
+                ax.annotate("all networks equal", (last[x], last["max"]), xytext=(4, 4),
+                            textcoords="offset points", fontsize=6.5, color=INK2)
+            else:
+                ax.annotate(f"max: {last['argmax']}", (last[x], last["max"]), xytext=(4, 4),
+                            textcoords="offset points", fontsize=6.5, color=INK2)
+                ax.annotate(f"min: {last['argmin']}", (last[x], last["min"]), xytext=(4, -10),
+                            textcoords="offset points", fontsize=6.5, color=INK2)
+        drawn.append((lv, d))
         out += d.assign(line=lv).to_dict("records")
+    same = [lv for lv, d in drawn[1:] if len(d) == len(drawn[0][1])
+            and (d[["min", "max"]].to_numpy() == drawn[0][1][["min", "max"]].to_numpy()).all()]
+    if same:
+        names = ", ".join(str(v) for v in [drawn[0][0], *same])
+        ax.text(0.02, 0.96, f"{line_key} {names}: identical", transform=ax.transAxes, fontsize=6.5,
+                color=INK2, va="top")
     return out
 
 
@@ -126,18 +131,19 @@ def rho_figure(
             if i == len(rv) - 1:
                 ax.set_xlabel("rho_A (latent, swept)", fontsize=7.5, color=INK2)
     handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(lv), fontsize=7.5, frameon=False)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.965), ncol=len(lv), fontsize=7.5,
+               frameon=False)
     fig.suptitle(title, fontsize=9, color=INK, y=0.995)
     fig.text(
         0.5,
         0.035,
-        "Band = min and max over the networks (maxent, ACvP, greedy, ensemble draws); never "
-        "averaged. " + note,
+        "Band = min and max of the point estimates over the networks (maxent, ACvP, greedy, ensemble "
+        "draws), never averaged; dashed = extreme 95% bootstrap CI bounds over the networks. " + note,
         ha="center",
         fontsize=6.5,
         color=INK2,
     )
-    fig.tight_layout(rect=(0, 0.06, 1, 0.97))
+    fig.tight_layout(rect=(0, 0.06, 1, 0.94))
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150, facecolor=SURFACE)
     plt.close(fig)

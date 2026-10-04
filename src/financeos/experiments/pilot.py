@@ -115,6 +115,24 @@ def candidates(groups: pd.DataFrame) -> dict[str, pd.DataFrame]:
     return {"A (outcome-blind)": a, "B (pilot-ranked)": pd.DataFrame(b_rows)}
 
 
+def ranking_note(groups: pd.DataFrame) -> list[str]:
+    """How much of set B was decided by the tie rule: per credit shock, ranked groups at the top value."""
+    if groups.empty or "shock.type" not in groups.columns:
+        return []
+    base = groups[(groups["theta"] == CANDIDATE_THETA) & (groups["beta_spread"] == CANDIDATE_SPREAD)]
+    out = []
+    for shock in CREDIT_SHOCKS:
+        s = base[base["shock.type"] == shock]["median_gap_draws"]
+        if s.empty:
+            continue
+        top = float(s.max())
+        k = int((s == top).sum())
+        if k > 1:
+            out.append(f"- {shock}: {k} of {len(s)} ranked groups share the top median gap {top:.6g}: the "
+                       "choice was made by the tie rule (lower rho_A, then lower gain), not by the gaps.")
+    return out
+
+
 def _band(out: RunOutput, cond: Mapping[str, Any], outcome: str) -> list[float]:
     """Means of `outcome` per network for the cells matching `cond` (flattened)."""
     vals: list[float] = []
