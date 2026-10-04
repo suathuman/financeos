@@ -335,13 +335,17 @@
   (`runner.usable_cpus`). ADR-0048 decides G99 (single split; 1,000 seeds for primary cells), G111 (theta 0.2),
   G112 (base tier reported + stress tier chosen at alpha = 0 only by `pilot_v2`), G110 (theta in rq2) and opens
   G114. `make check` green (780).
+- 2026-10-04 local (no credit): G114 closed by ADR-0044. Funding shock sourced: FINMA CS report (p. 34 base CHF
+  370bn, p. 63 October 2022 outflow CHF 92bn), CS 1Q23 release, SVB 10-K and Fed review, all CHECKED on the page.
+  Base `funding_drop` 0.0625 per week (was 0.20, unsourced); rows 0.075 and 0.2311. With the base no node fails at
+  step 1 (checked on one liquidity run). `pilot_v1` outputs keep the label "funding_drop unsourced".
 
 ## Next
 - Cloud next: ADR-0048 implementation: single-split P2 test with the size re-check, rq2 theta, `pilot_v2` (alpha = 0
   only, stress-tier rule of ADR-0048 pt 3), preregistration edits for the freeze. ADR-0049+, G115+.
 - Then (M4): equilibrium / optimum / EXT; extend the cross-check when default costs propagate (ADR-0024, G67).
 - Gate G1: open item is the bank-table extension (20-30 banks, G43, local, ADR-0044 and G105-G109 reserved).
-- Local: G114 funding-shock source; G89 / G91 (CHF depth, Swiss LTV and forced-sale data); G90 (mortgage
+- Local: G89 / G91 (CHF depth, Swiss LTV and forced-sale data); G90 (mortgage
   approval share); G60; G69; G85 (public-signal run threshold); G83 (tau_AI).
 - Open from M3: G74 (monotonicity), G75 (RAS forced zeros).
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.

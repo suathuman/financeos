@@ -26,6 +26,8 @@ PD_MORTGAGE = 0.004  # ZKB CR6 30.06.2025, retail mortgages, average PD 0.4%
 PD_CORPORATE = 0.010  # ZKB CR6 30.06.2025, corporates other financing (F-IRB), average PD 1.0%
 APPROVAL_SHARE = 0.97  # SECO KMU-Finanzierung 2021: 97% of processed SME credit applications approved
 RUNOFF_30D = 0.10  # LiqO Annex 2 item 1.1.2: retail less stable deposits, 30-day outflow rate 10%
+# ADR-0044 (funding shock): FINMA, Lessons Learned from the CS Crisis (2023)
+CS_OCT22_OUTFLOW, CS_Q3_22_DEPOSITS, OCT_DAYS = 92.0, 370.0, 31  # CHF bn: p. 63, p. 34
 FIRE_SALE_PRICE_AT_FULL_SALE = 0.5  # Cifuentes, Ferrucci & Shin (2005): price halves if all holdings are sold
 # ADR-0039 (housing and AI-signal channels)
 # Pfandbriefzentrale cover pool 30.09.2025, section 3.8: CHF mn by LTV bucket (PDF p. 9)
@@ -81,6 +83,7 @@ def calibrate() -> dict[str, float]:
         "macro_per_bp": half / SIZE_BP,
         "macro_per_housing_drop": half / HOUSING_DROP,
         "deposit_run.outflow_share": 1.0 - (1.0 - RUNOFF_30D) ** (7.0 / 30.0),
+        "shock.funding_drop": 1.0 - (1.0 - CS_OCT22_OUTFLOW / CS_Q3_22_DEPOSITS) ** (7.0 / OCT_DAYS),
         "system_holdings_chf_mn": holdings,
         "firesale.depth": holdings / -math.log(FIRE_SALE_PRICE_AT_FULL_SALE),
         **housing_and_signal(),
