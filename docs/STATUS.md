@@ -310,19 +310,25 @@
   - `pilot_v1_ai_unsourced` (432 cells, tau_AI {0.001, 0.01, 0.1} labelled unsourced): L_sys identical to the
     main pilot in every paired run (s_sell = 0, loss_steps 1); banks react only where a fire sale moves the index
     (144 of 432 cells); dCredit falls by at most 0.071 (G113).
-  - Runtime: about 10 ms per run on the cloud container (4 Xeon vCPUs, efficiency 0.99). rq2 as written 11.1 M runs
-    = 8.2 h wall here; with theta {0, 0.2} (G110) 16.4 h; with theta x beta_spread 49 h; P2 primary cells only
-    (3 cells x 11 alphas x 2 thetas) 0.22 h (`docs/results/pilot_v1/runtime.csv`; local: same per-core speed
-    ASSUMED, measure with `make timing`).
+  - Runtime: 9.5 ms per run on the cloud container (4 Xeon vCPUs @ 2.10 GHz, parallel efficiency 0.996; the dry run
+    of the same grid measured 10.0 ms, so about +-5% between runs). rq2 as written 11.1 M runs = 7.7 h wall here;
+    with theta {0, 0.2} (G110) 15.5 h; with theta x beta_spread 46.4 h; P2 primary cells only (3 cells x 11 alphas
+    x 2 thetas x 200 seeds) 0.21 h (`docs/results/pilot_v1/runtime.csv`). Local: the same per-core speed is
+    ASSUMED there (8 cores: rq2 x theta 7.7 h); measure with `make timing` (about 1 minute).
+  - Reproducibility: the final runs reproduce a dry run of the same configs bit for bit (every raw outcome array);
+    the pilot processes started from 726b662 and their manifests name ca4ad38 (the hash was read at the end; the
+    only src change in between is the size check, so ca4ad38 reproduces them; fixed in b36d73f: the hash is now read
+    at the start). Figures were redrawn at 16ff148 (panel titles), recorded in each manifest.
   - G99 (`g99_size_v1`, ADR-0047): on the ADR-0007 neutral null with independent seeds per alpha the pre-registered
     test rejects in 6.4-8.2% per network (1,000 replications, B 9999; > 0.05 + 2 SE) and the one-cell decision rule
-    in 6.2-7.8%: liberal. The ADR-0047 proposal (selection repeated in every resample) is liberal too; the
-    single-split proposal: see ADR-0047 "Result". Power: a planted gap of 4 sd / sqrt(n) is found in about 75% of
-    tests. Proposed change for the freeze in `docs/preregistration.md` ("Proposed before freeze"); not adopted.
+    in 6.2-7.8%: liberal. The ADR-0047 proposal (selection repeated in every resample) is liberal too
+    (0.066-0.083). A second proposal, the single split (alpha* on half A, gap and bootstrap on half B only), keeps
+    the size (0.042-0.054; one-cell decision 0.051-0.053) at a power cost (planted gap 4 sd / sqrt(n): 0.58-0.59
+    vs 0.75). Proposed change in `docs/preregistration.md` ("Proposed before freeze"); not adopted.
   - Figures (Gate G2): E[L_sys], DeltaL and failure share over rho_A for the 4 shock types x theta, band = min /
     max over networks with the extreme networks named, dashed = extreme CI bounds.
   Re-identification: one failed bank's asset share would show in F_a and the deadweight cost; these outcomes are
-  suppressed in committed tables of such cells (ADR-0045 pt 10, G52). `make check` green: see PR.
+  suppressed in committed tables of such cells (ADR-0045 pt 10, G52). `make check` green: 780 tests.
 
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its

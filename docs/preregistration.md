@@ -27,3 +27,13 @@ this section.
   draws (`draw_*`); the benchmark networks (maxent, ACvP, greedy) are tested and reported, not counted.
 - Pilot seeds: the function refuses any confirmatory seed that was a pilot seed.
 - Secondary (kappa 0.5 and 1): same rule, labelled secondary; not a P2 decision.
+
+## Proposed before freeze (NOT adopted; drafts for Suat, 2026-10-04)
+- G99 (ADR-0047 "Result"): the operational rule above was liberal on engine nulls (per-network size 0.064-0.082,
+  one-cell decision 0.062-0.078 at level 0.05). Proposal: single split (alpha* on half A, gap and paired bootstrap on
+  half B only), size 0.042-0.054 on the same nulls, lower power; more seeds for the primary cells only.
+- Pilot seeds: every seed of `experiments/seed_registry.yaml` (pilot block 1,000,000-1,000,019 and the G99 pool
+  2,000,000-2,003,999) is excluded from the confirmatory run (ADR-0045 pt 4; the CLI refuses an overlap).
+- Primary cells: candidate sets A and B in `docs/results/pilot_v1/report.md`; at the base calibration no failure
+  responds to the credit draws and set B was decided by ties (G112), theta of the primary cells open (G111), rq2
+  grid without theta (G110). Suat decides.
