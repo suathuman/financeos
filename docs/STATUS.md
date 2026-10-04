@@ -209,6 +209,13 @@
   spread 0.1, b in {-0.7, 0, 1.3}): agreement within sampling error. Null segment parameters (G76, G77) and
   the theta-free pilot grid (G82) confirmed as blockers for the pilot, not for this merge. Merged.
 
+- 2026-10-04 local (no credit): published values collected for the null engine parameters (G64-G67, G76, G77)
+  in `docs/PARAMETER_SOURCES.md`; key quotes re-checked in the downloaded documents (BCBS 2005, ZKB CR6,
+  FINMA CS report, LiqO Annex 2, CAO Art. 42/42c and Annex 7, Bennett-Unal, RAMSI, Greenwood et al.,
+  Cont-Schaanning). Findings: no source for a capital-ratio run trigger (CS ran at CET1 14.1%); no CHF fire-sale
+  depth; no Swiss shock-to-PD sensitivity (G77 stays a labelled sweep); insurer loss rates include transfers.
+  G76 mapping corrected to beta = 2R. Parameters stay null until the mapping ADR.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
