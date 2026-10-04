@@ -88,9 +88,10 @@ ADR-0007 neutralities exact. No number for any of these exists in the repo.
    differ at sigma_A = sigma_H, rho_A = 0 and break the ADR-0007 invariant of CLAUDE.md section 6; it is not
    implemented (a decision for Suat if he prefers that reading of 5.5, at the cost of that invariant).
 9. **Channel off = PR #13.** With `channels.ai_signal` false the run executes exactly the floating-point
-   operations of PR #13 (no generator, no extra sale term, old stop-rule sum); tested bit for bit against
-   outputs stored from the PR #13 code (`tests/data/golden_pr13.json`, platform recorded; on another platform
-   compared to 1e-12). New outputs (dCredit, lending and reaction records, S path) are added, none changed.
+   operations of PR #13 (no generator, no extra sale term, old stop-rule sum); tested against outputs stored
+   from the PR #13 code (`tests/data/golden_pr13.json`) to 1e-12, because two Linux x86-64 machines (cloud
+   and CI) differed in the last bit; bit identity was checked locally against a reference regenerated from
+   the PR #13 commit on the same machine (review 2026-10-04). New outputs (dCredit, lending and reaction records, S path) are added, none changed.
    With the channel on and k_cut = s_sell = 0, or an unreachable threshold, balance sheets equal the channel-off
    run (tested).
 10. **Config keys (spec 12; ADR-0011, ADR-0030 pattern).** New section `public_signal` with `observable`

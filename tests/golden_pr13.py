@@ -8,7 +8,8 @@ refuses to overwrite the file unless `--force` is given. Every parameter value i
 Stored per case: the scalar outcomes, the final arrays of RunResult, every field of the final SystemState and
 of every StepRecord, all as exact float reprs (JSON round-trips float64 exactly). Floating-point results can
 differ in the last bits across CPU architectures and math libraries, so the platform is stored with the
-values: same platform -> compared bit for bit, elsewhere to 1e-12 (tests/test_engine_aisignal.py).
+values; the test compares to 1e-12 because one OS/arch label does not fix the floating-point environment
+(tests/test_engine_aisignal.py).
 """
 from __future__ import annotations
 
