@@ -206,8 +206,9 @@ def test_deadweight_component(seed, n, fr, rate):
 
 
 # --- invariants 6 and 7: neutrality (ADR-0007) --------------------------------------------------------------
-# In M2 engine.run has no credit layer, so outcomes cannot depend on rho_A or alpha at all; these tests pin
-# the invariants on the run interface now and become non-trivial when credit.decisions arrives (M3).
+# With DirectLossShock the losses are given, so outcomes cannot depend on rho_A or alpha; these pin the
+# invariants on the run interface. The non-trivial versions (credit.decisions on full runs, Hypothesis) are in
+# tests/test_credit_decisions.py.
 
 
 @invariant

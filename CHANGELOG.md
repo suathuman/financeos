@@ -2,6 +2,27 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M3 `credit.decisions` (spec 01 section 2.1 added, sections 4.2, 6.1, 7, 12 extended; ADR-0032 credit layer,
+  ADR-0033 adoption, ADR-0034 lending stop + shock-input check). `CreditShock.from_config(config)` implements
+  `engine.run.ShockInput`: loan books = reported `mortgages` / `corporate_loans` (static book), large-pool loss
+  rate with the model-level error theta in closed form (bivariate normal via Owen's T; equal to
+  `theory.two_bank_theta.loss_curve` to 1e-9), separate model draws per segment, adopters by size (largest first)
+  or random, providers round robin, rest-of-system nodes in-house with the mean over b; one realization per run
+  in a fixed draw order (common random numbers); scenario factor = config loadings x shock magnitudes (linear,
+  additive; `liquidity` books no credit loss); loss booked in equal parts over `credit.loss_steps`; lending-stop
+  record per step. `ShockInput` gains `check_run(config, state)` (called by `engine.run` before step 1;
+  `DirectLossShock` checks the node count). Config: `credit.theta` (base 0), `beta_spread` (0.1), `macro_sd`
+  (0), `loss_steps` (1, <= `time.steps`) and per segment `approval_share`, `macro_loading`,
+  `default_threshold`, `lgd`, `macro_per_bp`, `macro_per_housing_drop` (required, nullable; null in base.yaml
+  and assumptions.yml, refused by `CreditShock.from_config` with the gap named). No number was added without a
+  source. Tests (69 new, 587 total): loss law vs theory (theta 0-0.5, spread 0-0.2), Owen bvn vs the theory's
+  bvn, rank cut-off, rest-node mean vs theory; ADR-0007 neutralities as Hypothesis properties on full engine runs
+  with channels on/off (alpha = 0 -> rho_A irrelevant; sigma_A = sigma_H, rho_A = 0 -> alpha, assignment and
+  providers irrelevant; non-triviality check), theta = 0 -> rho_A and seed irrelevant (Prop. 3), bit-identity,
+  monotonicity in the shock magnitudes, scale x1e-3 / x1e6, timing, lending stop, adoption rules, refusals,
+  2025-state smoke run; nesting test second path (the toy cell through `credit.decisions`: draw-by-draw loss law
+  and failures, moments and W at gamma = 1 within 4 SE of `two_bank_theta`, Prop. 1, Prop. 4(b): rho_A raises
+  only joint failure; theta = 0 exact). G76-G82 opened.
 - M2 `engine.run` (spec 01 section 6.1 added, sections 4.2, 7, 10, 12 extended; ADR-0029 loop, ADR-0030 config
   keys, ADR-0031 nesting test). `engine.run.run(config, state, network, shock, seed)`: per step credit losses ->
   valuation clearing (run trigger) -> deposit flows (funding shock at step 1 for `liquidity`/`combined`, runs)

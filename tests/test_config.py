@@ -1,5 +1,6 @@
 """Contract tests for financeos.config (spec section 12, ADR-0011)."""
 
+import dataclasses
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -73,6 +74,13 @@ def test_base_matches_assumptions_file():
     assert cfg.deposit_run.capital_threshold == a["liquidity"]["run_capital_threshold"] is None
     assert cfg.deposit_run.outflow_share == a["liquidity"]["run_outflow_share_per_step"] is None
     assert cfg.failure.deadweight_cost_rate == a["failure"]["deadweight_cost_rate"] is None
+    # credit-layer segment parameters: no sourced value, null in both files (ADR-0032 pt 6; G76, G77)
+    for seg in ("mortgage", "corporate"):
+        got = dataclasses.asdict(getattr(cfg.credit, seg))
+        assert got == a["credit"]["segments"][seg]
+        assert all(v is None for v in got.values())
+    assert cfg.credit.loss_steps == a["credit"]["loss_steps"]
+    assert cfg.credit.macro_sd == a["credit"]["macro_sd"]
 
 
 @pytest.mark.parametrize(("override", "match"), [
@@ -87,6 +95,48 @@ def test_engine_parameter_domains(child, override, match):
     """ADR-0030 domain constraints (spec section 12)."""
     with pytest.raises(ConfigError, match=match):
         load_config(child(override))
+
+
+_SEG = {"approval_share": 0.6, "macro_loading": 0.3, "default_threshold": 1.5, "lgd": 0.45,
+        "macro_per_bp": 0.005, "macro_per_housing_drop": 5.0}  # test values
+
+
+@pytest.mark.parametrize(("override", "match"), [
+    ({"credit": {"theta": 1.0}}, "theta"),
+    ({"credit": {"theta": -0.1}}, "theta"),
+    ({"credit": {"beta_spread": -0.1}}, "beta_spread"),
+    ({"credit": {"macro_sd": -1.0}}, "macro_sd"),
+    ({"credit": {"loss_steps": 0}}, "loss_steps"),
+    ({"credit": {"loss_steps": 13}}, "loss_steps"),
+    ({"credit": {"mortgage": {"approval_share": 1.0}}}, "approval_share"),
+    ({"credit": {"mortgage": {"macro_loading": 1.0}}}, "macro_loading"),
+    ({"credit": {"corporate": {"lgd": 0.0}}}, "lgd"),
+    ({"credit": {"corporate": {"macro_per_bp": -0.001}}}, "macro_per_bp"),
+    ({"credit": {"mortgage": {"macro_per_housing_drop": -1.0}}}, "macro_per_housing_drop"),
+    ({"credit": {"beta_spread": 0.2, "mortgage": {"macro_loading": 0.1}}}, "beta_spread"),
+    ({"credit": {"beta_spread": 0.3, "corporate": {"macro_loading": 0.75}}}, "beta_spread"),
+])
+def test_credit_parameter_domains(child, override, match):
+    """ADR-0032 pt 6 domain constraints (spec section 12)."""
+    with pytest.raises(ConfigError, match=match):
+        load_config(child(override))
+
+
+def test_credit_segment_keys_are_required_and_nullable(tmp_path, base_dict):
+    cfg = load_config(_write(tmp_path, "c.yaml", {**base_dict, "credit": {
+        **base_dict["credit"], "mortgage": dict(_SEG), "corporate": {**_SEG, "lgd": None}}})).model
+    assert cfg.credit.mortgage.lgd == 0.45 and cfg.credit.corporate.lgd is None
+    bad = {**base_dict, "credit": {**base_dict["credit"], "mortgage": {k: v for k, v in _SEG.items()
+                                                                       if k != "lgd"}}}
+    with pytest.raises(ConfigError, match="missing required key"):
+        load_config(_write(tmp_path, "d.yaml", bad))
+
+
+def test_credit_segment_keys_need_dotted_grid_paths():
+    assert resolve_key("theta") == ("credit", "theta")
+    assert resolve_key("credit.mortgage.lgd") == ("credit", "mortgage", "lgd")
+    with pytest.raises(ConfigError, match="ambiguous"):
+        resolve_key("lgd")
 
 
 def test_engine_parameters_accept_numbers_and_null(child):
@@ -221,7 +271,8 @@ def test_accuracy_gain_defines_sigma_A():
 
 
 def test_sigma_A_form_gives_same_gain(tmp_path, base_dict):
-    base_dict["credit"] = {"sigma_H": 0.8, "sigma_A": 0.5, "rho_A": 0.8, "providers": 1}
+    del base_dict["credit"]["accuracy_gain"]
+    base_dict["credit"].update({"sigma_H": 0.8, "sigma_A": 0.5})
     c = load_config(_write(tmp_path, "base.yaml", base_dict)).model.credit
     assert c.gain == pytest.approx(0.3)
     assert c.sigma_A_resolved == pytest.approx(0.5)
@@ -245,7 +296,8 @@ def test_gain_out_of_range_rejected(child, gain):
 
 
 def test_sigma_A_above_sigma_H_rejected(tmp_path, base_dict):
-    base_dict["credit"] = {"sigma_H": 0.5, "sigma_A": 0.6, "rho_A": 0.8, "providers": 1}
+    del base_dict["credit"]["accuracy_gain"]
+    base_dict["credit"].update({"sigma_H": 0.5, "sigma_A": 0.6})
     with pytest.raises(ConfigError, match="sigma_A"):
         load_config(_write(tmp_path, "base.yaml", base_dict))
 
