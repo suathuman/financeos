@@ -1,0 +1,120 @@
+"""Test helpers for the engine core (ADR-0025..0028): random states, scaling, one test-only step.
+
+`one_step` chains the separately callable pieces in the spec 6 order for one step (credit losses ->
+deposit flows -> fire-sale round -> clearing -> failure checks -> L_sys). It exists only to test the
+invariants; the engine loop is `engine.run` (next build-plan task). All parameter values here are test
+values, not calibrated numbers.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from financeos.engine.failure import (
+    ClearingOutcome,
+    FailureCheck,
+    LossBreakdown,
+    apply_failures,
+    check_failures,
+    clear,
+    deadweight_costs,
+    systemic_loss,
+)
+from financeos.engine.firesale import FireSaleParams
+from financeos.engine.liquidity import (
+    LiquidityStep,
+    RunParams,
+    funding_shock_outflow,
+    meet_outflows,
+    run_outflow,
+    total_outflow,
+)
+from financeos.engine.state import NODE_BANK, NODE_ROS, SystemState, apply_credit_losses
+
+MONEY_FIELDS = ("buffer", "holdings", "mortgages", "corporate_loans", "other_assets", "ext_interbank_assets",
+                "network", "ext_liabilities", "deposits", "other_liabilities", "rwa", "lcr_outflow", "sold",
+                "cum_credit_loss", "cum_mtm_loss")
+
+
+def random_state(seed: int, n: int, k: int = 1, n_rest: int = 1, density: float = 0.5) -> SystemState:
+    """Random state with positive equity for every node (CHF mn); the last `n_rest` nodes are rest nodes."""
+    rng = np.random.default_rng(seed)
+    network = rng.uniform(0, 50, (n, n)) * (rng.uniform(size=(n, n)) < density)
+    np.fill_diagonal(network, 0.0)
+    ext = rng.uniform(0, 30, n) * (rng.uniform(size=n) < 0.7)
+    buffer = rng.uniform(0, 40, n)
+    holdings = rng.uniform(0, 60, (n, k))
+    mort, corp = rng.uniform(0, 300, n), rng.uniform(0, 100, n)
+    ext_ib, other_a = rng.uniform(0, 20, n), rng.uniform(0, 30, n)
+    deposits = rng.uniform(50, 300, n)
+    equity = rng.uniform(5, 40, n)
+    total = buffer + holdings.sum(axis=1) + mort + corp + ext_ib + other_a + network.sum(axis=0)
+    other_l = total - equity - deposits - network.sum(axis=1) - ext
+    top_up = np.maximum(-other_l, 0.0) + rng.uniform(0, 20, n)  # keep other liabilities >= 0, equity fixed
+    other_a = other_a + top_up
+    total = total + top_up
+    other_l = other_l + top_up
+    n_rest = min(n_rest, n - 1)
+    node_type = tuple([NODE_BANK] * (n - n_rest) + [NODE_ROS] * n_rest)
+    bank = np.array([t == NODE_BANK for t in node_type])
+    rwa = np.where(bank, equity / rng.uniform(0.06, 0.30, n), np.nan)  # capital ratios 6-30 %
+    lcr_out = np.where(bank, (buffer + 1.0) / rng.uniform(1.1, 2.0, n), np.nan)
+    z = np.zeros(n)
+    return SystemState(
+        labels=tuple(f"N{i}" for i in range(n)), node_type=node_type,
+        asset_classes=tuple(f"class{j}" for j in range(k)), buffer=buffer, holdings=holdings,
+        prices=np.ones(k), mortgages=mort, corporate_loans=corp, other_assets=other_a,
+        ext_interbank_assets=ext_ib, network=network, ext_liabilities=ext, deposits=deposits,
+        other_liabilities=other_l, rwa=rwa, lcr_outflow=lcr_out, sold=np.zeros(k), cum_credit_loss=z,
+        cum_mtm_loss=z, failed_solvency=np.zeros(n, bool), failed_liquidity=np.zeros(n, bool))
+
+
+def scaled(state: SystemState, c: float) -> SystemState:
+    """Every CHF amount times c (units of holdings too, prices unchanged)."""
+    return state.replace(**{f: getattr(state, f) * c for f in MONEY_FIELDS})
+
+
+@dataclass(frozen=True)
+class StepParams:
+    mortgage_loss: float  # share of the mortgage book lost (direct credit loss)
+    corporate_loss: float
+    funding_drop: float
+    run: RunParams
+    firesale: FireSaleParams
+    clearing: bool
+    solvency_threshold: float
+    deadweight_rate: float
+    default_costs: bool
+
+
+@dataclass(frozen=True)
+class StepResult:
+    state: SystemState
+    liquidity: LiquidityStep
+    clearing: ClearingOutcome
+    check: FailureCheck
+    loss: LossBreakdown
+    direct: float
+
+
+def all_off(firesale: FireSaleParams | None = None) -> dict:
+    fs = firesale or FireSaleParams([1.0], [100.0], enabled=False)
+    return dict(run=RunParams(0.05, 0.1, enabled=False), firesale=FireSaleParams(fs.impact, fs.depth, False),
+                clearing=False, solvency_threshold=0.0, deadweight_rate=0.0, default_costs=False)
+
+
+def one_step(state0: SystemState, p: StepParams) -> StepResult:
+    s = apply_credit_losses(state0, p.mortgage_loss * state0.mortgages,
+                            p.corporate_loss * state0.corporate_loans)
+    pre = clear(s, enabled=p.clearing)
+    out = total_outflow(s, funding_shock_outflow(s, p.funding_drop), run_outflow(s, pre.net_worth, p.run))
+    liq = meet_outflows(s, out, p.firesale)
+    s = liq.state
+    c = clear(s, enabled=p.clearing)
+    chk = check_failures(s, c, liq.unmet, liq.outflow, p.solvency_threshold)
+    dw = deadweight_costs(state0.total_assets, chk.newly_failed, p.deadweight_rate, enabled=p.default_costs)
+    s = apply_failures(s, chk)
+    loss = systemic_loss(clear(state0, enabled=p.clearing), c, state0.is_bank, float(dw.sum()))
+    return StepResult(state=s, liquidity=liq, clearing=c, check=chk, loss=loss,
+                      direct=float(s.cum_credit_loss.sum()))

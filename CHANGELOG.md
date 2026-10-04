@@ -2,6 +2,22 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M2 engine core pieces (spec 01 sections 4.1, 4.2, 5.2, 5.4 added, section 7 L_sys accounting clarified;
+  ADR-0025..0028). `engine.state`: `SystemState` (frozen dataclass, read-only arrays, CHF mn, source per
+  field), `build_state(table, marginals, X)` (residual lines keep book equity = reported equity; HQLA buffer;
+  one class of non-HQLA marketable securities), `apply_credit_losses`. `engine.firesale`: `FireSaleParams`,
+  `clearing_prices`, `firesale_round` (P = exp(-theta sold / depth), uniform price, vertical slice, greatest
+  fixed point, mark-to-market for all holders; `enabled=False` = no price impact). `engine.liquidity`:
+  `RunParams`, `funding_shock_outflow`, `run_outflow`, `total_outflow`, `pay_from_buffer`, `meet_outflows`,
+  `lcr_proxy`. `engine.failure`: `clear` (EN with EXT or full payment), `check_failures` (solvency NW <= f_E
+  RWA, liquidity unmet > 1e-9 need; absorbing; banks only, `ros_insolvent` reported), `deadweight_costs`
+  (c_dw x t = 0 assets, not propagated), `systemic_loss` (shareholders + EXT + senior creditors +
+  deadweight). `regulatory_minimum` refused (G66). No parameter defaults; assumptions.yml gains null keys
+  for fire-sale impact, run threshold/share and deadweight rate. Tests (56 new, 435 total): 2025 mapping on
+  all marginals methods, no-shock invariant on band networks, Hypothesis properties (fixed point, Lambert-W
+  reference, accounting, conservation L_sys = direct + MTM, channels off -> L_sys = direct, monotonicity in
+  credit and funding shocks), scale invariance (CHF x 1e-3 and x 1e6), determinism. `make state-report` ->
+  docs/reports/system_state_2025.md. G64-G70 opened, G50 partly closed.
 - M2 intragroup netting (ADR-0022 implemented by ADR-0023; spec 03 section 5.0). Extract schema: optional
   pairs `parent_bank_due_*`, `subsidiary_due_*`, `affiliated_due_*` (CHF mn, related-party note) with
   structural zeros (value 0 + reason, status `structural-zero` in the page check); `ubs_ch` values from

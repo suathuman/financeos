@@ -1,4 +1,4 @@
-.PHONY: setup check validate verify-banks data crosscheck pilot figures docs
+.PHONY: setup check validate verify-banks data crosscheck state-report pilot figures docs
 UV := $(shell command -v uv 2>/dev/null)
 RUN := uv run
 
@@ -16,6 +16,8 @@ data:  ## offline: bank table + reconciliation report from committed inputs (ADR
 	$(RUN) python scripts/build_bank_table.py
 crosscheck:  ## offline: engine.clearing vs NEVA and LP/MILP (docs/11 C1, ADR-0024)
 	$(RUN) python scripts/clearing_crosscheck.py
+state-report:  ## offline: t = 0 system state, residual flags, no-shock check (ADR-0025, ADR-0028)
+	$(RUN) python scripts/system_state_report.py
 validate:
 	$(RUN) pytest -q -m "invariant or calibration"
 pilot:

@@ -18,12 +18,13 @@ figures) calls it. No economic logic outside the package.
 | `network.graph` | `DependencyGraph(banks, interbank, providers, data_sources)` | Multilayer view; export to dashboard |
 | `credit.decisions` | `score_and_approve(pool, banks, tech, cfg, rng)` | Implements spec section 2 |
 | `credit.housing` | `update_hpi(...)`, `mortgage_lgd(...)` | Spec section 5.3 |
-| `engine.state` | `@dataclass SystemState` (balance sheets, prices, hpi, flags) | Immutable snapshots per step |
+| `engine.state` | `SystemState` (frozen, read-only arrays; `replace`, `residual_flags`, derived `external_assets`, `p_bar`, `book_equity`), `build_state(table, marginals, X)`, `apply_credit_losses` | Implemented. Spec 4.1, ADR-0025: bank table + marginals + one network -> t = 0 state; book equity = reported equity, no reported line changed; HQLA buffer, one marketable class; report `make state-report` |
 | `engine.clearing` | `eisenberg_noe(L, e, external_liabilities=ext)`, `external_payments` | Implemented. Optional external creditor column EXT (ADR-0018, ADR-0021); bit-identical without it; cross-checked (ADR-0024) |
 | `engine.crosscheck` | `neva_clearing`, `lp_clearing`, `handmade_cases`, `random_case`, `cases_2025`, `compare`, `CROSSCHECK_RTOL` | Implemented. Independent references for `engine.clearing` (NEVA, optional extra `crosscheck`; LP/MILP); used by tests and `make crosscheck` only, never by the engine |
 | `engine.debtrank` | `debtrank(A, E, h0)` | Implemented (diagnostic) |
-| `engine.firesale` | `firesale_round(state, cfg)` | Spec 5.2 |
-| `engine.liquidity` | `deposit_flows(...)`, `liquidity_shortfall(...)` | Spec 5.4 |
+| `engine.firesale` | `FireSaleParams(impact, depth, enabled)`, `clearing_prices`, `firesale_round(state, sale_value, params) -> FireSaleRound` | Implemented. Spec 5.2, ADR-0026: uniform price, vertical slice, greatest-price fixed point, MTM for all holders; switchable; no parameter defaults (G64) |
+| `engine.liquidity` | `RunParams`, `funding_shock_outflow`, `run_outflow`, `total_outflow`, `pay_from_buffer`, `meet_outflows -> LiquidityStep` (unmet = liquidity shortfall), `lcr_proxy` | Implemented. Spec 5.4, ADR-0027: outflows on customer deposits; buffer -> fire sale -> unmet; run switchable; no parameter defaults (G65) |
+| `engine.failure` | `clear(state, enabled) -> ClearingOutcome`, `check_failures`, `apply_failures`, `resolve_solvency_threshold`, `deadweight_costs`, `claimant_losses`, `systemic_loss -> LossBreakdown` | Implemented. Spec 4.2 and 7, ADR-0028: EN clearing with EXT via `engine.clearing`; solvency NW <= f_E RWA, liquidity failure; banks only fail, rest nodes reported; L_sys counted once per claimant (conserves losses) |
 | `engine.aisignal` | `ai_reactions(state, techs, cfg, rng)` | Spec 5.5 |
 | `engine.run` | `run(config, seed) -> RunResult` | Spec section 6; deterministic |
 | `metrics.outcomes` | `outcome_vector(result)`; `delta_l`, `sar`, `tail` | Spec 7-8 |

@@ -28,7 +28,7 @@ Gate G0: toy shows (or fails to show) an interior optimum; result recorded eithe
 - [x] [CLOUD] Reconstruction follow-up: ACvP selection prior variant as main sparse benchmark (ADR-0016 amendment); domestic interbank marginals + external creditor node EXT in `interbank_marginals` and clearing (ADR-0018) (2026-10-04: ADR-0020, ADR-0021; G53 closed, G58-G59 opened)
 - [x] [CLOUD] Intragroup netting (ADR-0022): parent-bank positions removed from the network; robustness rows (a) kept, (b) subsidiaries/affiliates removed (2026-10-04: ADR-0023; T_A / T_L as expected; row (b) refused on 2025 data, G61; local page check of the new fields pending, G63)
 - [x] Cross-check `engine.clearing` against NEVA (Barucca et al. 2020, open code) on shared test networks (docs/11 C1) (2026-10-04: ADR-0024, NEVA pinned + LP/MILP reference, max difference 1.1e-14, docs/reports/clearing_crosscheck.md)
-- [ ] `SystemState`, fire-sale round, liquidity/deposit module, failure rules
+- [x] `SystemState`, fire-sale round, liquidity/deposit module, failure rules (2026-10-04: ADR-0025..0028, spec 4.1, 4.2, 5.2, 5.4, 7; G64-G70; `make state-report`)
 - [ ] `engine.run` deterministic loop; all invariants as property tests
 - [ ] Bank table extended to 20-30 banks + rest-of-system node; reconciliation report
 Gate G1: invariants pass; reconciliation within tolerance; nesting test vs toy model passes.
