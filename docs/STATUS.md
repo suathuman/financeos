@@ -238,15 +238,32 @@
   the PR #13 code was checked locally (reference regenerated from commit 85c8566 on this machine, exact
   comparison passed). ADR-0035 pt 8 decided (see decisions). Merged with main (STATUS conflict only).
 
+- 2026-10-04 cloud (branch m3-housing): M3 `credit.housing` done, spec first (5.3.1 added; 2.1, 5.3, 5.5.1, 6, 6.1, 7,
+  12 extended) with ADR-0040 (numbers: ADR-0038/0039 and G89-G94 are reserved for the local parameter-mapping
+  session). One national house-price index, HPI_t = HPI_{t-1} (1 + eta g_{t-1} - h_t): scenario fall h at step 1
+  (types housing / combined), credit growth g = - o x mortgage-weighted lending-capacity shortfall (lending stop and
+  AI lending cut of ADR-0037; rest nodes full capacity). Mortgage LGD from collateral over t = 0 LTV buckets with a
+  forced-sale discount, anchored at the credit layer's LGD: LGD(h) = min(1, LGD_m + S(h) - S(1)). The housing update
+  is now the first operation of a step (otherwise a loss_steps = 1 run never sees the scenario fall); losses use the
+  LGD of the booking step (no re-marking, less amplifying). Consequence to keep in mind: with loss_steps = 1 (base)
+  only the scenario fall reaches losses; the credit-growth feedback needs loss_steps > 1. All five parameters
+  (eta, o, LTV buckets, weights, sale cost) have no source in PARAMETER_SOURCES.md: null in base.yaml, refused
+  (G11, G95, G96). Golden reference of the PR #15 outputs committed separately before the change (37fb6cf); channel
+  off reproduces it (1e-12), inert channel on = off bit for bit, no shock -> index unchanged, ADR-0007 neutralities
+  with the channel on, same seed bit-identical, scale x1e-3 / x1e6. Monotonicity guaranteed and tested without fire
+  sales, runs and AI signal; with them not guaranteed (G98; `scripts/housing_monotonicity_search.py`, 300 trials,
+  no counterexample, not a proof). Design rows G97. Pilot grid not run. `make check` green: 678 tests.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
-- Cloud next (M3): `credit.housing` (spec 5.3: HPI update, mortgage LGD from collateral; G11, G51; the AI lending
-  capacity path is its credit-growth input, G88); then the outcome vector / indices task (DeltaL, SAR, Tail, PC,
-  MC, DC, ASCM, ABRI); extend the cross-check when default costs propagate (ADR-0024 consequences, G67).
+- Cloud next (M3): the outcome vector / indices task (DeltaL, SAR, Tail, PC, MC, DC, ASCM, ABRI); extend the
+  cross-check when default costs propagate (ADR-0024 consequences, G67).
 - Before the pilot: theta (and beta_spread) in the pilot grid (G82); sourced or explicitly swept credit segment
   parameters (G76, G77).
 - Before the pilot: G73 (pilot config that the engine can run), G74 (monotonicity), G75 (RAS forced zeros).
+- Local: housing sources: eta (G11), origination rate incl. renewals (G95), LTV buckets and forced-sale discount
+  (G96); then the housing robustness rows of G97 (re-marking, loss_steps > 1, regional index).
 - Local: sourced ranges for G64 (price impact/depth), G65 (run), G66 (regulatory minimum), G67 (resolution
   costs); G83/G84 (AI reaction threshold, misreading scale, lending cut, securities sale) and G85 (public-signal
   run threshold); G69 (LIQ1 Level 1/2 split); G76 (LGD, baseline PD, macro loading, approval share per segment) and G77
@@ -278,8 +295,14 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10), combined; system-state task started | 16 | 205 |
 | 2026-10-04 | Cloud: SystemState etc., engine.run, credit.decisions (PR #11-#13), combined; AI-signal task started | 22 | 183 |
 | 2026-10-04 | Cloud: engine.aisignal (m3-aisignal) | (Suat to fill) | - |
+| 2026-10-04 | Cloud: credit.housing (m3-housing) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+11. The housing channel has five unsourced parameters (G11, G95, G96) and a timing consequence a referee will find
+    at once: with loss_steps = 1 the credit-growth feedback never reaches a loss, so the channel is the scenario's
+    LGD effect only (ADR-0040 pt 5). The answer is that this is the less amplifying reading (no re-marking of
+    defaulted mortgages); the re-marking and loss_steps > 1 rows (G97) must be shown next to it. The additive LGD
+    anchoring and the national index are assumptions without a source (G97).
 10. The AI-signal channel has four unsourced parameters (G83, G84) and several design choices (G86: price
     observable, persistent misreading tied to the credit technology's sigma and rho, target sale). A referee will
     ask why the stress-reading error should scale with credit-scoring accuracy; the answer is that this is the

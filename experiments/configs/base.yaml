@@ -30,6 +30,9 @@ public_signal: {observable: price}            # public stress index S_t (spec 5.
 # AI-signal channel (spec 5.5.1, ADR-0035): no sourced value (G83, G84) (assumptions.yml); engine.run refuses
 # channels.ai_signal on while any value is null.
 ai_signal: {reaction_threshold: null, noise_scale: null, lending_cut: null, securities_sale: null}
+# Housing channel (spec 5.3.1, ADR-0040): no sourced value (G11, G95, G96) (assumptions.yml); engine.run refuses
+# channels.housing on while any value is null.
+housing: {credit_elasticity: null, origination_rate: null, ltv: null, ltv_weights: null, sale_cost: null}
 # steps = maximum rounds of engine.run (assumptions.yml); convergence_tol is numerical, 0 = exact fixed point
 # (ADR-0029 pt 7, ADR-0030). null parameters: engine.run refuses the channels that need them (ADR-0030).
 time: {steps: 12, convergence_tol: 0.0}

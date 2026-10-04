@@ -232,7 +232,7 @@ def test_same_config_and_seed_bit_identical(seed, n, run_seed, assignment, publi
     assert np.array_equal(r1.ai_misreading, r2.ai_misreading)
     for x, y in zip(r1.records, r2.records, strict=True):
         for f in dataclasses.fields(x):
-            assert np.array_equal(getattr(x, f.name), getattr(y, f.name)), f.name
+            assert np.array_equal(getattr(x, f.name), getattr(y, f.name), equal_nan=True), f.name
 
 
 def test_different_seeds_draw_different_misreadings():

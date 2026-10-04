@@ -196,13 +196,30 @@ TEST_AI = {"reaction_threshold": 0.2, "noise_scale": 1.5, "lending_cut": 0.5, "s
 
 
 def ai_config(state: SystemState | None = None, *, ai: dict | None = None, observable: str = "price",
-              on: bool = True, public_run: bool = False, signal_threshold: float | None = None, **kw: object):
+              on: bool = True, public_run: bool = False, signal_threshold: float | None = None,
+              housing_on: bool = False, housing: dict | None = None, **kw: object):
     """`credit_config` with the AI-signal channel on (TEST_AI values, `ai` overrides) and the public-signal
-    run link as given; `kw` goes to `credit_config` (theta, alpha, rho_A, channels, steps, ...)."""
+    run link as given; `kw` goes to `credit_config` (theta, alpha, rho_A, channels, steps, ...).
+    `housing_on` switches the housing channel on with TEST_HOUSING (`housing` overrides; ADR-0040)."""
     extra = dict(kw)
     extra.setdefault("shock_type", "combined")
     extra.setdefault("steps", 6)
-    over = {"channels": {"ai_signal": on}, "ai_signal": {**TEST_AI, **(ai or {})},
+    over = {"channels": {"ai_signal": on, "housing": housing_on}, "ai_signal": {**TEST_AI, **(ai or {})},
             "public_signal": {"observable": observable},
             "deposit_run": {"on_public_signal": public_run, "signal_threshold": signal_threshold}}
+    if housing_on or housing is not None:
+        over["housing"] = {**TEST_HOUSING, **(housing or {})}
     return credit_config(state, **over, **extra)
+
+
+# --- housing channel (credit.housing, ADR-0040) -------------------------------------------------------------
+# TEST VALUES, not sourced numbers (G11, G95, G96). S(1) = 0.0404 <= the test mortgage LGD 0.45; eta o = 0.1.
+TEST_HOUSING = {"credit_elasticity": 2.0, "origination_rate": 0.05, "ltv": [0.5, 0.75, 0.95, 1.1],
+                "ltv_weights": [0.3, 0.3, 0.25, 0.15], "sale_cost": 0.1}
+
+
+def housing_config(state: SystemState | None = None, *, housing: dict | None = None, ai_on: bool = False,
+                   on: bool = True, **kw: object):
+    """`ai_config` with the housing channel on (`on`) and TEST_HOUSING values (`housing` overrides); the
+    AI-signal channel off unless `ai_on`. `kw` goes to `ai_config` / `credit_config`."""
+    return ai_config(state, on=ai_on, housing_on=on, housing=housing if on else {**(housing or {})}, **kw)

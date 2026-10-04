@@ -17,8 +17,12 @@ credit:
                 macro_per_bp: null, macro_per_housing_drop: null}
   loss_steps: 1                         # [ASSUMPTION] scenario loss recognised at step 1 (ADR-0032 pt 5, G78)
   macro_sd: 0.0                         # fixed scenario (ADR-0032 pt 4)
-housing:
-  credit_price_elasticity_range: null   # [VERIFY] G11
+housing:                                # spec 5.3.1, ADR-0040; each equals housing.<key> in base.yaml
+  credit_elasticity: null               # eta, house-price growth per unit of mortgage credit growth, no source (G11)
+  origination_rate: null                # o, gross new mortgage lending per step / t = 0 book, no source (G95)
+  ltv: null                             # t = 0 loan-to-value buckets, no source (G96)
+  ltv_weights: null                     # exposure shares of the LTV buckets, no source (G96)
+  sale_cost: null                       # c, share of collateral value lost in a forced sale, no source (G96)
 shocks:
   # SNB FSR 2026 (pp. 39-40) defines five stress scenarios in words only and publishes no numeric
   # parameters; "The interest rate shock scenario is the most relevant for domestically focused banks"

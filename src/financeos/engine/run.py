@@ -4,21 +4,24 @@ Units: CHF mn for every amount; prices per unit (1 unit = CHF 1 mn at t = 0); ra
 model time steps (weekly, `time.steps`).
 
 `run(config, state, network, shock, seed)` takes a t = 0 `SystemState`, one reconstructed network and a shock
-input, and runs steps t = 1..T in the order of ADR-0029 point 3: credit losses -> AI-signal reactions
-(channel on, ADR-0035) -> clearing (valuation, run trigger) -> deposit flows (funding shock at t = 1, runs) ->
-buffer -> fire-sale round (liquidity need and AI target sales) -> clearing -> failure checks (+ deadweight
-costs) -> public stress index. It stops early at an exact (tolerance 0) or approximate fixed point (ADR-0029
-point 7).
+input, and runs steps t = 1..T in the order of ADR-0029 point 3: housing update (channel on, ADR-0040) ->
+credit losses (mortgage LGD from the index with the housing channel on) -> AI-signal reactions (channel on,
+ADR-0035) -> clearing (valuation, run trigger) -> deposit flows (funding shock at t = 1, runs) -> buffer ->
+fire-sale round (liquidity need and AI target sales) -> clearing -> failure checks (+ deadweight costs) ->
+public stress index (and the step's credit growth for the housing channel). It stops early at an exact
+(tolerance 0) or approximate fixed point (ADR-0029 point 7).
 `run_band` runs one config over the networks of the reporting band and returns ranges.
 
 The shock input gives direct credit losses: given (`DirectLossShock`) or from the credit layer
 (`credit.decisions.CreditShock`, spec 2.1); it checks before step 1 that it was built for the run's config and
 state (ADR-0034 pt 3). The AI-signal channel (spec 5.5.1) needs the credit layer's technology assignment; the
 public distress signal can trigger runs as a robustness row (ADR-0036); dCredit is the change in lending
-capacity (ADR-0037). The housing channel is refused when switched on. No global random state: a generator
-built from `seed` is handed to the shock input, and the AI misreadings come from a separate stream of the same
-seed; same inputs -> bit-identical outputs. With the AI channel and the public-signal run link off, the run
-executes exactly the operations of PR #13 (tested against stored outputs).
+capacity (ADR-0037). The housing channel (spec 5.3.1, ADR-0040) needs the credit layer's mortgage LGD and
+moves the national house-price index with the scenario's fall and the lending capacity; it has no random
+input. No global random state: a generator built from `seed` is handed to the shock input, and the AI
+misreadings come from a separate stream of the same seed; same inputs -> bit-identical outputs. With the AI
+channel and the public-signal run link off, the run executes exactly the operations of PR #13; with the
+housing channel off, those of PR #15 (both tested against stored outputs).
 """
 from __future__ import annotations
 
@@ -30,6 +33,15 @@ from typing import Any, Protocol
 import numpy as np
 
 from financeos.config.schema import ModelConfig
+from financeos.credit.housing import (
+    HOUSING_SHOCK_STEP,
+    CollateralSource,
+    HousingConfigError,
+    HousingParams,
+    credit_growth,
+    node_capacity,
+    update_hpi,
+)
 from financeos.engine.aisignal import (
     SignalParams,
     TechnologySource,
@@ -84,6 +96,7 @@ class EngineParams:
     ai_signal: AI-signal parameters (None = channel off, ADR-0035); observable: public stress index
     (ADR-0035 pt 1); public_run / public_run_threshold: runs triggered by the public distress signal
     S_{t-1} > s_run (robustness row, ADR-0036; public_run False = main specification).
+    housing: housing-channel parameters incl. the scenario's house-price fall (None = channel off, ADR-0040).
     """
 
     shock_type: str
@@ -104,14 +117,18 @@ class EngineParams:
     observable: str
     public_run: bool
     public_run_threshold: float | None
+    housing: HousingParams | None
 
     @classmethod
     def from_config(cls, config: ModelConfig) -> EngineParams:
         """Read and check the parameters; raise EngineConfigError for anything engine.run cannot run."""
         ch = config.channels
+        housing = None
         if ch.housing:
-            raise EngineConfigError("channels.housing is on: the housing feedback (spec 5.3) arrives with "
-                                    "credit.housing (M3); switch it off")
+            try:
+                housing = HousingParams.from_config(config)
+            except HousingConfigError as exc:
+                raise EngineConfigError(str(exc)) from None
         if config.contagion != "eisenberg_noe":
             raise EngineConfigError(f"contagion {config.contagion!r} is a robustness variant that needs its "
                                     "own loop (ADR-0002: never stacked on Eisenberg-Noe); not implemented")
@@ -158,7 +175,7 @@ class EngineParams:
                    solvency_threshold=f_e, steps=config.time.steps,
                    convergence_tol=config.time.convergence_tol, ai_signal=ai_params,
                    observable=config.public_signal.observable, public_run=public_run,
-                   public_run_threshold=dr.signal_threshold if public_run else None)
+                   public_run_threshold=dr.signal_threshold if public_run else None, housing=housing)
 
     def firesale(self, n_classes: int) -> FireSaleParams:
         """Fire-sale parameters for `n_classes` classes. Channel off without values: theta 0, depth 1 (not
@@ -181,6 +198,10 @@ class EngineParams:
     @property
     def ai_on(self) -> bool:
         return self.ai_signal is not None
+
+    @property
+    def housing_on(self) -> bool:
+        return self.housing is not None
 
     def as_dict(self) -> dict[str, Any]:
         return dataclasses.asdict(self)
@@ -291,6 +312,8 @@ class StepRecord:
     banks not failed at the start of the step; ai_reacted = reacting banks (all False with the channel off);
     ai_target = target sale fraction per node; lending_capacity = capacity as a share of the no-shock
     capacity.
+    Housing (ADR-0040): hpi = index HPI_t used for this step's losses (1 with the channel off); mortgage_lgd =
+    LGD(HPI_t) and credit_growth = g_t of this step (both NaN with the channel off).
     """
 
     step: int
@@ -316,12 +339,15 @@ class StepRecord:
     ai_reacted: np.ndarray
     ai_target: np.ndarray
     lending_capacity: float
+    hpi: float
+    mortgage_lgd: float
+    credit_growth: float
 
 
 SCALAR_OUTCOMES = ("L_sys", "L_shareholders_banks", "L_shareholders_rest", "L_ext", "L_senior",
                    "L_deadweight", "direct_credit_loss", "mtm_loss", "F_n", "F_a", "F_solvency",
                    "F_liquidity", "TTF", "LiqShort", "clearing_shortfall", "ros_insolvent", "steps",
-                   "dCredit")
+                   "dCredit", "HPI")
 
 
 @dataclass(frozen=True)
@@ -336,6 +362,9 @@ class RunResult:
     public_signal: (steps run + 1,) public stress index S_0..S_steps (ADR-0035 pt 1); lending, ai_reacted:
     (steps run, n) lending set and AI reactions per step; ai_misreading: log misreading per node (None with
     the channel off); d_credit: dCredit, change in new-lending capacity vs the no-shock run (ADR-0037).
+    hpi_path: (steps run + 1,) house-price index HPI_0..HPI_steps; hpi_horizon: HPI_T at the horizon
+    (continued with the repeating credit growth after an early stop); both 1 with the housing channel off
+    (ADR-0040 pt 8).
     """
 
     labels: tuple[str, ...]
@@ -366,6 +395,8 @@ class RunResult:
     ai_reacted: np.ndarray
     ai_misreading: np.ndarray | None
     d_credit: float
+    hpi_path: np.ndarray
+    hpi_horizon: float
 
     @property
     def failed(self) -> np.ndarray:
@@ -413,7 +444,7 @@ class RunResult:
                "F_liquidity": float(self.failed_liquidity.sum()),
                "TTF": self.ttf, "LiqShort": self.liq_short, "clearing_shortfall": self.clearing_shortfall,
                "ros_insolvent": float(len(self.ros_insolvent)), "steps": float(self.steps),
-               "dCredit": self.d_credit}
+               "dCredit": self.d_credit, "HPI": self.hpi_horizon}
         for k, name in enumerate(self.asset_classes):
             out[f"price_{name}"] = float(self.price_path[-1, k])
         return out
@@ -487,6 +518,18 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
         raise EngineConfigError("channels.ai_signal is on but the shock input has no technology assignment "
                                 f"({type(shock).__name__}): the AI-signal channel needs the credit layer "
                                 "(credit.decisions.CreditShock), ADR-0035 pt 10")
+    hp = params.housing
+    lgd_m = float("nan")
+    if hp is not None:
+        if not isinstance(shock, CollateralSource):
+            raise EngineConfigError("channels.housing is on but the shock input has no mortgage LGD "
+                                    f"({type(shock).__name__}): the housing channel rescales the credit "
+                                    "layer's mortgage losses (credit.decisions.CreditShock), ADR-0040 pt 6")
+        lgd_m = float(shock.mortgage_lgd)
+        try:
+            hp.check_anchor(lgd_m)
+        except HousingConfigError as exc:
+            raise EngineConfigError(str(exc)) from None
     s0 = with_network(state, network)
     n, k = s0.n, len(s0.asset_classes)
     fs_params, run_params = params.firesale(k), params.run
@@ -509,6 +552,9 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
     lend_rows: list[np.ndarray] = []
     react_rows: list[np.ndarray] = []
     capacities: list[float] = []
+    # housing channel (ADR-0040): index HPI_0 = 1, credit growth g_0 = 0, t = 0 mortgage books as weights
+    hpi = [1.0]
+    growth = 0.0
 
     s = s0
     post = base
@@ -526,6 +572,13 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
             raise ValueError("shock credit losses must have one value per node")
         if params.shock_type == "liquidity" and (np.any(m != 0) or np.any(c != 0)):
             raise ValueError("a liquidity shock has no credit losses (ADR-0029 pt 2)")
+        # (a0) housing update before the step's losses, then mortgage losses at LGD(HPI_t) (ADR-0040 pts 2, 5)
+        hpi_t, lgd_t, growth_t = hpi[-1], float("nan"), float("nan")
+        if hp is not None:
+            drop = hp.scenario_drop if t == HOUSING_SHOCK_STEP else 0.0
+            hpi_t = update_hpi(hpi[-1], hp.credit_elasticity, growth, drop)
+            lgd_t = hp.lgd(hpi_t, lgd_m)
+            m = m * (lgd_t / lgd_m)  # LGD(1) / LGD_m = 1.0 exactly: an index at 1 changes nothing
         s = apply_credit_losses(s, m, c)
         # (a') AI-signal reactions on S_{t-1} (ADR-0035 pts 2-7); executed in (d)
         target: np.ndarray | None = None
@@ -539,6 +592,9 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
             reacting = reactions(signal[-1], misread, ai.reaction_threshold, lend)
             target = target_fraction(s.holdings, h0_units, ai.securities_sale, reacting)
         capacity = lending_capacity(weights, lend, reacting, cut)
+        if hp is not None:  # this step's credit growth moves the index at t + 1 (ADR-0040 pt 3)
+            growth_t = credit_growth(s0.mortgages, node_capacity(s0.is_bank, lend, reacting, cut),
+                                     hp.origination_rate)
         # (b) valuation clearing: NW after this step's losses (run trigger, ADR-0027 pt 3)
         pre = clear(s, enabled=params.clearing)
         # (c) deposit flows (public distress signal flags every sample bank: robustness row, ADR-0036)
@@ -568,6 +624,9 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
         lend_rows.append(lend)
         react_rows.append(reacting)
         capacities.append(capacity)
+        hpi.append(hpi_t)
+        if hp is not None:
+            growth = growth_t
         records.append(StepRecord(
             step=t, credit_loss=_ro(m + c), net_worth_pre=_ro(pre.net_worth),
             run_triggered=_ro(run_o > 0, bool),
@@ -578,7 +637,8 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
             unmet=_ro(liq.unmet), prices=_ro(s.prices), payments=_ro(post.payments),
             net_worth=_ro(post.net_worth), newly_failed=_ro(chk.newly_failed, bool), deadweight=_ro(dw),
             signal_read=signal_read, lending=_ro(lend, bool), ai_reacted=_ro(reacting, bool),
-            ai_target=_ro(np.zeros(n) if target is None else target), lending_capacity=capacity))
+            ai_target=_ro(np.zeros(n) if target is None else target), lending_capacity=capacity,
+            hpi=hpi_t, mortgage_lgd=lgd_t, credit_growth=growth_t))
         change = float(m.sum() + c.sum() + liq.outflow.sum())
         if ai is not None:  # AI target sales change the state without an outflow (ADR-0035 pt 7)
             change += float(liq.firesale.proceeds.sum())
@@ -586,11 +646,16 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
             stationary = True
             break
 
+    hpi_horizon = hpi[-1]
+    if hp is not None:  # after an early stop g repeats (fixed point): continue the index to T (ADR-0040 pt 5)
+        for _ in range(params.steps - len(records)):
+            hpi_horizon = update_hpi(hpi_horizon, hp.credit_elasticity, growth, 0.0)
     loss = systemic_loss(base, post, s0.is_bank, deadweight_total)
     ros = tuple(lab for lab, r, nw in zip(s.labels, s.is_rest, post.net_worth, strict=True) if r and nw <= 0)
     manifest = {
         "engine": "financeos.engine.run",
-        "spec": "docs/01_SCIENCE_SPEC.md sections 5.5.1, 6.1, 7; ADR-0029, ADR-0030, ADR-0035..0037",
+        "spec": "docs/01_SCIENCE_SPEC.md sections 5.3.1, 5.5.1, 6.1, 7; ADR-0029, ADR-0030, ADR-0035..0037, "
+                "ADR-0040",
         "git": git_hash(),
         "seed": seed,
         "config": dataclasses.asdict(config),
@@ -610,7 +675,7 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
         stationary=stationary, records=tuple(records), final_state=s, manifest=manifest,
         public_signal=_ro(np.array(signal)), lending=_ro(np.array(lend_rows), bool),
         ai_reacted=_ro(np.array(react_rows), bool), ai_misreading=misread,
-        d_credit=d_credit(capacities, params.steps))
+        d_credit=d_credit(capacities, params.steps), hpi_path=_ro(np.array(hpi)), hpi_horizon=hpi_horizon)
 
 
 # --- network band ------------------------------------------------------------------------------------------
