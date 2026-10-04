@@ -150,9 +150,29 @@
   regenerated on a clean tree (main-spec networks; cross-check max difference 1.6e-14). G61 decided from
   the SNB list (ADR-0022 amendment): row (b) dropped; G62 not needed. Merged.
 
+- 2026-10-04 cloud (branch m2-system-state): M2 engine core pieces, spec first (4.1, 4.2, 5.2, 5.4, 7
+  clarified) with ADR-0025..0028. `engine.state` (`SystemState` frozen, `build_state` from bank table +
+  marginals + network: book equity = reported equity, no reported line changed; buffer = HQLA for sample
+  banks, liquid assets for rest nodes; one class of non-HQLA marketable securities), `engine.firesale`
+  (uniform price, vertical slice, greatest-price fixed point; checked against an independent Lambert-W
+  solution), `engine.liquidity` (funding shock and run on customer deposits; buffer -> fire sale -> unmet),
+  `engine.failure` (EN clearing with EXT; solvency NW <= f_E RWA, liquidity failure; only sample banks fail,
+  rest nodes reported; deadweight costs; L_sys counted once per claimant). Spec 7 clarified (ADR-0028): with
+  limited liability "equity loss across banks" alone breaks the "channels off -> L_sys = direct losses"
+  invariant, so losses beyond equity are counted at EXT / senior creditors; L_sys = direct + mark-to-market
+  (+ deadweight) is now a tested conservation property. Every channel switchable; no fire-sale, run or
+  deadweight parameter has a source (G64, G65, G67: required inputs, no defaults, null in assumptions.yml).
+  `make state-report` -> docs/reports/system_state_2025.md: t = 0 main spec has no negative residual, zero
+  clearing shortfall and no failure on all 23 band networks. Findings: HQLA vs balance-sheet basis (G69),
+  debtor_exact row negative residual for one rest node (G70). `make check` green: 435 tests.
+
 ## Next
-- Cloud next: `SystemState`, fire-sale round, liquidity module, failure rules (M2); extend the cross-check
-  when default costs enter the engine (ADR-0024 consequences).
+- Cloud next: `engine.run` deterministic loop (spec 6) on top of these pieces; config keys for the new
+  parameters (fire-sale impact/depth, run threshold/share, deadweight rate) with null = channel refused
+  (ADR-0011: no hidden defaults); network band per run; extend the cross-check when default costs propagate
+  (ADR-0024 consequences, G67).
+- Local: sourced ranges for G64 (price impact/depth), G65 (run), G66 (regulatory minimum), G67 (resolution
+  costs); G69 (LIQ1 Level 1/2 split).
 - Local: G60 (bank-level domestic/foreign split); extend the bank sample to 20-30 banks (G43); G40
   database searches; G45 parent-company figures.
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
@@ -174,8 +194,12 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-03 | Cloud: related-work pass 1 + M1 config loader (PR #1, #2), combined | 4 | 246 |
 | 2026-10-04 | Cloud: data.build, two-bank theory, toy figure, reconstruction, theta theory (PR #3-#8), combined; reconstruction follow-up started | 25 | 221 |
 | 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10), combined; system-state task started | 16 | 205 |
+| 2026-10-04 | Cloud: SystemState, fire-sale, liquidity, failure rules (m2-system-state) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+7. The amplification channels the P4 boundary depends on (fire-sale depth/impact, run threshold/share,
+   deadweight costs) have no sourced parameter yet (G64, G65, G67). Until they do, any engine result with
+   these channels on is a sweep over assumptions, and the main fire-sale motive is liquidity only (G68).
 1. P2 may be read as "convexity assumed". Two-bank answer: no wedge for gamma <= 1 (Prop. 1, scan).
    Engine must show the same with convex channels off.
 6. With a model-level error (theta) the two-bank P2 region survives large pools but stays narrow (0.7% of

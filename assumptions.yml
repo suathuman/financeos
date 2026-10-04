@@ -30,6 +30,13 @@ calibration_targets:                    # SNB FSR 2026, end-2025, verified 2026-
   affordability_rate_investment: 0.036      # pp. 31-32
 firesale:
   price_impact_form: exponential        # spec 5.2
-  depth: null                           # [VERIFY]
+  depth: null                           # [VERIFY] no source (G64); engine refuses the channel while null
+  impact: null                          # theta_k, no source (G64)
+  asset_classes: [securities]           # [ASSUMPTION] one common non-HQLA class (ADR-0025 pt 3, G64)
+liquidity:
+  funding_shock_base: customer_deposits # [ASSUMPTION] only published deposit line (ADR-0027 pt 1, G49)
+  run_capital_threshold: null           # tau_run on NW / RWA, no source (G65)
+  run_outflow_share_per_step: null      # omega, no source (G65)
 failure:
-  solvency_threshold: 0.0               # alt: regulatory minimum
+  solvency_threshold: 0.0               # alt: regulatory minimum (no sourced value yet, G66)
+  deadweight_cost_rate: null            # c_dw x t = 0 total assets of a failed bank, no source (G67)

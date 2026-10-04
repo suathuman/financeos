@@ -94,6 +94,57 @@ Failure rule (two triggers, both reported): solvency failure if E_i <= f_E * RWA
 alternative = regulatory minimum); liquidity failure if a funding need cannot be met after selling HQLA
 and eligible assets at fire-sale prices.
 
+### 4.1 System state (`engine.state`, ADR-0025)
+
+`SystemState` is an immutable snapshot (frozen dataclass, read-only arrays); every update returns a new
+state. Nodes = rows of the bank table (03 section 7: sample banks and rest-of-system nodes, table order,
+anonymous labels). All amounts CHF mn. `build_state(table, marginals, X)` combines the bank table, the
+interbank marginals (ADR-0018/0021/0022) and one reconstructed network X (X[i, j] = i lends to j; network
+liabilities L = X^T). Per node i:
+
+| field | definition | source |
+| --- | --- | --- |
+| `buffer` | liquidity buffer, used at par, not price-impacted | sample bank: reported HQLA (Pillar 3 LIQ1, after haircuts); rest node: liquid assets (cash + central-bank sight deposits) [ASSUMPTION, no HQLA for rest nodes, G50] |
+| `holdings[i, k]`, `prices[k]` | marketable non-HQLA securities of common asset class k, in units (1 unit = CHF 1 mn at t = 0, price 1) | securities (financial investments) minus the part of HQLA held in securities: securities - clip(HQLA - liquid assets, 0, securities) for sample banks, securities for rest nodes; one class in the main build [ASSUMPTION, G64] |
+| `mortgages`, `corporate_loans` | loan books at book value after credit losses | bank table |
+| `network` | L[i, j] = nominal amount i owes j (domestic network) | reconstruction (03 section 5) |
+| `ext_interbank_assets` | foreign and intragroup claims on banks, at book | marginals (ADR-0018 point 2, ADR-0022 point 3) |
+| `other_assets` | residual: total assets - buffer - holdings - loans - network claims - ext_interbank_assets | identity (contains - asset_reclass under debtor_exact automatically, ADR-0021 point 4) |
+| `ext_liabilities` | owed to the external creditor EXT | `InterbankMarginals.ext_liabilities` |
+| `deposits` | customer deposits | bank table (retail/wholesale split unpublished, G49) |
+| `other_liabilities` | residual: total assets - equity - deposits - network liabilities - ext_liabilities (bonds, mortgage-bond loans, other) | identity |
+| `rwa` | risk-weighted assets, fixed over the horizon [ASSUMPTION] | sample: Pillar 3; rest nodes: missing |
+| `lcr_outflow` | reported 30-day stressed net cash outflow = HQLA / LCR | sample banks; rest nodes: missing |
+| `failed_solvency`, `failed_liquidity` | absorbing failure flags (4.2) | engine |
+| `sold[k]`, `cum_credit_loss`, `cum_mtm_loss` | cumulative fire-sale quantity and channel bookkeeping | engine |
+
+So book equity at t = 0 equals reported equity for every node and every marginals method, and under
+`creditor_exact` other liabilities = total assets - equity - customer deposits - reported due to banks: no
+reported line changes. Residual lines may be negative; they are kept and listed (`residual_flags`), never
+clipped. A missing value in a field the engine needs is an error (rest nodes: only rwa, lcr_outflow).
+Clearing input (ADR-0024 point 4): non-network assets net of senior liabilities
+e_i = buffer + holdings . prices + loans + other_assets + ext_interbank_assets - deposits - other_liabilities
+[ASSUMPTION: deposits and other liabilities senior to interbank and EXT obligations], p_bar_i = sum_j L_ij +
+ext_i.
+
+### 4.2 Failure rules (`engine.failure`, ADR-0028)
+
+After clearing (Eisenberg-Noe with EXT, `engine.clearing`; with `channels.clearing` off every node pays
+p_bar) the net worth is NW_i = e_i + sum_j Pi_ji p_j - p_bar_i (claims at clearing value, liabilities at
+nominal; NW_i < 0 iff i defaults or its senior creditors lose).
+- **Solvency failure:** NW_i <= f_E * RWA_i, f_E = `failure.solvency_threshold` >= 0 (f_E = 0: NW_i <= 0).
+  `regulatory_minimum` is refused until a sourced value is recorded (G66).
+- **Liquidity failure:** unmet funding need u_i > 1e-9 x need_i after the buffer and fire-sale proceeds (5.4).
+- Flags are absorbing. Only sample banks (node_type bank) fail and count in F_n, F_a. Rest-of-system nodes
+  take losses and clear like every node (pro-rata payments when their aggregate cannot pay), are never
+  subject to runs or liquidity failure (no RWA, HQLA, LCR), and NW_i <= 0 is reported as `ros_insolvent`
+  (G50).
+- **Deadweight default costs** (`channels.default_costs`): c_dw x book total assets at t = 0 of each bank
+  in the step it first fails (monotone in the failed set); a separate L_sys component, not fed back
+  into clearing in this version (Rogers-Veraart propagation is the 5.1 robustness spec and needs the
+  ADR-0024 cross-check first). c_dw has no sourced value (G67).
+- What a failed bank does afterwards (resolution, lending stop) is set with `engine.run`.
+
 ## 5. Amplification channels (each switchable for ablation)
 
 1. **Interbank clearing (primary):** Eisenberg-Noe (2001) greatest clearing vector on the reconstructed
@@ -101,10 +152,29 @@ and eligible assets at fire-sale prices.
 2. **Fire sales:** asset k price P_k(t) = P_k(0) * exp( - theta_k * Q_k(t) / depth_k ), Q_k = total
    sold. Banks sell to (a) restore leverage target (Greenwood-Landier-Thesmar-type rule [VERIFY]) or
    (b) cover liquidity shortfall. Mark-to-market losses hit all holders.
+   Round (`engine.firesale.firesale_round`, ADR-0026): node i asks to raise v_i >= 0 (CHF mn); main
+   specification v = liquidity need after the buffer (5.4, motive b); motive (a) is not implemented (G68).
+   Each seller sells the same fraction phi_i of every holding (vertical slice [ASSUMPTION]). All sales of a
+   round clear at one price per class (uniform price): P'_k = P_k exp(-theta_k Q_k / depth_k),
+   Q_k = sum_i phi_i h_ik, phi_i = min(1, v_i / sum_k h_ik P'_k). Selected fixed point: the greatest prices
+   (least sales), reached by monotone iteration from P' = P. With P_k(0) = 1 this is the formula above with
+   Q_k(t) = cumulative quantity sold. Proceeds phi_i sum_k h_ik P'_k go to the buffer; every holder books
+   the mark-to-market loss sum_k h_ik (P_k - P'_k); the HQLA buffer is not price-impacted [ASSUMPTION].
+   theta_k >= 0 (dimensionless) and depth_k > 0 (CHF mn) have no sourced values (G64): required inputs,
+   no defaults. Channel off: theta = 0 (sales at the current price, no mark-to-market loss).
 3. **Housing feedback:** regional price index HPI_r(t+1) = HPI_r(t) * (1 + eta_ms * g_credit_r(t) +
    shock_r(t)); collateral -> LTV -> LGD_mortgage. eta_ms range from Swiss evidence; sensitivity band.
 4. **Run / deposit flight:** flighty deposits leave when E_i/RWA_i falls below threshold or when a
    public distress signal fires; outflow share per step is a parameter.
+   Liquidity module (`engine.liquidity`, ADR-0027). Outflows are taken from customer deposits D_i (the
+   only published deposit line, G49): funding shock f x D_i at the shock step for every node
+   (f = `shock.funding_drop` [ASSUMPTION base]); run (`channels.run`): a sample bank with NW_i / RWA_i <
+   tau_run, or flagged by the public distress signal (set by `engine.run`), loses omega x D_i(t) per step;
+   rest nodes have no run (no RWA, G50). Total outflow per step <= D_i. tau_run and omega have no sourced
+   values (G65). Waterfall: (1) buffer at par; (2) the remaining need is the node's fire-sale demand v_i;
+   (3) proceeds pay the need; (4) the unmet part u_i stays owed (deposits remain on the balance sheet) and
+   triggers liquidity failure (4.2). LiqShort = sum_i u_i. Diagnostic LCR proxy = buffer_i / lcr_outflow_i
+   (equals the reported LCR at t = 0).
 5. **AI-signal feedback (ABRI channel):** each step banks read a market signal (prices, spreads, peer
    distress) through their model. Response r_i(t) = 1[ signal_i(t) > threshold ], with
    signal_i = common market signal + model error (shared for adopters, idiosyncratic otherwise).
@@ -132,6 +202,14 @@ alternative contagion specification for robustness. Never stacked on top of Eise
 | LiqShort | Total unmet liquidity need (CHF) |
 | TTF | Steps until first failure (inf if none) |
 | Tail | p95, p99 of L_sys over seeds x network draws |
+
+L_sys accounting (ADR-0028). Losses are counted once, at whoever bears them, relative to the no-shock
+initial state (same clearing mode): shareholders sum_i [max(NW0_i, 0) - max(NW_i, 0)] (sample banks and
+rest nodes reported separately), EXT sum_i ext_i (p_bar_i - p_i) / p_bar_i, senior creditors (depositors,
+other liabilities) sum_i [max(-NW_i, 0) - (p_bar_i - p_i)], each minus its initial value, plus deadweight
+costs. Without deadweight costs this equals direct credit losses + fire-sale mark-to-market losses
+(Eisenberg-Noe clearing moves losses between claimants and creates none), so with every amplification
+channel and default costs off L_sys = sum of direct credit losses (tested).
 
 ## 8. Measures
 
