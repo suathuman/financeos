@@ -145,8 +145,9 @@ def render(
         "## Pilot P2 table (p2_pilot.csv, p2_pilot_groups.csv)",
         "",
         f"Status: {PILOT_LABEL}.",
-        "Gap = cross-fitted W(1) - W(alpha*) over alpha {0, 0.5, 1}, per network; median over the ensemble "
-        "draws per group.",
+        "Gap = single-split T = W(1) - W(alpha*_A) on half B over the pilot alphas, per network "
+        "(ADR-0048 pt 1; the cross-fitted gap is in p2_pilot.csv as a secondary column); median over the "
+        "ensemble draws per group.",
         "",
     ]
     lines += p2_overview(groups) + [""]

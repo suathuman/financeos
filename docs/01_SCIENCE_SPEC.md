@@ -491,15 +491,17 @@ aggregates without a decision, ADR-0033 pt 3).
 - **P2 (main):** there exists a non-empty region of (sigma_H - sigma_A, rho_A, fire-sale depth,
   capital) where W(alpha = 1) > W(alpha*) with alpha* < 1.
   Decision rule (ADR-0008): primary W = E[L_sys] (kappa = 0); <= 4 primary cells fixed before the
-  confirmatory run; alpha* chosen on one half of seeds, gap estimated on the other (cross-fitting);
+  confirmatory run; alpha* chosen on one half of seeds, gap estimated on the other (single split,
+  ADR-0048 pt 1; the cross-fitting of ADR-0008 pt 3 was liberal on engine nulls, G99);
   one-sided paired bootstrap with Holm correction (FWER 0.05); supported if rejected in >= 80% of
-  network draws for at least one primary cell. Null: no such cell. Operational rule (ADR-0043, coded in
-  `metrics.inference.p2_decision`, copied into `docs/preregistration.md`): seeds in two contiguous halves;
-  alpha* = largest minimiser of W on one half (relative ties 1e-12 count for the larger alpha), the gap
-  W(1) - W(alpha*) on the other half, averaged over both directions; one-sided paired bootstrap with the
-  selections fixed, p = (1 + #{T* - T >= T}) / (B + 1), B = 9999; Holm across the primary cells within each
-  network; the 80% share is over the ensemble draws (`draw_*`), the benchmarks are reported next to it;
-  pilot seeds are refused.
+  network draws for at least one primary cell. Null: no such cell. Operational rule (ADR-0043 with the test
+  statistic of ADR-0048 pt 1 / ADR-0049, coded in `metrics.inference.p2_decision`, copied into
+  `docs/preregistration.md`): seeds in two contiguous halves A, B; alpha*_A = largest minimiser of W on half A
+  (relative ties 1e-12 count for the larger alpha); T = W(1) - W(alpha*_A) on half B only; one-sided paired
+  bootstrap of the seed indices of half B with alpha*_A fixed, p = (1 + #{T* - T >= T}) / (B + 1), B = 9999;
+  Holm across the primary cells within each network; the 80% share is over the ensemble draws (`draw_*`), the
+  benchmarks are reported next to it; pilot seeds are refused. The cross-fitted gap (both directions
+  averaged) is reported as a secondary statistic, never the decision.
 - **P3 (policy):** fallback-model and adoption-cap policies reduce W inside the P2 region; report the
   accuracy cost. Compare against concentration capital add-on.
 - **P4 (boundary):** the P2 region expands with fire-sale depth and network density, shrinks with

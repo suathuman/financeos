@@ -25,9 +25,9 @@ pilot:  ## pilot grid + labelled unsourced AI sweep (ADR-0045/0046) -> results/ 
 	$(RUN) python -m financeos.experiments run experiments/configs/pilot_ai_unsourced.yaml $(ARGS)
 	$(RUN) python -m financeos.experiments archive results/pilot_v1
 	$(RUN) python -m financeos.experiments archive results/pilot_v1_ai_unsourced
-size-check:  ## G99: size / power of the P2 test on the ADR-0007 neutral null (ADR-0047)
+size-check:  ## G99: size / power of the P2 test on the ADR-0007 neutral null (ADR-0047, ADR-0049)
 	$(RUN) python -m financeos.experiments size-check $(ARGS)
-	$(RUN) python -m financeos.experiments archive results/g99_size_v1
+	$(RUN) python -m financeos.experiments archive results/g99_size_v2
 timing:  ## seconds per run on this machine + confirmatory extrapolation (writes nothing)
 	$(RUN) python -m financeos.experiments timing experiments/configs/pilot_grid.yaml
 figures:

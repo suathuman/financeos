@@ -4,7 +4,7 @@
 python -m financeos.experiments figures <run_dir>
 python -m financeos.experiments extrapolate <run_dir>
 python -m financeos.experiments timing <config> [--cells K] [--workers N]
-python -m financeos.experiments size-check [--workers N] [--replications R]
+python -m financeos.experiments size-check [--workers N] [--replications R]   (g99_size_v2, ADR-0049)
 """
 
 from __future__ import annotations
@@ -218,16 +218,18 @@ def cmd_timing(args: argparse.Namespace) -> int:
     return 0
 
 
-# --- G99 size check (ADR-0047) -----------------------------------------------------------------------------
+# --- G99 size check (ADR-0047 design; re-check of the single split, ADR-0049) ------------------------------
 
-SIZE_RUN_ID = "g99_size_v1"
-SIZE_BLOCK = "g99_size_v1"
+SIZE_RUN_ID = "g99_size_v2"
+SIZE_BLOCK = "g99_size_v1"  # the same registered pool as g99_size_v1 (ADR-0049 pt 3)
 SIZE_SHOCKS = ("rate", "combined")
 SIZE_RESAMPLES = 9999
 SIZE_SEED = 2_000_000
-PROPOSAL_RESAMPLES = 1999  # G99 proposal check only (cost: every resample repeats both selections)
 POWER_NETWORKS = ("maxent", "greedy", "draw_000")
 POWER_MULTIPLES = (0.5, 1.0, 2.0, 4.0)
+POWER_N_REF = 200  # planted gap = k x sd(L_sys) / sqrt(200) for every seed count (comparable CHF mn)
+PRIMARY_SEEDS = 1000  # ADR-0048 pt 1: primary cells run 1,000 confirmatory seeds
+G114_LABEL = "funding_drop unsourced (G114)"  # ADR-0048 pt 5: every liquidity / combined result
 
 
 def size_model(shock: str) -> ModelConfig:
@@ -242,6 +244,18 @@ def size_model(shock: str) -> ModelConfig:
         },
     )
     return build(ModelConfig, raw)
+
+
+def size_settings(
+    rq2_alphas: tuple[float, ...], pilot_alphas: tuple[float, ...], reps: int
+) -> list[S.Setting]:
+    """g99_size_v1 shapes (confirmatory 200 seeds x 11 alphas, pilot 20 x 3) and, added by ADR-0049 pt 3, the
+    primary-cell seed count 1,000 with 3 alphas (11 x 1,000 seeds exceed the 4,000-seed pool)."""
+    return [
+        S.Setting("confirmatory shape: 200 seeds, 11 alphas", 200, rq2_alphas, reps),
+        S.Setting("pilot shape: 20 seeds, 3 alphas", 20, pilot_alphas, reps),
+        S.Setting("primary seed count: 1000 seeds, 3 alphas (pool limit)", PRIMARY_SEEDS, pilot_alphas, reps),
+    ]
 
 
 def cmd_size(args: argparse.Namespace) -> int:
@@ -274,99 +288,96 @@ def cmd_size(args: argparse.Namespace) -> int:
     np.savez_compressed(out_dir / "pools.npz", seeds=np.asarray(seeds), networks=np.asarray(names), **pools)  # type: ignore[arg-type]
     rq2_alphas = tuple(float(a) for a in load_config(RQ2).grid["alpha"])
     pilot_alphas = tuple(float(a) for a in pilot.grid["alpha"])
-    settings = [
-        S.Setting("confirmatory shape: 200 seeds, 11 alphas", 200, rq2_alphas, args.replications),
-        S.Setting("pilot shape: 20 seeds, 3 alphas", 20, pilot_alphas, args.replications),
-        S.Setting("PROPOSAL reselect, confirmatory shape", 200, rq2_alphas, args.replications,
-                  method="reselect"),
-        S.Setting("PROPOSAL reselect, pilot shape", 20, pilot_alphas, args.replications, method="reselect"),
-        S.Setting("PROPOSAL single split, confirmatory shape", 200, rq2_alphas, args.replications,
-                  method="single_split"),
-        S.Setting("PROPOSAL single split, pilot shape", 20, pilot_alphas, args.replications,
-                  method="single_split"),
-    ]
+    settings = size_settings(rq2_alphas, pilot_alphas, args.replications)
     frames = []
     for i, s in enumerate(settings):
-        b = PROPOSAL_RESAMPLES if s.method == "reselect" else SIZE_RESAMPLES  # single split: B = 9999
-        p, timing[s.name] = S.timed(S.run_setting, s, pools, names, seed=SIZE_SEED + i, resamples=b,
-                                    workers=args.workers)
-        frames.append(p.assign(method=s.method, resamples=b))
+        p, timing[s.name] = S.timed(S.run_setting, s, pools, names, seed=SIZE_SEED + i,
+                                    resamples=SIZE_RESAMPLES, workers=args.workers)
+        frames.append(p)
         print(f"{s.name}: {timing[s.name]:.0f} s", flush=True)
     size_p = pd.concat(frames, ignore_index=True)
-    size_rates = S.rates(size_p.drop(columns=["method", "resamples"]))
-    # power: planted gap W(1) - W(0.5) = k sd(L_sys) / sqrt(n), on three networks (ADR-0047 pt 4c)
+    size_rates = S.rates(size_p)
+    size_rates["labels"] = [G114_LABEL if "combined" in str(c) else "" for c in size_rates["cell"]]
+    verdict = S.size_verdict(size_rates)
+    ok = bool(verdict["within_bound"].all())
+    # power: planted gap W(1) - W(0.5) = k sd(L_sys) / sqrt(200), on three networks (ADR-0047 pt 4c), at the
+    # confirmatory shape (200 seeds, 11 alphas) and at the primary seed count (1,000 seeds, 3 alphas)
     power_rows = []
-    n = 200
-    for method in ("fixed", "reselect", "single_split"):
-        b = PROPOSAL_RESAMPLES if method == "reselect" else SIZE_RESAMPLES
+    shapes = ((200, rq2_alphas), (PRIMARY_SEEDS, pilot_alphas))
+    for n, alphas in shapes:
         for shock in SIZE_SHOCKS:
             for j, k in enumerate(POWER_MULTIPLES):
                 col = [names.index(x) for x in POWER_NETWORKS]
                 sd = float(np.std(pools[shock][:, col], ddof=1))
-                delta = k * sd / np.sqrt(n)
-                s = S.Setting(f"power {method} {shock} k={k}", n, rq2_alphas, max(1, args.replications // 2),
-                              planted=delta, networks=POWER_NETWORKS, method=method)
-                p, _ = S.timed(S.run_setting, s, {shock: pools[shock]}, names, seed=SIZE_SEED + 100 + 10 * j,
-                               resamples=b, workers=args.workers)
+                delta = k * sd / np.sqrt(POWER_N_REF)
+                s = S.Setting(f"power n={n} {shock} k={k}", n, alphas, max(1, args.replications // 2),
+                              planted=delta, networks=POWER_NETWORKS)
+                p, _ = S.timed(S.run_setting, s, {shock: pools[shock]}, names,
+                               seed=SIZE_SEED + 100 + 10 * j + n, resamples=SIZE_RESAMPLES,
+                               workers=args.workers)
                 r = S.rates(p).iloc[0].to_dict()
-                power_rows.append({"method": method, "shock": shock, "k": k, "planted_gap_chf_mn": delta,
-                                   "sd_l_sys_pool": sd, "resamples": b, **r})
+                power_rows.append({"seeds": n, "alphas": len(alphas), "shock": shock, "k": k,
+                                   "planted_gap_chf_mn": delta, "sd_l_sys_pool": sd,
+                                   "resamples": SIZE_RESAMPLES,
+                                   "labels": G114_LABEL if shock == "combined" else "", **r})
     power = pd.DataFrame(power_rows)
     size_p.to_csv(out_dir / "pvalues.csv", **CSV)
     size_rates.to_csv(out_dir / "size.csv", **CSV)
+    verdict.to_csv(out_dir / "size_verdict.csv", **CSV)
     power.to_csv(out_dir / "power.csv", **CSV)
     reps = args.replications
     lines = [
-        f"# G99 size check `{SIZE_RUN_ID}` - generated, do not edit",
+        f"# G99 size re-check `{SIZE_RUN_ID}` - generated, do not edit",
         "",
-        f"Git `{git_hash()}`, started {started} UTC. Design: ADR-0047. Null: ADR-0007 neutral technology "
+        f"Git `{git_hash()}`, started {started} UTC. Design: ADR-0047, re-check ADR-0049 of the "
+        "pre-registered test as amended by ADR-0048 pt 1 (single split: alpha* on half A, T = W(1) - "
+        "W(alpha*) on half B, "
+        f"paired bootstrap over half B, `metrics.inference.p2_test`). Null: ADR-0007 neutral technology "
         f"(gain 0, rho_A 0), theta 0.2, beta_spread 0.1, main pilot model; pool = seeds "
-        f"{seeds[0]}..{seeds[-1]} "
-        f"({len(seeds)}) x {len(names)} networks (pilot band, network seed {pst.network_seed}); alpha "
-        "neutrality checked bit for bit on 3 seeds before use. Each replication draws disjoint seeds per "
-        f"alpha without replacement; B = {SIZE_RESAMPLES}; {reps} replications per size setting. Rejection = "
-        "p <= 0.05 (one-cell Holm threshold). The per-network SE treats networks as independent (they share "
-        "seeds, so it is a lower bound). Settings named PROPOSAL are G99 alternatives, not the "
-        "pre-registered rule: reselect = selection repeated inside every resample "
-        f"(B = {PROPOSAL_RESAMPLES}); single split = alpha* on half A, gap and paired bootstrap on half B "
-        f"only (B = {SIZE_RESAMPLES}).",
+        f"{seeds[0]}..{seeds[-1]} ({len(seeds)}, the `g99_size_v1` pool) x {len(names)} networks "
+        "(pilot band, "
+        f"network seed {pst.network_seed}); alpha neutrality checked bit for bit on 3 seeds before use. Each "
+        "replication draws disjoint seeds per alpha without replacement; "
+        f"B = {SIZE_RESAMPLES}; {reps} replications per size setting. Rejection = p <= 0.05 (one-cell Holm "
+        "threshold). The per-network SE treats networks as independent (they share seeds, so it is a lower "
+        "bound); at 1,000 seeds x 3 alphas a replication uses 3,000 of the 4,000 pool seeds, so replications "
+        "overlap strongly and that SE is a lower bound too.",
+        f"Labels: every `combined` row: {G114_LABEL}.",
         "",
-        "## Size",
+        "## Acceptance (ADR-0048 pt 1: per-network rate <= 0.05 + 2 SE in every setting)",
+        "",
+        f"Result: {'every setting within the bound' if ok else 'BOUND EXCEEDED in at least one setting'}.",
         "",
     ]
-    lines += R.md_table(size_rates, fmt="{:.4g}") + ["", "## Power (planted gap at alpha 0.5)", ""]
+    lines += R.md_table(verdict[["setting", "cell", "rejection_rate_per_network", "mc_se_if_independent",
+                                 "bound_level_plus_2se", "within_bound", "labels"]], fmt="{:.4g}")
+    lines += ["", "## Size", ""] + R.md_table(size_rates, fmt="{:.4g}")
+    lines += ["", "## Power (planted gap at alpha 0.5; k x sd(L_sys) / sqrt(200) for both seed counts)", ""]
     lines += R.md_table(
-        power[
-            [
-                "method",
-                "shock",
-                "k",
-                "planted_gap_chf_mn",
-                "replications",
-                "rejection_rate_per_network",
-                "min_network_rate",
-                "max_network_rate",
-            ]
-        ],
+        power[["seeds", "alphas", "shock", "k", "planted_gap_chf_mn", "replications",
+               "rejection_rate_per_network", "min_network_rate", "max_network_rate", "labels"]],
         fmt="{:.4g}",
     )
     lines += ["", "## Timing (s)", ""] + [f"- {k}: {v:.0f}" for k, v in timing.items()] + [""]
     (out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    files = {k: out_dir / k for k in ("pvalues.csv", "size.csv", "power.csv", "report.md")}
+    files = {k: out_dir / k for k in ("size.csv", "size_verdict.csv", "power.csv", "report.md")}
     man = {
         "run_id": SIZE_RUN_ID,
-        "design": "ADR-0047",
+        "design": "ADR-0047, ADR-0049",
         "git": git_hash(),
         "started_utc": started,
         "command": f"python -m financeos.experiments size-check --workers {args.workers} "
         f"--replications {reps}",
-        "seeds": {"start": seeds[0], "count": len(seeds)},
+        "seeds": {"start": seeds[0], "count": len(seeds), "registry_block": SIZE_BLOCK},
         "network_seed": pst.network_seed,
         "networks": list(names),
         "shocks": list(SIZE_SHOCKS),
+        "labels": {"combined": G114_LABEL},
         "resamples": SIZE_RESAMPLES,
         "replication_seed": SIZE_SEED,
         "replications": reps,
+        "settings": [dataclasses.asdict(x) for x in settings],
+        "within_bound_all_settings": ok,
         "models": {s: dataclasses.asdict(size_model(s)) for s in SIZE_SHOCKS},
         "data": hashes,
         "timing_seconds": timing,

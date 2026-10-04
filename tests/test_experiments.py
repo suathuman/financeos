@@ -364,23 +364,43 @@ def test_g52_suppression_of_reidentifying_outcomes(f_n, hidden):
     assert not np.isnan(by[("L_sys", "mean")]["min"]) and not np.isnan(by[("F_n", "mean")]["min"])
 
 
-def test_reselect_proposal_basic_properties():
-    rng = np.random.default_rng(3)
-    x = rng.exponential(1.0, 40)
-    same = {0.0: x, 0.5: x, 1.0: x}
-    assert S.p2_test_reselect(same, resamples=99, rng=np.random.default_rng(0)) == 1.0  # T* = T = 0
-    gap = {0.0: x + 5.0, 0.5: x - 5.0, 1.0: x}
-    assert S.p2_test_reselect(gap, resamples=99, rng=np.random.default_rng(0)) == pytest.approx(0.01)
-    # largest minimiser with ties for the larger alpha (as metrics.inference.select_alpha)
-    w = np.array([[1.0, 2.0], [1.0, 1.0], [3.0, 1.0]])
-    assert S._largest_argmin(w).tolist() == [1, 2]
+def test_size_verdict_applies_the_level_plus_two_se_bound():
+    r = pd.DataFrame([
+        {"setting": "a", "cell": "rate", "rejection_rate_per_network": 0.06, "mc_se_if_independent": 0.007},
+        {"setting": "a", "cell": "combined", "rejection_rate_per_network": 0.066,
+         "mc_se_if_independent": 0.007},
+        {"setting": "a", "cell": "rate+combined", "rejection_rate_per_network": np.nan,
+         "mc_se_if_independent": np.nan},
+    ])
+    v = S.size_verdict(r)
+    assert v["cell"].tolist() == ["rate", "combined"]  # the Holm-family row has no per-network rate
+    assert v["bound_level_plus_2se"].tolist() == pytest.approx([0.064, 0.064])
+    assert v["within_bound"].tolist() == [True, False]
 
 
-def test_single_split_proposal_uses_half_b_only():
-    rng = np.random.default_rng(4)
-    x = rng.exponential(1.0, 40)
-    # alpha* on half A is 1 -> p = 1 whatever half B shows
-    a_one = {0.5: np.r_[x[:20] + 9.0, x[20:] - 9.0], 1.0: x}
-    assert S.p2_test_single_split(a_one, resamples=99, rng=np.random.default_rng(0)) == 1.0
-    gap = {0.5: x - 5.0, 1.0: x}
-    assert S.p2_test_single_split(gap, resamples=99, rng=np.random.default_rng(0)) == pytest.approx(0.01)
+def test_size_machinery_uses_the_preregistered_test():
+    """run_setting's p-values are `metrics.inference.p2_test` on the drawn seeds (no G99 proposal left)."""
+    from financeos.metrics.inference import p2_test
+
+    rng = np.random.default_rng(5)
+    pool = {"c1": rng.exponential(1.0, (100, 1))}
+    s = S.Setting("x", 8, (0.0, 1.0), 2)
+    p = S.run_setting(s, pool, ("draw_000",), seed=9, resamples=49, workers=1)
+    for rep in range(2):
+        r = np.random.default_rng(np.random.SeedSequence(9, spawn_key=(rep,)))
+        idx = r.choice(100, size=16, replace=False).reshape(2, 8)
+        losses = {a: pool["c1"][idx[i], 0] for i, a in enumerate((0.0, 1.0))}
+        b = np.random.default_rng(np.random.SeedSequence(9, spawn_key=(rep, 0, 0, 1)))
+        want = p2_test(losses, kappa=0.0, resamples=49, rng=b).p_value
+        assert p[p["rep"] == rep]["p_value"].item() == want
+
+
+def test_size_settings_keep_the_v1_shapes_and_add_the_primary_seed_count():
+    from financeos.experiments import __main__ as cli
+
+    rq2 = tuple(float(a) for a in load_config(CONFIGS / "rq2_confirmatory.yaml").grid["alpha"])
+    st = cli.size_settings(rq2, (0.0, 0.5, 1.0), 1000)
+    assert [(x.n_seeds, len(x.alphas), x.replications) for x in st] == [(200, 11, 1000), (20, 3, 1000),
+                                                                       (1000, 3, 1000)]
+    assert cli.SIZE_BLOCK == "g99_size_v1" and cli.SIZE_RESAMPLES == 9999  # same pool, pre-registered B
+    assert all(x.n_seeds * len(x.alphas) <= 4000 for x in st)  # disjoint seeds per alpha fit in the pool

@@ -1,10 +1,12 @@
-"""Size and power of the P2 test on engine nulls (G99, ADR-0047).
+"""Size and power of the P2 test on engine nulls (G99; design ADR-0047; single-split re-check ADR-0049).
 
 Units: L_sys CHF mn; rates are decimals. Null: the ADR-0007 neutral technology (accuracy_gain 0, rho_A 0),
 where alpha has no effect run by run, so the alpha label of a seed is exchangeable. A pool of L_sys values
 (one per registered seed and network) is run once; each replication gives every alpha its own seeds, drawn
-without replacement from the pool, and applies `metrics.inference.p2_test` (and the full decision rule over
-the draws).
+without replacement from the pool, and applies the pre-registered `metrics.inference.p2_test` (and the full
+decision rule over the draws). The G99 proposals of ADR-0047 (reselect, single split) were run in
+`g99_size_v1` (git b36d73f); the single split is now the rule itself (ADR-0048 pt 1), so they are not kept
+here.
 """
 
 from __future__ import annotations
@@ -27,9 +29,6 @@ from financeos.metrics.inference import (
     DRAW_PREFIX,
     FWER,
     SUPPORT_SHARE,
-    TIE_RTOL,
-    cross_fit,
-    halves,
     holm,
     p2_test,
 )
@@ -122,54 +121,6 @@ class Setting:
     planted: float = 0.0  # gap W(1) - W(planted_alpha) planted by lowering that alpha's losses (CHF mn)
     planted_alpha: float = 0.5
     networks: tuple[str, ...] | None = None  # None = every network of the pool
-    method: str = "fixed"  # "fixed" = pre-registered p2_test; "reselect" / "single_split" = G99 proposals
-
-
-def _largest_argmin(w: np.ndarray) -> np.ndarray:
-    """Per column of w (alphas ascending x resamples): index of the largest alpha within the relative tie
-    tolerance of the minimum (same rule as `metrics.inference.select_alpha`)."""
-    tol = TIE_RTOL * np.maximum(1.0, np.max(np.abs(w), axis=0))
-    mask = (w - np.min(w, axis=0)) <= tol
-    return np.asarray(w.shape[0] - 1 - np.argmax(mask[::-1], axis=0))
-
-
-def p2_test_single_split(losses: Mapping[float, Any], *, resamples: int, rng: np.random.Generator) -> float:
-    """G99 PROPOSAL 2, not the pre-registered rule: alpha*_A chosen on half A only, T = W(1) - W(alpha*_A)
-    on half B only (no cross-fitting average, so no dependence between two selected terms); one-sided paired
-    bootstrap of the seed indices of B with the selection fixed (conditionally valid: half B is independent of
-    the choice); p = (1 + #{T* - T >= T}) / (B + 1); alpha*_A = 1 gives T = 0 and p = 1."""
-    alphas = tuple(sorted(float(a) for a in losses))
-    arr = np.array([np.asarray(losses[a], dtype=float) for a in alphas])
-    ia, ib = halves(arr.shape[1])
-    one = alphas.index(1.0)
-    sel = int(_largest_argmin(arr[:, ia].mean(axis=-1)[:, None])[0])
-    if sel == one:
-        return 1.0
-    d = arr[one, ib] - arr[sel, ib]
-    t = float(d.mean())
-    t_star = d[rng.integers(0, ib.size, size=(resamples, ib.size))].mean(axis=-1)
-    return (1.0 + float(np.sum(t_star - t >= t))) / (resamples + 1.0)
-
-
-def p2_test_reselect(losses: Mapping[float, Any], *, resamples: int, rng: np.random.Generator) -> float:
-    """G99 PROPOSAL, not the pre-registered rule: the ADR-0043 cross-fitted statistic T with a paired
-    bootstrap that repeats both selections inside every resample (kappa 0); p = (1 + #{T* - T >= T}) /
-    (B + 1)."""
-    alphas = tuple(sorted(float(a) for a in losses))
-    arr = np.array([np.asarray(losses[a], dtype=float) for a in alphas])
-    t = cross_fit(losses).gap
-    ia, ib = halves(arr.shape[1])
-    h = ia.size
-    ra = ia[rng.integers(0, h, size=(resamples, h))]
-    rb = ib[rng.integers(0, h, size=(resamples, h))]
-    wa = arr[:, ra].mean(axis=-1)  # (alphas, resamples)
-    wb = arr[:, rb].mean(axis=-1)
-    one = alphas.index(1.0)
-    cols = np.arange(resamples)
-    gap_b = wb[one] - wb[_largest_argmin(wa), cols]
-    gap_a = wa[one] - wa[_largest_argmin(wb), cols]
-    t_star = 0.5 * (gap_a + gap_b)
-    return (1.0 + float(np.sum(t_star - t >= t))) / (resamples + 1.0)
 
 
 _REP_CTX: list[Any] = []
@@ -196,12 +147,7 @@ def _replication(args: tuple[Setting, int, int, int]) -> dict[str, Any]:
             if setting.planted:
                 losses[setting.planted_alpha] = losses[setting.planted_alpha] - setting.planted
             brng = np.random.default_rng(np.random.SeedSequence(seed, spawn_key=(rep, ci, col, 1)))
-            if setting.method == "reselect":
-                pvals[cell][k] = p2_test_reselect(losses, resamples=resamples, rng=brng)
-            elif setting.method == "single_split":
-                pvals[cell][k] = p2_test_single_split(losses, resamples=resamples, rng=brng)
-            else:
-                pvals[cell][k] = p2_test(losses, kappa=0.0, resamples=resamples, rng=brng).p_value
+            pvals[cell][k] = p2_test(losses, kappa=0.0, resamples=resamples, rng=brng).p_value
     return {"rep": rep, "p": pvals}
 
 
@@ -286,6 +232,15 @@ def rates(p: pd.DataFrame) -> pd.DataFrame:
             }
         )
     return pd.DataFrame(rows)
+
+
+def size_verdict(r: pd.DataFrame, level: float = FWER) -> pd.DataFrame:
+    """Rows of `rates` with a per-network rate: bound = level + 2 x MC SE and whether the rate is within it
+    (the acceptance rule of ADR-0048 pt 1 / ADR-0047 pt 5)."""
+    d = r.dropna(subset=["rejection_rate_per_network"]).copy()
+    d["bound_level_plus_2se"] = level + 2.0 * d["mc_se_if_independent"]
+    d["within_bound"] = d["rejection_rate_per_network"] <= d["bound_level_plus_2se"]
+    return d
 
 
 def timed(fn: Any, *a: Any, **k: Any) -> tuple[Any, float]:
