@@ -64,3 +64,19 @@ fields and confirm the "no parent bank" reason for the nine other banks from the
 Implemented 2026-10-04 (ADR-0023): extract fields, parent link and c' from the SNB list, netting, robustness
 rows. Main T_A / T_L reproduce the expected 36,588 / 86,809 (rounded); row (b) is refused by point 2
 (negative big-bank domestic claims, G61). Page check of the new fields pending (G63).
+
+## Amendment 2026-10-04 (closes G61, G62; local check of the SNB list, no model result involved)
+Robustness row (b) (point 4) is dropped; row (a) "intragroup kept" is the only intragroup robustness row.
+Reason, from data only:
+- SNB list `verzbankenkonzern.en.xlsx`, sheet 2025_Banks_group_entities: the banks in Switzerland whose
+  highest group entity is UBS Group AG are UBS AG (Big banks), UBS Switzerland AG (Big banks), BANK-now AG
+  (Other banking institutions) and the Swiss branch of UBS Europe SE (Branches of foreign banks). Of the
+  subsidiaries in Note 28 footnote 2 only BANK-now AG is a bank in the list; the other affiliated entities
+  that are banks are mostly outside Switzerland, so their positions are not domestic.
+- Even with the subsidiary pair placed correctly, the sample bank's own side does not fit the category:
+  its parent, subsidiary claims (1,443 + 4,957) plus the parent's mirror claim (76,119) are 82,519, more
+  than the big-bank category's reported domestic claims (82,419). The note's "due from banks" and the
+  SNB domestic split are not on the same basis for these positions, so any row (b) would rest on a guessed
+  allocation. The robustness value of row (b) is small (6,240 CHF mn of 36,588 after the main netting).
+The `group_removed` option stays in the code and its refusal stays tested; the config row is removed. The
+nine other banks' related-party rows (G62) are therefore not needed.

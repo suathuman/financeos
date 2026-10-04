@@ -79,8 +79,9 @@ positions only:
   and A30 lose the same sums (`data.snb.net_intragroup`), shares are recomputed, so each rest node =
   netted category value - the sample banks' netted estimates. Removed liabilities are owed to EXT; removed
   claims stay external assets at book; no reported line changes. Any negative netted value raises. Main
-  `parent_removed`; robustness `kept` (a) and `group_removed` (b: also `subsidiary_*` and `affiliated_*`
-  pairs, counterpart = own category). Not defined for `proportional` (needs `kept`).
+  `parent_removed`; robustness `kept` (a). `group_removed` (b: also `subsidiary_*` and `affiliated_*`
+  pairs, counterpart = own category) is implemented but not a robustness row: the 2025 data do not support it
+  (ADR-0022 amendment, G61). Not defined for `proportional` (needs `kept`).
 `InterbankMarginals.provenance()` (method, T_A, T_L, factor, category shares incl. the netting, removed
 intragroup positions, per-node EXT amounts) is written to the bank-table manifest and must be recorded with
 every result. Feasible iff totals match

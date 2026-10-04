@@ -144,11 +144,13 @@
   + LP/MILP reference; hand-made, random and 2025 networks with shock scenarios; max difference 1.1e-14 vs
   tolerance 1e-9 (docs/reports/clearing_crosscheck.md). `make check` green: 379 tests.
 
+- 2026-10-04 local review of PR #10 (no credit): G63 done: `make verify-banks` passes all ADR-0022
+  cells (ubs_ch 23/23; nine banks 17 + 2 structural zeros), column review confirms the 31.12.25 columns;
+  the test-only copy path (conftest, `without_adr0022_block`, cross-check fallback) removed; reports
+  regenerated on a clean tree (main-spec networks; cross-check max difference 1.6e-14). G61 decided from
+  the SNB list (ADR-0022 amendment): row (b) dropped; G62 not needed. Merged.
+
 ## Next
-- Local (Suat): G63 page check of the ADR-0022 fields: `make verify-banks`, `scripts/bank_extract_columns.py`,
-  then `make data && make crosscheck` and commit both reports (until then `make data` stops by design).
-- Decide G61 (row (b): treat subsidiary/affiliated pairs as foreign, net only domestic ones from the
-  participations list, or drop the row).
 - Cloud next: `SystemState`, fire-sale round, liquidity module, failure rules (M2); extend the cross-check
   when default costs enter the engine (ADR-0024 consequences).
 - Local: G60 (bank-level domestic/foreign split); extend the bank sample to 20-30 banks (G43); G40
@@ -161,8 +163,6 @@ Cloud sessions cannot reach scholarly or regulator hosts. Web verification and d
 in local sessions; cloud sessions do code, tests and experiments.
 
 ## Blockers / decisions for Suat
-- G63: local page check of the ADR-0022 fields (blocks `make data` and the main-spec networks in reports).
-- G61: how to treat robustness row (b) (options and recommendation in the gap register).
 - Otherwise none open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
   ADR-0007 invariants/accuracy_gain, ADR-0008 P2 inference rule + kappa.
 - Publishing the repo stays Suat's decision.
@@ -173,7 +173,7 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-03 | Local bootstrap (not cloud) | 0 | 250 |
 | 2026-10-03 | Cloud: related-work pass 1 + M1 config loader (PR #1, #2), combined | 4 | 246 |
 | 2026-10-04 | Cloud: data.build, two-bank theory, toy figure, reconstruction, theta theory (PR #3-#8), combined; reconstruction follow-up started | 25 | 221 |
-| 2026-10-04 | Cloud: intragroup netting + clearing cross-check (this PR) | not visible in-session (Suat to fill) | - |
+| 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
 1. P2 may be read as "convexity assumed". Two-bank answer: no wedge for gamma <= 1 (Prop. 1, scan).
@@ -190,7 +190,7 @@ in local sessions; cloud sessions do code, tests and experiments.
 3. Network reconstruction uncertainty. Band = maxent, ACvP-prior, greedy, ensemble (ADR-0020); domestic
    marginals with an external creditor (ADR-0018); intragroup parent positions removed (ADR-0022/0023), so
    the network is no longer a star (largest node 0.218 of claims). Remaining: the netting rests on
-   [ASSUMPTION]s (positions domestic, one share per category, G60), row (b) is infeasible (G61), and the
+   [ASSUMPTION]s (positions domestic, one share per category, G60), row (b) dropped as unsupported by the data (G61), and the
    ACvP parameters are the exact-marginal limit (no published values, G58 closed).
 4. "Sahoo & Sahoo already showed this." Answer (ADR-0009): they show the volatility wedge and leave the
    net effect open; we quantify the net effect with default losses and contagion. Must be visible in F2.
