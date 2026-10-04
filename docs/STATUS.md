@@ -306,6 +306,7 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: data.build, two-bank theory, toy figure, reconstruction, theta theory (PR #3-#8), combined; reconstruction follow-up started | 25 | 221 |
 | 2026-10-04 | Cloud: reconstruction follow-up + intragroup netting / clearing cross-check (PR #9, #10), combined; system-state task started | 16 | 205 |
 | 2026-10-04 | Cloud: SystemState etc., engine.run, credit.decisions (PR #11-#13), combined; AI-signal task started | 22 | 183 |
+| 2026-10-04 | Cloud: engine.aisignal, credit.housing (PR #15, #16), combined; outcomes task started | 19 | 164 |
 | 2026-10-04 | Cloud: engine.aisignal (m3-aisignal) | (Suat to fill) | - |
 | 2026-10-04 | Cloud: credit.housing (m3-housing) | (Suat to fill) | - |
 
