@@ -373,7 +373,7 @@ outcome as a range with the networks at its ends; no network is preferred.
 | dCredit | Change in new-lending capacity of sample banks vs the no-shock run, decimal in [-1, 0] (ADR-0037) |
 | LiqShort | Total unmet liquidity need (CHF) |
 | TTF | Steps until first failure (inf if none) |
-| Tail | p95, p99 of L_sys over seeds x network draws |
+| Tail | VaR (p95, p99) and ES at 0.95 and 0.99 of L_sys over seeds, per network; reported as the band over networks (8.1, ADR-0041) |
 
 L_sys accounting (ADR-0028). Losses are counted once, at whoever bears them, relative to the no-shock
 initial state (same clearing mode): shareholders sum_i [max(NW0_i, 0) - max(NW_i, 0)] (sample banks and
@@ -397,23 +397,93 @@ and S = 0, hence dCredit = 0: the ratio is the change vs the no-shock run (teste
 in this version (static book). Also returned: the lending set and the reactions per step, the S path and the
 misreadings. Housing (5.3.1, ADR-0040): the index path HPI_0..HPI_steps, the outcome `HPI` = HPI_T at the
 horizon (1 with the channel off), and per step the index, mortgage LGD and credit growth. Tail is a statistic
-over seeds x networks, not a run
-output. L_sys is monotone in a larger credit shock within one step and, without fire sales and runs, over
+over seeds (per network, then the band over networks; 8.1), not a run output. L_sys is monotone in a larger credit shock within one step and, without fire sales and runs, over
 several steps (tested); with fire sales over several steps it is not guaranteed (nor with the AI-signal
 channel, G87): units sold earlier escape later price falls, so their loss falls on
 outside buyers (ADR-0029 point 8, G74). Direct losses are monotone.
 
 ## 8. Measures
 
-- DeltaL(rho, s) = L_sys(rho, s) - L_sys(0, s)   [always reported]
-- SAR(rho, s) = DeltaL / L_sys(0, s) only if L_sys(0, s) > epsilon; else undefined (report DeltaL, Tail)
+- DeltaL(x; x_ref) = E[L_sys(x)] - E[L_sys(x_ref)]: difference of mean L_sys between two cells x, x_ref that
+  differ in the adoption profile or the technology (alpha, rho_A, accuracy gain, ...) and nothing else,
+  estimated from runs paired by seed and network (common random numbers, 8.1) [always reported]. The
+  original definition DeltaL(rho, s) = L_sys(rho, s) - L_sys(0, s) is the case x_ref = (rho_A = 0, same
+  everything else). The same paired contrast is used for every other outcome and statistic (e.g. the
+  difference in p99 L_sys for H1).
+- SAR(x; x_ref) = DeltaL / E[L_sys(x_ref)] (ratio of means) only if E[L_sys(x_ref)] > epsilon, epsilon =
+  1e-9 x the sum of t = 0 total assets of all nodes (numerical zero, ADR-0041 pt 6); else undefined (report
+  DeltaL, Tail). Always reported next to DeltaL and E[L_sys(x_ref)], never alone.
 - EXT (section 3), Diversity Benefit = W(policy off) - W(policy on), plus policy cost columns
 - PC = HHI of provider shares (asset-weighted); DC = data-source concentration; MC = mean pairwise
   correlation of decisions on a common synthetic applicant set; ASCM = weighted composite, weights are a
-  sensitivity dimension, components always shown
-- ABRI = asset share of banks reacting within window w to a common signal x reaction speed
+  sensitivity dimension, components always shown. Operational definitions: 8.2.
+- ABRI = asset share of banks reacting within window w to a common signal x reaction speed (8.2)
 - Attribution: exact Shapley over 5 channels {AI correlation, housing, fire sale, clearing, run}
   using 2^5 on/off runs with common random numbers; report efficiency check (sum = total).
+
+### 8.1 Cell aggregation (`metrics.outcomes`, ADR-0041)
+
+A cell (one validated config, a grid cell) is run for every seed of a seed list over every network of the
+reporting band (6.1 `band_for_config`); the runs of a cell are a seeds x networks table of the scalar outcome
+vector of section 7 (`RunResult.outcomes()`), plus `any_failure` = 1[F_n > 0]. No per-bank value is part of a
+cell's output (Hard Rule 6, G52). Units: as the outcome (CHF mn for losses, decimals for shares).
+
+- **Per network, never pooled.** Every statistic is computed over seeds for each network separately. The band
+  reports, per statistic, the minimum and maximum of the per-network point estimates with the networks at the
+  ends (first in band order on ties), and the lowest CI bound and the highest CI bound with their networks.
+  No mean or median over networks is computed: the band mixes designed benchmarks (maxent, ACvP, greedy) with
+  random ensemble draws, so any weight would depend on `network.draws` (ADR-0041 pt 2).
+- **Statistics.** mean; VaR_q = inf{l : F_n(l) >= q} (lower empirical quantile, the order statistic L_(k),
+  k = ceil(n q)); ES_q = (1 / (1 - q)) x integral from q to 1 of VaR_u du on the empirical distribution
+  (= the mean of the worst n (1 - q) runs when n q is an integer; ES_0 = mean, ES_q >= VaR_q). Tail levels
+  q in {0.95, 0.99} (section 7). With n (1 - q) < 1, VaR_q is the sample maximum (reported with n; G100).
+- **Monte Carlo error.** SE of a mean = sample standard deviation (ddof 1) / sqrt(n); SE of any other
+  statistic = standard deviation of its bootstrap distribution. CI = 95% percentile bootstrap over seeds
+  (docs/05 section 4), B resamples of the seed index, B and the bootstrap seed recorded by the caller; network k
+  uses the stream SeedSequence(seed, spawn_key=(k,)).
+- **Paired contrasts (DeltaL etc.).** Two cells are paired only if they have the same seeds in the same order,
+  the same network names with the same network digests, and the same t = 0 state digest (checked; otherwise
+  an error). Then the contrast of a statistic is stat(x) - stat(x_ref) per network, its bootstrap resamples
+  the same seed indices in both cells, and the SE of a mean contrast is sd(x - x_ref) / sqrt(n). Because the
+  credit and AI draws depend only on the seed (ADR-0033 pt 4, ADR-0035 pt 8), equal cells give a contrast of
+  exactly 0, and so do the ADR-0007 neutral pairs (tested).
+- **TTF.** Reported as the share of runs with a failure (mean of `any_failure`) and the mean TTF over the runs
+  with a failure (n reported; undefined without failures); inf is never averaged or imputed.
+
+### 8.2 Indices (`metrics.indices`, ADR-0042)
+
+Indices describe the technology profile and the reaction pattern of a run; none is a risk score, none is
+shown without its components, and none is mapped to rho (ADR-0003, ADR-0009 pt 4). They are run-level values
+aggregated like any outcome (8.1). Shares are of t = 0 book total assets of sample banks (rest nodes excluded:
+aggregates without a decision, ADR-0033 pt 3).
+
+- **PC** = sum over model sources of the squared asset share; a source is a provider g (all its adopters
+  together) or an in-house bank (its own model). PC = 1 when every sample bank uses one provider; at alpha = 0
+  it is the asset HHI of the sample banks. Components: each provider's share, the in-house share, the adopter
+  share. PC is structural: it moves with alpha even when sigma_A = sigma_H and rho_A = 0 (ADR-0007 does not
+  apply to it; provider concentration is not decision convergence, ADR-0009 pt 4).
+- **DC** = sum over data sources d of s_d^2, s_d = sum_i a_i w_id / sum_i a_i, w_id = bank i's weight on data
+  source d (rows sum to 1). The engine has no data-source assignment (spec 2 uses `overlap_data` only for the
+  RQ1 mapping), so DC is computed only from an explicit assignment (RQ1 / Passport input) and is undefined
+  for engine cells (G101).
+- **MC** = mean over pairs of sample banks of the Pearson (phi) correlation of their approve / reject decisions
+  on a common synthetic applicant set, per segment (mortgage, corporate; never combined). Applicant j: x_j ~
+  N(0, 1), z_j = +/-1 with probability 1/2, C_gj and U_ij ~ N(0, 1), drawn once from a fixed seed in the order
+  x, z, U (nodes x m), C (providers x m), common to every cell and seed. Bank i's estimate is xhat_ij = x_j +
+  e_ij with the error of section 2 including theta, its technology (sigma_i, rho_i, provider) and its realized
+  model draw b_is of the run; it approves xhat_ij <= tau_is, the large-pool rank cut-off of 2.1 (approval
+  share a_s). The applicant count m and the seed are arguments recorded by the caller (G103). MC obeys the
+  ADR-0007 neutralities exactly.
+- **ASCM** = sum_c w_c x component_c over named components (PC, DC, MC per segment), weights w_c >= 0 summing to
+  1, given by the caller (a sensitivity dimension; no default); a component with positive weight must be
+  defined. The result always carries every component and the weights.
+- **ABRI** (AI-signal channel, 5.5.1). Signal onset tau = first step t at which the readers see a positive
+  public stress index (S_{t-1} > 0); window w >= 1 steps (argument, no source, G102). For sample bank i with a
+  first AI reaction at t_i in [tau, tau + w - 1] the delay is d_i = t_i - tau. ABRI = sum_i a_i / (1 + d_i) /
+  sum over sample banks a_i, in [0, 1]: the asset share reacting within the window times the asset-weighted
+  mean reaction speed 1 / (1 + d_i) (speed 1 = reaction in the onset step). Components: asset share, speed,
+  onset, number of reacting banks. No onset (S stays 0) or channel off: ABRI = 0. The window is truncated at
+  the horizon; with an early stop the reactions repeat (fixed point), so the steps run are enough.
 
 ## 9. Hypotheses (pre-registered before the confirmatory run)
 
@@ -423,7 +493,13 @@ outside buyers (ADR-0029 point 8, G74). Direct losses are monotone.
   Decision rule (ADR-0008): primary W = E[L_sys] (kappa = 0); <= 4 primary cells fixed before the
   confirmatory run; alpha* chosen on one half of seeds, gap estimated on the other (cross-fitting);
   one-sided paired bootstrap with Holm correction (FWER 0.05); supported if rejected in >= 80% of
-  network draws for at least one primary cell. Null: no such cell.
+  network draws for at least one primary cell. Null: no such cell. Operational rule (ADR-0043, coded in
+  `metrics.inference.p2_decision`, copied into `docs/preregistration.md`): seeds in two contiguous halves;
+  alpha* = largest minimiser of W on one half (relative ties 1e-12 count for the larger alpha), the gap
+  W(1) - W(alpha*) on the other half, averaged over both directions; one-sided paired bootstrap with the
+  selections fixed, p = (1 + #{T* - T >= T}) / (B + 1), B = 9999; Holm across the primary cells within each
+  network; the 80% share is over the ensemble draws (`draw_*`), the benchmarks are reported next to it;
+  pilot seeds are refused.
 - **P3 (policy):** fallback-model and adoption-cap policies reduce W inside the P2 region; report the
   accuracy cost. Compare against concentration capital add-on.
 - **P4 (boundary):** the P2 region expands with fire-sale depth and network density, shrinks with

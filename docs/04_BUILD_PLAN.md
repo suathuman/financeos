@@ -37,7 +37,7 @@ Gate G1: invariants pass; reconciliation within tolerance; nesting test vs toy m
 - [x] `credit.decisions` (spec 2) with provider groups (2026-10-04: spec 2.1, ADR-0032..0034; `CreditShock` as engine shock input, large-pool theta law, ADR-0007 neutralities as Hypothesis properties, nesting test second path; segment parameters null until sourced, G76-G82)
 - [x] `credit.housing` (spec 5.3: HPI update, mortgage LGD from collateral) (2026-10-04: spec 5.3.1, ADR-0040; national index with the scenario fall and credit growth from the lending capacity, collateral LGD anchored at the observed LGD, LGD of the booking step; channel off = PR #15 (stored outputs); parameters null until sourced, G95-G98)
 - [x] `engine.aisignal` (spec 5.5) (2026-10-04: spec 5.5.1, ADR-0035..0037; public stress index, AI reactions with lending cut + target sales, public-signal run link as robustness row (G71 closed), dCredit as lending-capacity change (G81 closed); channel off = PR #13 bit for bit; parameters null until sourced, G83-G88)
-- [ ] Outcome vector, DeltaL/SAR/tail, indices PC/MC/DC/ASCM/ABRI
+- [x] Outcome vector, DeltaL/SAR/tail, indices PC/MC/DC/ASCM/ABRI (2026-10-04: spec 8.1, 8.2, ADR-0041..0043; `metrics.outcomes` (cells over seeds x band, per-network statistics, band extremes, paired contrasts), `metrics.indices`, `metrics.inference` (P2 rule = preregistration, constants pinned); DC has no engine input (G101); G99-G104)
 - [ ] Pilot grid run + runtime extrapolation
 Gate G2: rho-outcome pilot curves for 3 shocks with network bands.
 

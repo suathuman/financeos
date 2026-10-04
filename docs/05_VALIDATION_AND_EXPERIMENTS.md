@@ -26,6 +26,8 @@ theory toy qualitatively); performance test (runtime budget).
 ## 4. Statistics
 Common random numbers across cells; paired differences; bootstrap 95% CIs over seeds; network
 uncertainty reported as a separate band (never pooled silently); multiple-comparison note for grids.
+Implemented in `metrics.outcomes` (ADR-0041: statistics per network, band = extremes with the networks at the
+ends, pairing checked) and `metrics.inference` (ADR-0043: the P2 rule of ADR-0008 / the pre-registration).
 
 ## 5. Ablations (answer "what drives the result?")
 Turn off one at a time: AI correlation (rho = 0), housing, fire sale, clearing, run, AI-signal channel.

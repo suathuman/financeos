@@ -2,6 +2,30 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M3 outcomes and indices (spec 01 section 7 Tail row amended, section 8 rewritten with 8.1 cell aggregation and
+  8.2 indices, section 9 P2 operational rule; ADR-0041 aggregation, ADR-0042 indices, ADR-0043 P2 rule in code;
+  `docs/preregistration.md` draft gains the operational rule). New `financeos.metrics.outcomes`: `run_cell` runs one
+  cell for every seed over every band network (`CellRuns`: seeds x networks table of the spec 7 vector plus
+  `any_failure` and optional per-run index metrics, network / state digests, manifest); statistics per network
+  over seeds (mean; VaR_q = L_(ceil(n q)); ES_q = integral of the empirical quantile function; q in {0.95, 0.99})
+  with Monte Carlo SE (sd / sqrt(n) for means, bootstrap sd otherwise) and 95% percentile-bootstrap CIs (B and seed
+  required arguments, one stream per network); band = min / max with the networks at the ends and the extreme CI
+  bounds, never a mean over networks (Tail no longer pooled over seeds x networks); paired contrasts with a
+  pairing check (DeltaL generalised to any two cells, SAR as a ratio of means with a numerical epsilon); TTF as
+  failure share + conditional mean. New `financeos.metrics.indices`: PC (HHI over providers and in-house banks,
+  asset-weighted over sample banks), DC (explicit assignment only; no engine input, G101), MC (mean pairwise phi
+  correlation of rank-rule decisions on a common synthetic applicant set, per segment), ASCM (caller weights,
+  components carried, no float conversion), ABRI (asset share reacting within w steps of the signal onset x
+  speed 1 / (1 + delay)), `index_metrics` for `run_cell`. New `financeos.metrics.inference`: ADR-0008 rule
+  (contiguous seed halves, largest minimiser with relative ties 1e-12, cross-fitted gap, one-sided paired
+  bootstrap p = (1 + #{T* - T >= T}) / (B + 1), B = 9999, Holm per network, 80% share over `draw_*` networks,
+  benchmarks reported, pilot seeds refused). Tests (76 new): hand-computed VaR / ES / SE / band / contrasts / SAR /
+  TTF / PC / DC / ASCM / ABRI / Holm / cross-fit; SE scales as 1/sqrt(n) (exact identity and in distribution);
+  identical cells and the ADR-0007 neutral pairs give DeltaL and every contrast exactly 0 on full engine runs (AI
+  signal on, indices included), a non-neutral pair does not; units x1e-3 / x1e4; band names at the ends; no node
+  label in any output (G52); MC vs its closed form at theta = 0; cross-fit unbiased under a null where the
+  in-sample rule is not; P2 constants pinned to the pre-registration; engine-neutral cell -> gap 0, not supported.
+  No pilot grid run; no parameter value added. Gaps G99-G104 opened, G52 updated.
 - Parameter mapping for the housing and AI-signal channels (ADR-0039, local session): eta 0.12 (Favara-Imbs),
   o = SNB net mortgage growth 2025 / 52, LTV buckets from the Pfandbriefzentrale cover pool 30.09.2025, sale
   cost 0.28 (Campbell-Giglio-Pathak); kappa from the BCBS RCAP cross-bank dispersion (23%), k_cut 0.082

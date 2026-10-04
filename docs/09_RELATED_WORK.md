@@ -50,6 +50,8 @@ review of the closest research groups (`docs/11_RESEARCH_STANDARDS.md`); new row
 | Egloff, D., Leippold, M. & Vanini, P. (2007) "A simple model of credit contagion", JBF 31(8):2475-2492 | Credit contagion | DOI-VERIFIED | DOI 10.1016/j.jbankfin.2006.10.023 | https://doi.org/10.1016/j.jbankfin.2006.10.023 |
 | Blöchlinger, A. & Leippold, M. (2006) "Economic benefit of powerful credit scoring", JBF 30(3):851-873 | Value of accuracy | DOI-VERIFIED | DOI 10.1016/j.jbankfin.2005.07.014 | https://doi.org/10.1016/j.jbankfin.2005.07.014 |
 | Vasicek (2002) loan portfolio value / Gordy (2003) ASRF | Exposition analogy | VERIFY (Crossref did not resolve journal versions) | — | — |
+| Holm, S. (1979) "A simple sequentially rejective multiple test procedure", Scandinavian Journal of Statistics 6(2):65-70 | Holm step-down in the P2 rule (ADR-0008, ADR-0043 pt 6) | UNVERIFIED (added 2026-10-04 in a cloud session, no web access, G39; check in a local session) | — | — |
+| Acerbi, C. & Tasche, D. (2002) "On the coherence of expected shortfall", Journal of Banking & Finance 26(7) | ES as the integral of the quantile function (ADR-0041 pt 3) | UNVERIFIED (added 2026-10-04 in a cloud session, no web access, G39; check in a local session) | — | — |
 
 ## Policy and Swiss context
 
