@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-04 · **Milestone:** M3 started (M2 core done; Gate G1 sign-off open) · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-10-04 · **Milestone:** M3 tasks done, Gate G2 recorded (sign-off open); Gate G1 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -293,17 +293,46 @@
   80% of ensemble draws; ties against P2). Merged main (ADR-0038/0039, STATUS/GAP/CHANGELOG conflicts only);
   `make check` green (757). Holm (1979) and Acerbi-Tasche (2002) still [VERIFY] in docs/09.
 
+- 2026-10-04 cloud (branch m3-pilot): M3 pilot grid run + runtime extrapolation + G99 (ADR-0045..0047, spec 12
+  "Experiment section"). Design (grid, seeds, candidate rule, tau_AI values, size-check design) committed and pushed
+  before any run (e0ebf4b). `financeos.experiments` CLI (`make pilot`, `make size-check`, `make timing`); seed
+  registry; outputs archived in `docs/results/` (raw arrays not in git). Runs on the 10-bank table, 20 pilot seeds
+  (1,000,000-1,000,019), band of 23 networks. Numbers below are copied from the generated reports
+  (`docs/results/*/report.md`); all exploratory, pilot seeds, never a P2 decision:
+  - `pilot_v1` (720 cells, AI-signal off): no failure in any rate / housing run; in every liquidity / combined
+    run exactly one sample bank fails, by liquidity at step 1 (funding shock), never by solvency. So the convex
+    failure costs P2 needs never respond to the credit draws at the base calibration (G112). The cross-fitted gap
+    W(1) - W(alpha*) is <= 0 in all 5,520 group x network tests (alpha* = 1 on half A in 5,451); candidate set B
+    was therefore decided by the tie rule only. Prop. 3 holds in the engine: DeltaL vs rho_A = 0 is exactly 0 at
+    theta 0; at theta 0.2 |DeltaL| <= 86.3 CHF mn (20 seeds; CI extremes in `contrasts.csv`). Stated in advance and
+    confirmed: alpha 0 -> 1 lowers mean direct credit loss by 0.6-5.2% only (approval share 0.97); the house-price
+    index moves beyond the scenario fall by at most 2.2e-05 (o at its lower bound).
+  - `pilot_v1_ai_unsourced` (432 cells, tau_AI {0.001, 0.01, 0.1} labelled unsourced): L_sys identical to the
+    main pilot in every paired run (s_sell = 0, loss_steps 1); banks react only where a fire sale moves the index
+    (144 of 432 cells); dCredit falls by at most 0.071 (G113).
+  - Runtime: about 10 ms per run on the cloud container (4 Xeon vCPUs, efficiency 0.99). rq2 as written 11.1 M runs
+    = 8.2 h wall here; with theta {0, 0.2} (G110) 16.4 h; with theta x beta_spread 49 h; P2 primary cells only
+    (3 cells x 11 alphas x 2 thetas) 0.22 h (`docs/results/pilot_v1/runtime.csv`; local: same per-core speed
+    ASSUMED, measure with `make timing`).
+  - G99 (`g99_size_v1`, ADR-0047): on the ADR-0007 neutral null with independent seeds per alpha the pre-registered
+    test rejects in 6.4-8.2% per network (1,000 replications, B 9999; > 0.05 + 2 SE) and the one-cell decision rule
+    in 6.2-7.8%: liberal. The ADR-0047 proposal (selection repeated in every resample) is liberal too; the
+    single-split proposal: see ADR-0047 "Result". Power: a planted gap of 4 sd / sqrt(n) is found in about 75% of
+    tests. Proposed change for the freeze in `docs/preregistration.md` ("Proposed before freeze"); not adopted.
+  - Figures (Gate G2): E[L_sys], DeltaL and failure share over rho_A for the 4 shock types x theta, band = min /
+    max over networks with the extreme networks named, dashed = extreme CI bounds.
+  Re-identification: one failed bank's asset share would show in F_a and the deadweight cost; these outcomes are
+  suppressed in committed tables of such cells (ADR-0045 pt 10, G52). `make check` green: see PR.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
-- Cloud next (M3): pilot grid run + runtime extrapolation. The experiment CLI must write `results/<run_id>/` with
-  `manifest.json` incl. the bootstrap resamples and seed, the MC applicant count and seed, the ABRI windows (all w =
-  1..T, G102), and build one band per network seed shared by all cells it compares (ADR-0041 consequences). Extend the
-  cross-check when default costs propagate (ADR-0024 consequences, G67).
-- Before the pre-registration freeze: G99 (size / power of the P2 test by simulation on engine nulls).
-- Before the pilot: theta (and beta_spread) in the pilot grid (G82); sourced or explicitly swept credit segment
-  parameters (G76, G77).
-- Before the pilot: G73 (pilot config that the engine can run), G74 (monotonicity), G75 (RAS forced zeros).
+- Suat: sign off Gate G2 (curves in `docs/results/pilot_v1/figures/`) and decide G112 (where the primary cells sit:
+  set A at the base calibration, or a pre-stated `pilot_v2` on sourced rows where credit losses can trigger
+  failures), G111 (theta of the primary cells), G110 (rq2 size: theta / beta_spread), and the G99 test change.
+- Cloud next (M4): equilibrium / optimum / EXT; if Suat chooses (b) in G112, `pilot_v2` with a rule fixed first.
+  Extend the cross-check when default costs propagate (ADR-0024 consequences, G67).
+- Open from M3: G74 (monotonicity), G75 (RAS forced zeros).
 - Local: housing sources: eta (G11), origination rate incl. renewals (G95), LTV buckets and forced-sale discount
   (G96); then the housing robustness rows of G97 (re-marking, loss_steps > 1, regional index).
 - Local: sourced ranges for G64 (price impact/depth), G65 (run), G66 (regulatory minimum), G67 (resolution
@@ -322,6 +351,9 @@ Cloud sessions cannot reach scholarly or regulator hosts. Web verification and d
 in local sessions; cloud sessions do code, tests and experiments.
 
 ## Blockers / decisions for Suat
+- 2026-10-04 pilot: (1) Gate G2 sign-off; (2) G112 primary-cell region (base calibration has no credit-driven
+  failure); (3) G99: the pre-registered P2 test is liberal on engine nulls; change before the freeze (proposal in
+  `docs/preregistration.md`); (4) G110 / G111 rq2 grid and theta of the primary cells. Nothing frozen.
 - ADR-0035 pt 8 decided in review 2026-10-04 (Claude, reversible by Suat): every bank reads the signal (spec 5.5
   "idiosyncratic otherwise"); alpha = 0 switches off only the shared part. The task prompt's "alpha = 0 =>
   channel inert" was wrong: it would break the ADR-0007 invariant sigma_A = sigma_H, rho_A = 0 => alpha
@@ -342,8 +374,15 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: engine.aisignal (m3-aisignal) | (Suat to fill) | - |
 | 2026-10-04 | Cloud: credit.housing (m3-housing) | (Suat to fill) | - |
 | 2026-10-04 | Cloud: outcomes / indices / P2 rule (m3-outcomes) | (Suat to fill) | - |
+| 2026-10-04 | Cloud: pilot grid + runtime + G99 (m3-pilot) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+13. Pilot: at the base calibration no bank fails because of credit losses (the only failure is a deterministic
+    liquidity failure from the 20% funding shock), so the engine has no convexity that responds to correlated
+    credit errors; a referee will say P2 cannot appear by construction there. Answer: report it as the base result
+    and locate P2 (if anywhere) on the sourced severity / approval-share / fire-sale rows with a rule fixed before
+    looking (G112). The pre-registered P2 test was liberal on engine nulls (G99) and must be fixed before the
+    freeze.
 12. The P2 test conditions on the cross-fitted selections (ADR-0043 pt 5); its size is checked only on an i.i.d.
     normal null (G99). A referee will ask for the size on engine-like nulls and for power on a planted gap; both must
     be simulated before the freeze. Tail values with 200 seeds rest on 2 runs above p99 (G100); the indices' free

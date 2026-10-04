@@ -38,8 +38,12 @@ Gate G1: invariants pass; reconciliation within tolerance; nesting test vs toy m
 - [x] `credit.housing` (spec 5.3: HPI update, mortgage LGD from collateral) (2026-10-04: spec 5.3.1, ADR-0040; national index with the scenario fall and credit growth from the lending capacity, collateral LGD anchored at the observed LGD, LGD of the booking step; channel off = PR #15 (stored outputs); parameters null until sourced, G95-G98)
 - [x] `engine.aisignal` (spec 5.5) (2026-10-04: spec 5.5.1, ADR-0035..0037; public stress index, AI reactions with lending cut + target sales, public-signal run link as robustness row (G71 closed), dCredit as lending-capacity change (G81 closed); channel off = PR #13 bit for bit; parameters null until sourced, G83-G88)
 - [x] Outcome vector, DeltaL/SAR/tail, indices PC/MC/DC/ASCM/ABRI (2026-10-04: spec 8.1, 8.2, ADR-0041..0043; `metrics.outcomes` (cells over seeds x band, per-network statistics, band extremes, paired contrasts), `metrics.indices`, `metrics.inference` (P2 rule = preregistration, constants pinned); DC has no engine input (G101); G99-G104)
-- [ ] Pilot grid run + runtime extrapolation
+- [x] Pilot grid run + runtime extrapolation (2026-10-04: ADR-0045..0047, `financeos.experiments` CLI, `make pilot`; runs `pilot_v1` (720 cells), `pilot_v1_ai_unsourced` (432 cells, tau_AI labelled unsourced), `g99_size_v1`; outputs in `docs/results/`; G110-G113)
 Gate G2: rho-outcome pilot curves for 3 shocks with network bands.
+(2026-10-04: curves for all 4 shock types with network bands and the networks at the band ends in
+`docs/results/pilot_v1/figures/`, drawn from the committed tables. Recorded with the findings that matter for the
+freeze: no failure responds to the credit draws at the base calibration (G112), the P2 test is liberal on engine
+nulls (G99), the AI-signal sweep changes no L_sys (G113). Suat to sign off.)
 
 ## M4 — Counterfactuals, policies, attribution, demo v0 (21 Nov - 11 Dec)
 - [ ] Best-response equilibrium + social optimum + EXT with bootstrap CIs

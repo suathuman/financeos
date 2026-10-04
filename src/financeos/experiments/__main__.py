@@ -84,6 +84,7 @@ def write_tables(out_dir: Path, out: X.RunOutput, cfg: ExperimentConfig) -> dict
 
 def cmd_run(args: argparse.Namespace) -> int:
     started = _now()
+    git_hash()  # cached now: the manifest names the commit the run started from, not the one at its end
     path = Path(args.config).resolve()
     cfg = load_config(path)
     st = X.settings_of(cfg)
@@ -234,6 +235,7 @@ def size_model(shock: str) -> ModelConfig:
 
 def cmd_size(args: argparse.Namespace) -> int:
     started = _now()
+    git_hash()  # cached at the start (see cmd_run)
     block = next(b for b in load_registry() if b.name == SIZE_BLOCK)
     check_seeds("size_check", list(block.seeds), load_registry())
     out_dir = X.RESULTS_DIR / SIZE_RUN_ID
