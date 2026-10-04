@@ -3,13 +3,22 @@
 Units: all amounts in CHF millions (docs/01_SCIENCE_SPEC.md). The solver is scale-free: it uses an
 exact fictitious-default algorithm (finite number of linear solves) instead of plain Picard iteration,
 so convergence does not depend on an absolute tolerance relative to balance-sheet size.
+
+External creditor (ADR-0018): `external_liabilities[i]` is what bank i owes the node EXT (domestic
+liabilities above the network volume + foreign liabilities to banks). EXT has no balance sheet, owes
+nothing and never defaults; it is a column of the liabilities matrix without a row. So p_bar includes
+EXT, Pi[i, j] = L[i, j] / p_bar[i] (rows sum to 1 - EXT share), and EXT receives p_i x ext_i / p_bar_i
+(`external_payments`). Same result as clearing the matrix augmented by an EXT node with no obligations
+(tested). With no or zero external liabilities everything is bit-identical to the version without EXT.
 """
 from __future__ import annotations
 
 import numpy as np
 
 
-def _validate(liabilities: np.ndarray, external_assets: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _validate(
+    liabilities: np.ndarray, external_assets: np.ndarray, external_liabilities: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     L = np.asarray(liabilities, dtype=float)
     e = np.asarray(external_assets, dtype=float)
     if L.ndim != 2 or L.shape[0] != L.shape[1] or L.shape[0] != e.shape[0]:
@@ -18,26 +27,46 @@ def _validate(liabilities: np.ndarray, external_assets: np.ndarray) -> tuple[np.
         raise ValueError("inputs must be finite")
     if np.any(L < 0) or np.any(np.diag(L) != 0):
         raise ValueError("liabilities must be non-negative with zero diagonal")
-    return L, e
+    ext = None
+    if external_liabilities is not None:
+        ext = np.asarray(external_liabilities, dtype=float)
+        if ext.shape != e.shape:
+            raise ValueError("shape mismatch (external_liabilities)")
+        if not np.all(np.isfinite(ext)) or np.any(ext < 0):
+            raise ValueError("external liabilities must be finite and non-negative")
+    return L, e, ext
 
 
-def relative_liabilities(liabilities: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return (p_bar, Pi) with p_bar[i] = total owed by i and Pi[i, j] = L[i, j] / p_bar[i]."""
+def relative_liabilities(liabilities: np.ndarray,
+                         external_liabilities: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """Return (p_bar, Pi): p_bar[i] = total owed by i (network + EXT), Pi[i, j] = L[i, j] / p_bar[i]."""
     L = np.asarray(liabilities, dtype=float)
     p_bar = L.sum(axis=1)
+    if external_liabilities is not None:
+        p_bar = p_bar + np.asarray(external_liabilities, dtype=float)
     safe = np.where(p_bar > 0, p_bar, 1.0)
     Pi = np.where(p_bar[:, None] > 0, L / safe[:, None], 0.0)
     return p_bar, Pi
 
 
+def external_payments(payments: np.ndarray, liabilities: np.ndarray,
+                      external_liabilities: np.ndarray) -> np.ndarray:
+    """What EXT receives from each bank: p_i x ext_i / p_bar_i (pro rata with the network creditors)."""
+    p_bar, _ = relative_liabilities(liabilities, external_liabilities)
+    ext = np.asarray(external_liabilities, dtype=float)
+    p = np.asarray(payments, dtype=float)
+    return np.where(p_bar > 0, p * ext / np.where(p_bar > 0, p_bar, 1.0), 0.0)
+
+
 def picard_clearing(liabilities: np.ndarray, external_assets: np.ndarray,
-                    rtol: float = 1e-12, max_iter: int = 100_000) -> np.ndarray:
+                    rtol: float = 1e-12, max_iter: int = 100_000,
+                    external_liabilities: np.ndarray | None = None) -> np.ndarray:
     """Reference solver: Picard iteration from p_bar (decreases to the greatest clearing vector).
 
     Used in tests to cross-check `eisenberg_noe`. Tolerance is relative to max(p_bar).
     """
-    L, e = _validate(liabilities, external_assets)
-    p_bar, Pi = relative_liabilities(L)
+    L, e, ext = _validate(liabilities, external_assets, external_liabilities)
+    p_bar, Pi = relative_liabilities(L, ext)
     scale = max(float(p_bar.max(initial=0.0)), 1.0)
     p = p_bar.copy()
     for _ in range(max_iter):
@@ -49,11 +78,14 @@ def picard_clearing(liabilities: np.ndarray, external_assets: np.ndarray,
 
 
 def eisenberg_noe(liabilities: np.ndarray, external_assets: np.ndarray,
-                  tol: float = 1e-9, max_iter: int = 10_000) -> np.ndarray:
+                  tol: float = 1e-9, max_iter: int = 10_000,
+                  external_liabilities: np.ndarray | None = None) -> np.ndarray:
     """Greatest clearing payment vector.
 
     liabilities[i, j]: nominal amount bank i owes bank j (zero diagonal), CHF mn.
     external_assets[i]: value of i's non-interbank assets after the shock, CHF mn (may be negative).
+    external_liabilities[i] (optional, ADR-0018): amount i owes the external creditor EXT, CHF mn; it
+    enters p_bar, and EXT's share of p_i leaves the network (module docstring).
     Returns p with 0 <= p <= p_bar solving p = min(p_bar, max(0, e + Pi^T p)).
 
     Algorithm: active-set version of the fictitious-default method (Eisenberg & Noe 2001, sec. 3),
@@ -65,8 +97,8 @@ def eisenberg_noe(liabilities: np.ndarray, external_assets: np.ndarray,
     case where the clearing vector can be non-unique), it falls back to Picard iteration from p_bar,
     which converges monotonically to the greatest clearing vector.
     """
-    L, e = _validate(liabilities, external_assets)
-    p_bar, Pi = relative_liabilities(L)
+    L, e, ext = _validate(liabilities, external_assets, external_liabilities)
+    p_bar, Pi = relative_liabilities(L, ext)
     n = len(e)
     scale = max(float(p_bar.max(initial=0.0)), 1.0)
     p = p_bar.copy()
@@ -89,9 +121,9 @@ def eisenberg_noe(liabilities: np.ndarray, external_assets: np.ndarray,
             try:
                 p[D] = np.linalg.solve(A, b)
             except np.linalg.LinAlgError:
-                return picard_clearing(L, e, max_iter=max_iter)
+                return picard_clearing(L, e, max_iter=max_iter, external_liabilities=ext)
         p = np.clip(p, 0.0, p_bar)
     residual = np.minimum(p_bar, np.maximum(0.0, e + Pi.T @ p)) - p
     if np.max(np.abs(residual), initial=0.0) > tol * scale:
-        return picard_clearing(L, e, max_iter=max_iter)
+        return picard_clearing(L, e, max_iter=max_iter, external_liabilities=ext)
     return p

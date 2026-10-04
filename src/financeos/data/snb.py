@@ -156,3 +156,90 @@ def load_bank_list(path: str | Path, sheet: str) -> dict[str, ListedBank]:
         out[r["A"]] = ListedBank(r["A"], r.get("B", ""), GROUP_BY_LIST_NAME[cat], r.get("E", ""),
                                  r.get("G", ""), r.get("H", ""))
     return out
+
+
+# Interbank lines in babilpobgua split by INLANDAUSLAND: T = total, I = domestic, A = foreign (ADR-0018).
+INTERBANK_CLAIMS = "FBA"  # Amounts due from banks
+INTERBANK_LIABILITIES = "VBA"  # Amounts due to banks
+
+
+@dataclass(frozen=True)
+class DomesticShares:
+    """Domestic shares of interbank positions per SNB bank category (ADR-0018 point 1).
+
+    Values in CHF mn read from the parent-company cube babilpobgua (dimension INLANDAUSLAND, items I and T)
+    for one year. ``claims_*`` = FBA (due from banks), ``liabilities_*`` = VBA (due to banks). Keys are
+    SNB category codes (``SNB_CATEGORIES``) plus ``ALL_BANKS`` (A30). A share is domestic / total.
+    """
+
+    year: str
+    source: str
+    claims_domestic: dict[str, float]
+    claims_total: dict[str, float]
+    liabilities_domestic: dict[str, float]
+    liabilities_total: dict[str, float]
+
+    def claims_share(self, code: str) -> float:
+        return _share(self.claims_domestic, self.claims_total, code)
+
+    def liabilities_share(self, code: str) -> float:
+        return _share(self.liabilities_domestic, self.liabilities_total, code)
+
+    def as_dict(self) -> dict[str, object]:
+        """Provenance record: source, year, per-category values and shares (CHF mn, decimals)."""
+        codes = list(self.claims_total)
+        return {
+            "source": self.source, "year": self.year,
+            "dimension": "INLANDAUSLAND I/T", "claims_item": INTERBANK_CLAIMS,
+            "liabilities_item": INTERBANK_LIABILITIES,
+            "categories": {c: {"claims_domestic": self.claims_domestic[c],
+                               "claims_total": self.claims_total[c],
+                               "claims_share": self.claims_share(c),
+                               "liabilities_domestic": self.liabilities_domestic[c],
+                               "liabilities_total": self.liabilities_total[c],
+                               "liabilities_share": self.liabilities_share(c)} for c in codes},
+        }
+
+
+def _share(dom: dict[str, float], tot: dict[str, float], code: str) -> float:
+    if code not in tot:
+        raise SnbError(f"no interbank values for SNB category {code!r}")
+    # A category with no interbank position has no share; 0 is harmless because every node of that
+    # category then has a zero position too (checked against the cube by ``domestic_shares``).
+    return dom[code] / tot[code] if tot[code] > 0 else 0.0
+
+
+def domestic_shares(cube_path: str | Path, year: int | str, rtol: float = 1e-9) -> DomesticShares:
+    """Read FBA/VBA domestic and total values per SNB category from babilpobgua for ``year``.
+
+    Checks (any failure raises ``SnbError``): every category and A30 published for I, A and T;
+    0 <= I <= T; I + A = T; the categories add up to A30 (all within ``rtol``, relative to the total).
+    """
+    path = Path(cube_path)
+    cube = load_cube(path)
+    y = str(year)
+    codes = [c for c, _, _ in SNB_CATEGORIES] + [ALL_BANKS]
+    out: dict[str, dict[str, float]] = {}
+    for item in (INTERBANK_CLAIMS, INTERBANK_LIABILITIES):
+        for io in ("I", "A", "T"):
+            vals = {}
+            for c in codes:
+                key = (y, item, io, c)
+                if key not in cube:
+                    raise SnbError(f"{path.name}: {item} {io} {c} {y} not published")
+                vals[c] = cube[key]
+            out[f"{item}{io}"] = vals
+        for c in codes:
+            dom, frg, tot = out[f"{item}I"][c], out[f"{item}A"][c], out[f"{item}T"][c]
+            tol = rtol * max(abs(tot), 1.0)
+            if dom < -tol or dom > tot + tol or abs(dom + frg - tot) > tol:
+                raise SnbError(f"{path.name}: {item} {c} {y}: domestic {dom}, foreign {frg}, total {tot} "
+                               "inconsistent")
+        for io in ("I", "T"):
+            parts = sum(out[f"{item}{io}"][c] for c in codes[:-1])
+            whole = out[f"{item}{io}"][ALL_BANKS]
+            if abs(parts - whole) > rtol * max(abs(whole), 1.0):
+                raise SnbError(f"{path.name}: {item} {io} {y}: categories sum to {parts}, A30 is {whole}")
+    return DomesticShares(year=y, source=path.name,
+                          claims_domestic=out["FBAI"], claims_total=out["FBAT"],
+                          liabilities_domestic=out["VBAI"], liabilities_total=out["VBAT"])

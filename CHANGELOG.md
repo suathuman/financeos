@@ -2,6 +2,23 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- M2 reconstruction follow-up (ADR-0020, ADR-0021; spec 03 sections 5.0, 5.2a, 5.4). Domestic interbank
+  marginals of ADR-0018: `data.snb.domestic_shares` reads FBA/VBA domestic and total values per SNB category
+  from the committed babilpobgua cube (checks I + A = T, categories = A30); `interbank_marginals(table,
+  shares, method)` with `creditor_exact` (main: network = domestic claims T_A, the rest of every bank's
+  liabilities to banks owed to the external creditor EXT), `debtor_exact` and `proportional` (old
+  placeholder) as robustness; `InterbankMarginals.provenance()`. **Behaviour change:** the default is no
+  longer the proportional rescaling (factor 0.5186 on 2025 data); the main network volume is 114'150 CHF
+  mn and 275'067 CHF mn are owed to EXT. `engine.clearing`: optional `external_liabilities` (EXT column,
+  never defaults) and `external_payments`; bit-identical without EXT. `data.build` builds all three
+  marginals and writes them to `manifest.json["interbank"]` and report section 6 (regenerated).
+  ACvP-prior sparse benchmark `acvp_sparse` / `acvp_sparse_details` (`ACvPParams`, `ACVP_BASE` fixed in
+  ADR-0020; Metropolis, deletions and partial loading implemented and tested, inactive in the base set),
+  `_sparse_fill(start=...)` exact completion, `band_networks` (maxent, ACvP, greedy, draws). Config:
+  required `network.marginals`, method `acvp`; robustness rows `network_acvp_only`,
+  `network_marginals_debtor_exact`, `network_marginals_proportional`. Example script prints the band with
+  stage-2 share, dominant-node share and a size-gap measure. 27 new tests (343 total). G53 closed; G58-G60
+  opened.
 - M2 theory (ADR-0019, spec section 10): `theory/two_bank_theta.py`, the two-bank model with the
   model-level error theta of ADR-0017 in the large-pool limit (exact failure sets in the coefficient error
   b for fixed M, exact thresholds M*(b) for random M, Mehler expansion for loss moments, explicit-borrower

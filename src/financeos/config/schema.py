@@ -37,8 +37,12 @@ def _unit(name: str, x: float, *, lo_open: bool = False, hi_open: bool = False) 
 
 @dataclass(frozen=True)
 class NetworkConfig:
-    method: Literal["ensemble", "maximum_entropy", "minimum_density"]
+    # ensemble = full band (spec 03 section 5.4); acvp / minimum_density (greedy) / maximum_entropy = one
+    # benchmark only (robustness rows). ADR-0016, ADR-0020.
+    method: Literal["ensemble", "maximum_entropy", "minimum_density", "acvp"]
     draws: int  # number of reconstructed network draws
+    # Interbank marginals (ADR-0018): creditor_exact (main), debtor_exact / proportional (robustness).
+    marginals: Literal["creditor_exact", "debtor_exact", "proportional"]
 
     def __post_init__(self) -> None:
         _check(self.draws >= 1, f"draws must be >= 1, got {self.draws}")

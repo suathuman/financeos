@@ -72,3 +72,6 @@ Consequence: our `minimum_density` is a greedy sparse benchmark in the ACvP spir
 algorithm. It is reported under that name. A variant with the ACvP selection prior (exact marginals kept)
 is added as the main sparse benchmark (build plan M2 task), and the greedy stays as a second sparse
 benchmark in the band.
+
+Implemented 2026-10-04: the ACvP-prior variant is ADR-0020 (main sparse benchmark); point 6 (proportional
+rescaling) survives only as the `proportional` robustness method of ADR-0018 point 4b.

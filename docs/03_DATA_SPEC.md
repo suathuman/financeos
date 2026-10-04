@@ -52,17 +52,34 @@ a_i (row sums) and liabilities l_j (column sums), CHF mn. X[i, j] = lending from
 (`financeos.network.reconstruct`, ADR-0016) returns X >= 0 with zero diagonal and both marginals exact
 (up to RAS tolerance 1e-10 x total). A reconstruction is never presented as observed exposures.
 
-5.0 Inputs and feasibility. `interbank_marginals(bank table)` takes every row of the section 7 table
-(sample banks and rest-of-system nodes, table order, anonymous labels), errors on a missing value (no
-node is dropped silently) and rescales liabilities to total assets with `reconcile_totals`; the factor is
-returned and must be recorded with every result (G53). Feasible iff totals match (rtol 1e-9) and
-a_i <= T - l_i, l_j <= T - a_j for every node (no node needs to lend to itself); otherwise ValueError.
-Admissible pairs: i != j, a_i > 0, l_j > 0. Density = links / admissible pairs.
+5.0 Inputs and feasibility (ADR-0018, ADR-0021). `interbank_marginals(bank table, shares, method)` takes
+every row of the section 7 table (sample banks and rest-of-system nodes, table order, anonymous labels)
+and errors on a missing value (no node is dropped silently). The network holds **domestic** interbank
+positions only:
+- `shares = financeos.data.snb.domestic_shares(babilpobgua.csv, year)`: per SNB category the domestic
+  share of amounts due from banks (FBA, INLANDAUSLAND I / T) and due to banks (VBA, I / T), read from the
+  committed cube with consistency checks. Node i (category c): domestic claims a_i = due_from_banks_i x
+  FBA_c I/T, domestic liabilities l_i = due_to_banks_i x VBA_c I/T [ASSUMPTION: one share per category];
+  for a rest node this equals the category's domestic value minus the sample banks' estimates.
+  T_A = sum a_i, T_L = sum l_i (2025: T_A < T_L, report section 6); T_A > T_L raises.
+- `creditor_exact` (main): network row sums a_i, column sums l_i x T_A / T_L. The external creditor node
+  EXT (no balance sheet, never defaults) is owed l_i (1 - T_A / T_L) plus all foreign liabilities to
+  banks; foreign claims on banks are external assets. Reported lines are only split, never changed.
+- `debtor_exact` (robustness, ADR-0018 4a): column sums l_i, row sums a_i x T_L / T_A; the added claims
+  are reclassified from the bank's non-interbank assets (`asset_reclass`); foreign liabilities -> EXT.
+- `proportional` (robustness, ADR-0018 4b = old placeholder): reported totals, liabilities rescaled to
+  total assets with `reconcile_totals`, no EXT.
+`InterbankMarginals.provenance()` (method, T_A, T_L, factor, category shares, per-node EXT amounts) is
+written to the bank-table manifest and must be recorded with every result. Feasible iff totals match
+(rtol 1e-9) and a_i <= T - l_i, l_j <= T - a_j for every node (no node needs to lend to itself);
+otherwise ValueError. Admissible pairs: i != j, a_i > 0, l_j > 0. Density = links / admissible pairs.
+In clearing (`engine.clearing`, spec 01) EXT is a creditor column: p_bar_i = sum_j L_ij + ext_i.
 
 5.1 Maximum entropy (Upper & Worms 2004 style): RAS/IPF from the prior a_i l_j / T on all off-diagonal
 pairs. Positive on every admissible pair (density 1); spreads exposures, tends to understate contagion.
 
-5.2 Minimum density (Anand, Craig & von Peter 2015 style; algorithm fidelity [VERIFY], G54):
+5.2 Greedy sparse benchmark `minimum_density` (second sparse benchmark; greedy in the ACvP spirit, not
+the ACvP algorithm, see ADR-0016 amendment):
 1. Remaining volumes r_i = a_i, s_j = l_j. Repeat: among pairs i != j with r_i > 0 and s_j > 0 book the
    largest possible exposure x = min(r_i, s_j) (ties: lowest row-major index), r_i -= x, s_j -= x. Each
    booking exhausts a row or a column, so at most (number of non-zero marginals - 1) links.
@@ -74,7 +91,19 @@ pairs. Positive on every admissible pair (density 1); spreads exposures, tends t
    possible exposure; the fill with the fewest links wins (ties keep step 1). Default R = 0 (fully
    deterministic). Exact marginals: no penalty trade-off between sparsity and marginal fit (ADR-0016).
 The minimum-link problem is NP-hard in general, so the result is a sparse upper bound on the true minimum.
-Concentrates exposures; tends to overstate contagion.
+Concentrates exposures; tends to overstate contagion. Favours large-large pairs.
+
+5.2a ACvP-prior sparse benchmark `acvp_sparse` (main sparse benchmark, ADR-0020; Anand, Craig & von Peter,
+Bundesbank DP 02/2014, Algorithm 1, pages [VERIFY] G58):
+1. Stage 1: propose (i, j), i != j, AD_i > 0, LD_j > 0 (unallocated volumes) with probability proportional
+   to max(AD_i / LD_j, LD_j / AD_i) (favours pairs of different size); book lambda x min(AD_i, LD_j); with
+   probability epsilon also delete one random existing link; Metropolis acceptance on
+   V = -c links - sum alpha (AD_i / T)^2 - sum delta (LD_j / T)^2; stop at stop_share of the volume.
+2. Stage 2: complete the residual exactly (5.2 steps 1-2 from the stage-1 matrix). Stop reason and the
+   share placed by stage 2 are reported (`acvp_sparse_details`).
+3. `trials` runs from one generator seeded with `seed`; fewest links wins (ties: first). Base parameters
+   `ACVP_BASE` (fixed in ADR-0020): lambda = 1, stop_share = 0.999, c = 0, theta = inf, epsilon = 0,
+   alpha = delta = 1, trials = 100.
 
 5.3 Ensemble (`ensemble(a, l, K, seed)`): K admissible networks with link counts between the benchmarks.
 Draw k: stratified u_k = (k + U_k) / K, target links L_k = ceil(L_md + u_k (L_me - L_md)) where L_md =
@@ -84,7 +113,8 @@ a_i l_j (maximum entropy given the sampled pattern). The union of exact fills ca
 admissible matrix, so RAS converges on it. One generator seeded once per call: same marginals, K and seed
 -> bit-identical draws. The benchmarks are not in the list.
 
-5.4 Reporting. Every network-dependent result is a band: the range over both benchmarks and all K draws.
+5.4 Reporting. Every network-dependent result is a band: the range over maxent, the ACvP-prior sparse
+benchmark, the greedy sparse benchmark and all K draws (`band_networks`, ADR-0020 point 6).
 Whether the benchmarks are the extremes of an outcome is reported, not assumed (contagion need not be
 monotone in density).
 

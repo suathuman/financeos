@@ -6,5 +6,8 @@ variants:
   - {name: linear_firesale, firesale: {price_impact_form: linear}}
   - {name: horizon_T24, time: {steps: 24}}
   - {name: network_maxent_only, network: {method: maximum_entropy}}
-  - {name: network_mindensity_only, network: {method: minimum_density}}
+  - {name: network_mindensity_only, network: {method: minimum_density}}   # greedy sparse benchmark
+  - {name: network_acvp_only, network: {method: acvp}}                    # ACvP-prior sparse (ADR-0020)
+  - {name: network_marginals_debtor_exact, network: {marginals: debtor_exact}}   # ADR-0018 point 4a
+  - {name: network_marginals_proportional, network: {marginals: proportional}}   # ADR-0018 point 4b
   - {name: shock_size_sweep, sweep: {shock.size_bp: [100, 200, 300], shock.housing_drop: [0.10, 0.15, 0.25]}}  # G42
