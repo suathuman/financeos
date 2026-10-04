@@ -266,6 +266,12 @@
   no number from it is reported. Stated in advance: at approval share 0.97 screening matters little (G90).
   G64-G67, G76, G77 closed; G89, G90 opened. `make check` green: 680 tests.
 
+- 2026-10-04 local (no credit): ADR-0039 housing and AI-signal parameters from a second source round (quotes
+  checked in the downloaded documents, SNB mortgage cube fetched). Stated in advance: with o at its lower bound
+  the credit-growth feedback on house prices is tiny, and with s_sell = 0 the AI-signal channel sells nothing
+  at the base; Swiss evidence (SNB FSR 2009, 2020) shows almost no lending cut in 2008 and 2020. tau_AI has no
+  source (G83): runs with the AI channel need a labelled sweep. `make check` green: 681 tests.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
