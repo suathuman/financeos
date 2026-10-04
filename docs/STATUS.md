@@ -254,6 +254,11 @@
   sales, runs and AI signal; with them not guaranteed (G98; `scripts/housing_monotonicity_search.py`, 300 trials,
   no counterexample, not a proof). Design rows G97. Pilot grid not run. `make check` green: 678 tests.
 
+- 2026-10-04 local review of PR #16 (no credit): ADR-0040 read. Collateral LGD formula (shortfall share
+  max(0, 1 - (1 - c) h / LTV)) and additive anchoring at the observed LGD checked; housing_drop acting on both
+  PD (factor loading) and LGD (collateral) is intended, not double counting. `make check` green locally (678).
+  Merged.
+
 ## Next
 - Gate G1: invariants and nesting test pass; open item is the bank-table extension (20-30 banks, G43) and its
   reconciliation report. Ask Suat whether G1 can be signed off on the 10-bank table.
