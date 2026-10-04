@@ -1,0 +1,10 @@
+setting,cell,replications,tests,rejection_rate_per_network,mc_se_if_independent,min_network_rate,argmin,max_network_rate,argmax,decision_rate_one_cell,decision_rate_holm_family,labels
+"confirmatory shape: 200 seeds, 11 alphas",rate,1000,23000,0.06,0.007509993342,0.056,draw_005,0.062,draw_001,0.057,,
+"confirmatory shape: 200 seeds, 11 alphas",combined,1000,23000,0.04743478261,0.006721958346,0.045,draw_008,0.049,draw_014,0.045,,funding_drop unsourced (G114)
+"pilot shape: 20 seeds, 3 alphas",rate,1000,23000,0.04460869565,0.006528304521,0.042,draw_007,0.047,acvp,0.042,,
+"pilot shape: 20 seeds, 3 alphas",combined,1000,23000,0.05073913043,0.006940077167,0.048,draw_008,0.053,greedy,0.049,,funding_drop unsourced (G114)
+"primary seed count: 1000 seeds, 3 alphas (pool limit)",rate,1000,23000,0.03673913043,0.005948896261,0.035,draw_009,0.039,draw_001,0.035,,
+"primary seed count: 1000 seeds, 3 alphas (pool limit)",combined,1000,23000,0.03556521739,0.00585664859,0.034,draw_000,0.037,draw_002,0.035,,funding_drop unsourced (G114)
+"confirmatory shape: 200 seeds, 11 alphas",rate+combined,1000,,,,,,,,,0.04,funding_drop unsourced (G114)
+"pilot shape: 20 seeds, 3 alphas",rate+combined,1000,,,,,,,,,0.047,funding_drop unsourced (G114)
+"primary seed count: 1000 seeds, 3 alphas (pool limit)",rate+combined,1000,,,,,,,,,0.026,funding_drop unsourced (G114)

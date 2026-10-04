@@ -51,8 +51,18 @@ The rule ADR-0048 fixed is implemented literally; every free point is either for
 bootstrap draws) or keeps the earlier conventions (contiguous halves, ties to the larger alpha, +1 in p). The
 re-check uses fresh replication streams on the same pool, so it tests the code, not a copy of the proposal run.
 
-## Result (run `g99_size_v2`)
-Filled from `docs/results/g99_size_v2/report.md` after the run.
+## Result (run `g99_size_v2`, git 8c70533; numbers copied from `docs/results/g99_size_v2/report.md`)
+1,000 replications per setting, B = 9999, rejection = p <= 0.05; bound = 0.05 + 2 SE of each rate.
+- **Size kept in every setting** (the acceptance rule of pt 4): per-network rate 0.060 (rate) / 0.047 (combined) at
+  200 seeds x 11 alphas, bounds 0.065 / 0.063; 0.045 / 0.051 at 20 x 3 (bounds 0.063 / 0.064); 0.037 / 0.036 at
+  1,000 x 3 (bounds 0.062 / 0.062). One-cell decision rule (>= 80% of 20 draws): 0.035-0.057; two-cell Holm family
+  0.026-0.047. Per-network rates lie within 0.006 of each other (the draws reject almost together, as in v1).
+- **Power** (planted gap W(1) - W(0.5) = k sd / sqrt(200), 500 replications, per-network rate): 200 seeds x 11
+  alphas: k = 4 found in 0.53 (rate) / 0.58 (combined), k = 2 in 0.14 / 0.14 (v1 single-split proposal: 0.58 /
+  0.59 and 0.14 / 0.14); 1,000 seeds x 3 alphas: k = 2 in 0.71 / 0.68, k = 1 in 0.26 / 0.31, k = 4 in 1.00. The
+  two shapes differ in alphas as well as seeds (fewer alphas = less selection noise on half A), so the gain is
+  not from the seeds alone; 1,000 seeds x 11 alphas does not fit in the 4,000-seed pool (G115).
+- G99 closes: the pre-registered test, as amended, holds its size on the engine null.
 
 ## Consequences
 G99 closes if every setting is within the bound. The pre-registration's operational rule now describes the
