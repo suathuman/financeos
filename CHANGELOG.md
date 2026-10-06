@@ -18,6 +18,8 @@ All notable changes. Semantic versioning. Dates in ISO format.
   archived as `docs/results/rq2_runtime_v2/`. G114: `caveats` column "funding_drop unsourced (G114)" on every
   liquidity / combined row of every table, in figure titles and report headers; `CAVEATS.md` next to older
   archives. Pre-registration: "Proposed for freeze" rewritten (not frozen).
+- ADR-0044: funding-shock size sourced (CS October 2022, FINMA 2023): `shock.funding_drop` 0.20 -> 0.0625 per
+  weekly step, rows 0.075 / 0.2311; derived in `scripts/calibrate_parameters.py`, pinned by a test. G114 closed.
 - Review of PR #20: ADR-0048 (decisions after the pilot: single-split P2 test, theta of the primary cells, base
   and stress tiers, rq2 theta; G114 funding shock unsourced). Portable CPU count in the experiment CLI (macOS).
 - M3 pilot grid run + runtime extrapolation + G99 size check (ADR-0045 pilot grid / experiment CLI / seed registry,

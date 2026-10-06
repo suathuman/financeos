@@ -36,6 +36,7 @@ def test_base_values_equal_the_mapping(calib):
         "mortgage.default_threshold": m.default_threshold, "corporate.default_threshold": c.default_threshold,
         "macro_per_bp": m.macro_per_bp, "macro_per_housing_drop": m.macro_per_housing_drop,
         "deposit_run.outflow_share": cfg.deposit_run.outflow_share, "firesale.depth": cfg.firesale.depth,
+        "shock.funding_drop": cfg.shock.funding_drop,
     }
     for key, value in pairs.items():
         assert value == pytest.approx(got[key], rel=1e-9), key
@@ -56,6 +57,9 @@ def test_mapping_rules(calib):
     assert math.exp(-got["system_holdings_chf_mn"] / got["firesale.depth"]) == pytest.approx(0.5)
     # weekly outflow compounds to the 30-day LiqO rate
     assert 1 - (1 - got["deposit_run.outflow_share"]) ** (30 / 7) == pytest.approx(calib.RUNOFF_30D)
+    # funding shock: one weekly step of the CS October 2022 outflow compounds back to 92 / 370 (ADR-0044)
+    weeks = calib.OCT_DAYS / 7
+    assert 1 - (1 - got["shock.funding_drop"]) ** weeks == pytest.approx(92 / 370)
 
 
 def test_threshold_reproduces_the_reported_pd(calib):

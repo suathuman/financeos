@@ -33,7 +33,7 @@ shocks:
   # (rising rates + sharp residential/commercial real-estate price falls). Magnitudes below are OURS.
   rate_bp: 200                          # [ASSUMPTION] swept in robustness; SNB gives no number
   housing_drop: 0.15                    # [ASSUMPTION] swept in robustness; SNB gives no number
-  funding_drop: 0.20                    # [ASSUMPTION]
+  funding_drop: 0.06251448845           # ADR-0044: CS Oct 2022, 92/370 in 31 days -> 1 week (FINMA 2023 pp. 34, 63)
 calibration_targets:                    # SNB FSR 2026, end-2025, verified 2026-10-03 (PDF, printed pages)
   source: "https://www.snb.ch/public/asset/en/www-snb-ch/publications/financial-stability-report/2026/stabrep_2026/publications0_en/stabrep_2026.en.pdf"
   dfb_loans_share_of_assets: 0.69       # Table 4 p. 30, domestically focused banks

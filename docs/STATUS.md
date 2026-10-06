@@ -358,13 +358,17 @@
     the older archives. Pre-registration "Proposed for freeze" rewritten; nothing frozen.
   - Gaps: G99, G112 closed; G110 narrowed; G114 labelling done (source still open); G115, G116 opened.
     `make check` green: 801 tests.
+- 2026-10-04 local (no credit): G114 closed by ADR-0044. Funding shock sourced: FINMA CS report (p. 34 base CHF
+  370bn, p. 63 October 2022 outflow CHF 92bn), CS 1Q23 release, SVB 10-K and Fed review, all CHECKED on the page.
+  Base `funding_drop` 0.0625 per week (was 0.20, unsourced); rows 0.075 and 0.2311. With the base no node fails at
+  step 1 (checked on one liquidity run). `pilot_v1` outputs keep the label "funding_drop unsourced".
 
 ## Next
 - Suat: G116 (stress tier empty) and the freeze options in `docs/preregistration.md` "Proposed for freeze";
   optionally G115 (size at 1,000 x 11, about 1-2 h cloud).
 - Then (M4): equilibrium / optimum / EXT; extend the cross-check when default costs propagate (ADR-0024, G67).
 - Gate G1: open item is the bank-table extension (20-30 banks, G43, local, ADR-0044 and G105-G109 reserved).
-- Local: G114 funding-shock source; G89 / G91 (CHF depth, Swiss LTV and forced-sale data); G90 (mortgage
+- Local: G89 / G91 (CHF depth, Swiss LTV and forced-sale data); G90 (mortgage
   approval share); G60; G69; G85 (public-signal run threshold); G83 (tau_AI).
 - Open from M3: G74 (monotonicity), G75 (RAS forced zeros).
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
