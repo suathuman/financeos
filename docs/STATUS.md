@@ -363,6 +363,16 @@
   Base `funding_drop` 0.0625 per week (was 0.20, unsourced); rows 0.075 and 0.2311. With the base no node fails at
   step 1 (checked on one liquidity run). `pilot_v1` outputs keep the label "funding_drop unsourced".
 
+- 2026-10-06 local audit (no credit), `docs/AUDIT_2026-10-06.md`: no code error; base calibration consistent
+  with the SNB's qualitative stress results for large banks; the pilot's "no credit-driven failure, small AI
+  effect" follows from three modelling choices (AI acts only on accept / reject at a = 0.97; failure at zero net
+  worth; only the 10 largest banks). With f_E = 8% of RWA failures start at factor 3.4 instead of 4.5
+  (`scripts/audit_2026_10_06.py`). The PD-bias channel (shared model understates PDs, so capital, provisions and
+  limits of all adopters together) is missing; sources checked. `pilot_v2_f0625` (pilot_v2 with the ADR-0044
+  funding shock, rule unchanged): stress tier selects one combined row vector (q 0.9999, approval 0.97, illiquid
+  depth, run-off 10%, trigger 0.128; median share 0.38); rate and housing none. G114 caveat now only for an
+  unsourced funding_drop. Freeze and G116 on hold until Suat decides the audit's next steps.
+
 ## Next
 - Suat: G116 (stress tier empty) and the freeze options in `docs/preregistration.md` "Proposed for freeze";
   optionally G115 (size at 1,000 x 11, about 1-2 h cloud).

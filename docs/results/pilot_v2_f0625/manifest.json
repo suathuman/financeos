@@ -1,0 +1,472 @@
+{
+ "abri_windows": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12
+ ],
+ "bootstrap": {
+  "resamples": 999,
+  "seed": 3000000
+ },
+ "command": "python -m financeos.experiments run experiments/configs/pilot_v2_f0625.yaml --workers 9",
+ "config": {
+  "adoption": {
+   "alpha": 0.0,
+   "assignment": "by_size"
+  },
+  "ai_signal": {
+   "lending_cut": 0.082,
+   "noise_scale": 0.283803028857,
+   "reaction_threshold": null,
+   "securities_sale": 0.0
+  },
+  "channels": {
+   "ai_signal": false,
+   "clearing": true,
+   "default_costs": true,
+   "firesale": true,
+   "housing": true,
+   "run": true
+  },
+  "contagion": "eisenberg_noe",
+  "credit": {
+   "accuracy_gain": 0.3,
+   "beta_spread": 0.1,
+   "corporate": {
+    "approval_share": 0.97,
+    "default_threshold": 3.120564135,
+    "lgd": 0.309,
+    "macro_loading": 0.3855673583,
+    "macro_per_bp": 0.007725580765,
+    "macro_per_housing_drop": 10.30077435
+   },
+   "loss_steps": 1,
+   "macro_sd": 0.0,
+   "mortgage": {
+    "approval_share": 0.97,
+    "default_threshold": 3.552059164,
+    "lgd": 0.21,
+    "macro_loading": 0.3,
+    "macro_per_bp": 0.007725580765,
+    "macro_per_housing_drop": 10.30077435
+   },
+   "providers": 1,
+   "rho_A": 0.8,
+   "sigma_H": 0.8,
+   "theta": 0.2
+  },
+  "deposit_run": {
+   "capital_threshold": 0.08,
+   "on_public_signal": false,
+   "outflow_share": 0.02428439204,
+   "signal_threshold": null
+  },
+  "experiment": {
+   "bootstrap": {
+    "resamples": 999,
+    "seed": 3000000
+   },
+   "label": "stress_alpha0",
+   "mc_applicants": {
+    "m": 10000,
+    "seed": 1000000
+   },
+   "network_seed": 1000000,
+   "role": "pilot",
+   "run_id": "pilot_v2_f0625",
+   "seed_start": 3000000,
+   "unsourced": []
+  },
+  "failure": {
+   "deadweight_cost_rate": 0.1,
+   "solvency_threshold": 0.0
+  },
+  "firesale": {
+   "depth": 345808.5619,
+   "impact": 1.0,
+   "price_impact_form": "exponential"
+  },
+  "grid": {
+   "shock.type": [
+    "rate",
+    "housing",
+    "combined"
+   ]
+  },
+  "housing": {
+   "credit_elasticity": 0.12,
+   "ltv": [
+    0.2,
+    0.45,
+    0.55,
+    0.65,
+    0.75,
+    0.85
+   ],
+   "ltv_weights": [
+    0.108454326587,
+    0.122045011956,
+    0.210409117427,
+    0.321813296522,
+    0.199809368863,
+    0.0374688786452
+   ],
+   "origination_rate": 0.000564900384863,
+   "sale_cost": 0.28
+  },
+  "include_rest_of_system": true,
+  "n_banks": 10,
+  "network": {
+   "draws": 20,
+   "intragroup": "parent_removed",
+   "marginals": "creditor_exact",
+   "method": "ensemble"
+  },
+  "outputs": [
+   "L_sys",
+   "F_n",
+   "F_a",
+   "dCredit",
+   "LiqShort",
+   "TTF"
+  ],
+  "policy": "none",
+  "public_signal": {
+   "observable": "price"
+  },
+  "seeds": 50,
+  "shock": {
+   "funding_drop": 0.06251448845,
+   "housing_drop": 0.15,
+   "size_bp": 200,
+   "type": "rate"
+  },
+  "stress_rows": {
+   "approval_share": [
+    {
+     "label": 0.97,
+     "set": {
+      "credit.corporate.approval_share": 0.97,
+      "credit.mortgage.approval_share": 0.97
+     }
+    },
+    {
+     "label": 0.75,
+     "set": {
+      "credit.corporate.approval_share": 0.75,
+      "credit.mortgage.approval_share": 0.75
+     }
+    },
+    {
+     "label": 0.5,
+     "set": {
+      "credit.corporate.approval_share": 0.5,
+      "credit.mortgage.approval_share": 0.5
+     }
+    }
+   ],
+   "firesale_depth": [
+    {
+     "label": "base",
+     "set": {
+      "firesale.depth": 345808.5619
+     }
+    },
+    {
+     "label": "illiquid",
+     "set": {
+      "firesale.depth": 24496.59826
+     }
+    }
+   ],
+   "run_trigger": [
+    {
+     "label": 0.08,
+     "set": {
+      "deposit_run.capital_threshold": 0.08
+     }
+    },
+    {
+     "label": 0.105,
+     "set": {
+      "deposit_run.capital_threshold": 0.105
+     }
+    },
+    {
+     "label": 0.128,
+     "set": {
+      "deposit_run.capital_threshold": 0.128
+     }
+    }
+   ],
+   "runoff_30d": [
+    {
+     "label": 0.1,
+     "set": {
+      "deposit_run.outflow_share": 0.02428439204
+     }
+    },
+    {
+     "label": 0.2,
+     "set": {
+      "deposit_run.outflow_share": 0.05073457339
+     }
+    },
+    {
+     "label": 0.4,
+     "set": {
+      "deposit_run.outflow_share": 0.112363215
+     }
+    }
+   ],
+   "severity": [
+    {
+     "label": "q0.999",
+     "set": {
+      "credit.corporate.macro_per_bp": 0.007725580765,
+      "credit.corporate.macro_per_housing_drop": 10.30077435,
+      "credit.mortgage.macro_per_bp": 0.007725580765,
+      "credit.mortgage.macro_per_housing_drop": 10.30077435
+     }
+    },
+    {
+     "label": "q0.9999",
+     "set": {
+      "credit.corporate.macro_per_bp": 0.009297541214,
+      "credit.corporate.macro_per_housing_drop": 12.39672162,
+      "credit.mortgage.macro_per_bp": 0.009297541214,
+      "credit.mortgage.macro_per_housing_drop": 12.39672162
+     }
+    }
+   ]
+  },
+  "time": {
+   "convergence_tol": 0.0,
+   "steps": 12
+  }
+ },
+ "config_files": [
+  {
+   "path": "experiments/configs/base.yaml",
+   "sha256": "55efa4743b822ccaae4835b48727744d33a0cf7dc6610559dcffc7b1d5a9a97d"
+  },
+  {
+   "path": "experiments/configs/pilot_v2.yaml",
+   "sha256": "05fff2117e0ca9f2946db3a741f9cd54ee663e8289a4c31942e220a1ba9aa4e3"
+  },
+  {
+   "path": "experiments/configs/pilot_v2_f0625.yaml",
+   "sha256": "c1543d21d287ae748fc56d02d6d9cd608a29edab0631039deb251f2af91ba58d"
+  }
+ ],
+ "data": {
+  "bank_table": "fca009f7baf300013f0461fd9d6bc7320721501ef25eaeb471faa3cafceb4c64",
+  "input:banks/bcv.yaml": "ea135795b8b1e8b0532984cd94f6b46352fa5da37f53ad3dc283086f40915eaa",
+  "input:banks/bekb.yaml": "62cd83f16e883a83aed3e4e15e07fa8f91d65b9ccda3e023aa93296d08a5054b",
+  "input:banks/bkb.yaml": "693312612a54076318447f2075eb2d2a6261fa0df792577e9ddcd460bd22852e",
+  "input:banks/lukb.yaml": "0968f4a75ececc4434108c0c0ab3db8719b361bb1bf3eaa95e932f74caf9daa0",
+  "input:banks/migros.yaml": "a072131eb7241f502de8f5f7fb1c7100c2b7597f2bf2bee6b701b03eef492d19",
+  "input:banks/postfinance.yaml": "3c68b162bd56e5c1aadeccb834d264242add5e1b603c3c79403fa0198a7efac3",
+  "input:banks/raiffeisen.yaml": "70e4a64012f3788d55d339ca2f339dc70cc4a1f4aace162c07438a6486f3639a",
+  "input:banks/sgkb.yaml": "e7b2de8aa1f1a03c57649d21c42c7aac227bc9c79a8d8477afe4650458ca44f0",
+  "input:banks/snb_list_2025.yaml": "91dd137ad8d7541c2b59d242d54680a6295c669d8e39f6b0c526567dce5801f0",
+  "input:banks/ubs_ch.yaml": "0d7cee1b3620dfee3680532f01a85dc5660ab5d590d846e12a3bbe6e1940fa37",
+  "input:banks/verification.json": "ecd84e2219172368e50568751ce11dea331d5d4ca87d8e49fa7355f327208a52",
+  "input:banks/zkb.yaml": "2dfa18c1e5aa371fc4a93dc6ff557c5e81dcb8469539b3bd5fa86efafb594feb",
+  "input:snb/babilhypisdpua.csv": "1391f699f5ff04568902620ae287e2db175263dbed04c74eb33f645dc39d741d",
+  "input:snb/babilpobgka.csv": "7163b6dfd0634c8dcd2aa5a3873905b0543900c65595eb5f1480f423722468db",
+  "input:snb/babilpobgua.csv": "895b66101e0774b4c9ba2118c881948983c150f24f55cbb04b8a06188bf8136e",
+  "input:snb/bastrbwa.csv": "0d2d96ff92074a0913ce0b0857a390653decf49096feb4eb3266c20204ae04ec",
+  "input:snb/verzbanken.en.xlsx": "ff91654a7b0c2980b472b8f5ce1bd9067220167db9cdbc3b8aa5fbd7e1191b9f",
+  "input:snb/verzbankenkonzern.en.xlsx": "56a27a58cbb3a5011baf5014103db677808be964a79a43a3198748faa6dc68b1"
+ },
+ "files": {
+  "cells.csv": {
+   "bytes": 32362,
+   "sha256": "3c7bb84f6a373b3b7605f3073d3a9941121ee87ae309fb56da9aa00944d4d7c1"
+  },
+  "contrasts.csv": {
+   "bytes": 1,
+   "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+  },
+  "figures/stress_solvency_share_map.csv": {
+   "bytes": 25364,
+   "sha256": "9918ba000cbb29c748afc0ac31204ef15d7af82ef6c9e6cbbc52f76cfbe3f7f9"
+  },
+  "figures/stress_solvency_share_map.png": {
+   "bytes": 254064,
+   "sha256": "71ade789f80f5a3730fe716bbaafb094a2d070216e3769c6a869f39fa78d3794"
+  },
+  "per_network.csv": {
+   "bytes": 754340,
+   "sha256": "9048d6afe5fb1e6076d679effa926b3fb9a378f9f02aa841f5eec14dad5e0aba"
+  },
+  "report.md": {
+   "bytes": 12835,
+   "sha256": "a941788a22c0ef42615bd9c081a6da5c18e34e904633ff25d7eb9cd43c7f2cf3"
+  },
+  "stress_map.csv": {
+   "bytes": 25364,
+   "sha256": "9918ba000cbb29c748afc0ac31204ef15d7af82ef6c9e6cbbc52f76cfbe3f7f9"
+  },
+  "stress_responsiveness.csv": {
+   "bytes": 383,
+   "sha256": "0542c6568ac176e79332e6d1a70b32d5f91eb66ceba67d52b109b980033c47d5"
+  },
+  "stress_selection.csv": {
+   "bytes": 495,
+   "sha256": "0fca820098b8a41b09adfd986f4cb5d842db711f4d6162c19c4ec0f75db8d727"
+  },
+  "stress_shares.csv": {
+   "bytes": 526775,
+   "sha256": "ad2119b756ca429a16648b5f145576472b2211c23fdd10798dbe84b822aa0d5b"
+  },
+  "summary.csv": {
+   "bytes": 955784,
+   "sha256": "6d5c158aa4d26d06649f5e3af87e7f45859a6914df5e43057d4bf11a75a93446"
+  }
+ },
+ "git": "3c0ab02",
+ "grid": {
+  "shock.type": [
+   "rate",
+   "housing",
+   "combined"
+  ]
+ },
+ "label": "stress_alpha0",
+ "machine": {
+  "cpu_count": 10,
+  "cpu_model": "arm",
+  "cpus_usable": 10,
+  "machine": "arm64",
+  "memory_mb": null,
+  "numpy": "2.5.3",
+  "pandas": "3.0.6",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "python": "3.12.13",
+  "scipy": "1.18.1",
+  "workers": 9
+ },
+ "mc_applicants": {
+  "m": 10000,
+  "seed": 1000000
+ },
+ "n_cells": 324,
+ "n_runs": 372600,
+ "network_seed": 1000000,
+ "networks": {
+  "acvp": "294a768ae3e0bb19d6a5995dc58692ea2f2ea7b275a6a7d8c499c75b9ff43833",
+  "draw_000": "7fef0c96364ddb61e0f0ededdea80f407d94180eaf4a2495f55117c5fb6a3a6e",
+  "draw_001": "d2a07021e8622dff520690e504a8d54316bec1d491a79cfec7aa9fcb3399031c",
+  "draw_002": "f0ad3d19b516aeef7b7e8656581f5837c698f2cc6df95541cf88aeebe1ff853e",
+  "draw_003": "d6d4dbc2a977226cf1b78e91e84d4e833bc7a04415bde5ed28b09538657f24f1",
+  "draw_004": "9fe2e8f8dc0ad7ea56c1cddebd1f74bd9a6edffda59a3b7e71e70d0fbc0f865d",
+  "draw_005": "3e1620c755b2c9d72aa6fb97c197441133278ced4adaa589fe75b83ed8202b6d",
+  "draw_006": "5f4e047946e85b455f1d0c6200cd5160f318817ce2e3dde6880d35104a71382a",
+  "draw_007": "8fdd23d842a77ee41bf982837af03fa5c63abeaad72fee54b647e9a307ff9534",
+  "draw_008": "e93eeb0997a8c4377fd27989f3ca654c7bea3d058e19eaff27e958a013f07fea",
+  "draw_009": "d39368e85699fcd2924d700fe3ceb046918dd44806428a3634c4b67363df47d8",
+  "draw_010": "4579677941cabfa196d8a9cc48ca12cacae66021372f473d6ed02a6e9cea7980",
+  "draw_011": "efae01f20f1fe96b597a8bab63e7b29e1222cb27c4c3f15e48c0d019e8c901b5",
+  "draw_012": "9d831e92e8ea944f94968cbc21eae0c5459eb7f3b491629691dce351ea4d6864",
+  "draw_013": "5d805ac233293f004659b2800e2beafc4b336759b132ebbc801624c30c526e5f",
+  "draw_014": "662613177094437a96e92e98d48a7313ad6aabe4cef80f19934a04acb8706b11",
+  "draw_015": "4fcf9b1f6ddef6524b2437260c888c63a8f91f12d78a40a76bd45506b3194b39",
+  "draw_016": "4c363c0cf668cb97b2f84a3bf39d1353cd6e30a89dcc2b265af7b053886fd72a",
+  "draw_017": "ddd86a3ed3274198e7af42eff8886755fd5badf66c2d6de1ea0fccd61a99eb8f",
+  "draw_018": "3000b5922a37f4650bd787dfde165fdaa1093c5b23befa23b917758a9738f165",
+  "draw_019": "84ec391e27a48635c53936b9624d314d023e06079fca83baf12e4ca6b827731b",
+  "greedy": "68acff2b6a9511e2603729a8be3513f20bf902e5d915545a981a150877ba1ee3",
+  "maxent": "a478edc6df0216f365b83dac49193c6e259f9e96903b58c5976af1414eb031de"
+ },
+ "not_in_git": [
+  "runs.npz"
+ ],
+ "pilot_p2_resamples": 9999,
+ "reproduce": "uv run python -m financeos.experiments run experiments/configs/pilot_v2_f0625.yaml --workers 9",
+ "role": "pilot",
+ "run_id": "pilot_v2_f0625",
+ "runtime": {
+  "mean_seconds_per_run": 0.013189310029515736,
+  "parallel_efficiency": 0.982158757547395,
+  "sum_cell_run_seconds": 4914.336916997563,
+  "sum_cell_summary_seconds": 139.336359762121,
+  "wall_seconds": 571.7194380830042
+ },
+ "seeds": [
+  3000000,
+  3000001,
+  3000002,
+  3000003,
+  3000004,
+  3000005,
+  3000006,
+  3000007,
+  3000008,
+  3000009,
+  3000010,
+  3000011,
+  3000012,
+  3000013,
+  3000014,
+  3000015,
+  3000016,
+  3000017,
+  3000018,
+  3000019,
+  3000020,
+  3000021,
+  3000022,
+  3000023,
+  3000024,
+  3000025,
+  3000026,
+  3000027,
+  3000028,
+  3000029,
+  3000030,
+  3000031,
+  3000032,
+  3000033,
+  3000034,
+  3000035,
+  3000036,
+  3000037,
+  3000038,
+  3000039,
+  3000040,
+  3000041,
+  3000042,
+  3000043,
+  3000044,
+  3000045,
+  3000046,
+  3000047,
+  3000048,
+  3000049
+ ],
+ "spec": "docs/01_SCIENCE_SPEC.md sections 7, 8, 12; ADR-0041, ADR-0042, ADR-0045",
+ "started_utc": "2026-10-06T17:40:46",
+ "state_sha256": "1f35a09167aa4adda873b89272f3a3985a5308b41bb6494cc7b0388d6fbc7916",
+ "stress_rule": {
+  "adr": "ADR-0048 pt 3, ADR-0050",
+  "alpha": 0.0,
+  "band": [
+   0.1,
+   0.9
+  ],
+  "gaps_computed": false,
+  "measure": "median over draw_* of the share of seeds with F_solvency >= 1"
+ },
+ "unsourced": []
+}

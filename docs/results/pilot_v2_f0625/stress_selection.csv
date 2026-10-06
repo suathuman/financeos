@@ -1,0 +1,4 @@
+shock.type,selected,in_band_vectors,severity,approval_share,firesale_depth,runoff_30d,run_trigger,row_index,n_nonbase,median_solvency_share_draws,min_solvency_share_draws,max_solvency_share_draws,note,caveats
+rate,False,0,,,,,,,,,,,"no row vector in band; most severe corner (1,2,1,2,2): median 0, draws 0..0",
+housing,False,0,,,,,,,,,,,"no row vector in band; most severe corner (1,2,1,2,2): median 0, draws 0..0",
+combined,True,3,q0.9999,0.97,illiquid,0.1,0.128,"1,0,1,0,2",3,0.38,0.38,0.38,,
