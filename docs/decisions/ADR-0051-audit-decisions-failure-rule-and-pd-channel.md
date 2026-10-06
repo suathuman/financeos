@@ -71,3 +71,8 @@ supervisors and banks have. Pt 3 prevents freezing a design that the audit showe
 - New gaps: G117 (PD-bias channel design and calibration), G118 (IRB flag per bank and output floor in
   Switzerland), G119 (accounting standard for provisions of Swiss banks). G116 on hold.
 - Next cloud task: the design session of pt 2. Numbering for it: ADR-0052+, G120+.
+
+## Correction (ADR-0053 pt 4)
+Pt 2b: Behn et al.'s IRB PD vs realised default gap is 0.31-1.52 pp (Table II, 2008-2012), not "0.5-1.1 pp";
+the paper attributes it mainly to strategic under-reporting. Rajan, Seru & Vig's 55% is relative to actual defaults
+over 24 months.

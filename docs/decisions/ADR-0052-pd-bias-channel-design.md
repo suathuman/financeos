@@ -307,3 +307,9 @@ Row values g_sys: 0.1429 and 0.5500. Behn's capital gap: 0.76.
    below Behn et al.'s 76%: the 76% is not reproduced by one pool PD per segment. Possible reasons (loan-level PD
    buckets with larger relative gaps at low PDs, other inputs of their computation) are G121 items; nothing is
    tuned to it.
+
+## Amendment (ADR-0053, 2026-10-06, local)
+Pts 5, 8, 9, 10 and 15 are amended by ADR-0053: IRB constants (scaling 1.0, PD floor 0.0005, M 2.5), output and
+mortgage floors 0.725, IRB coverage file, provision mapping, `partial_ratio` / `constant_ratio` capital rows; C1 uses
+reading R-a only with a 24-month to one-year conversion (target 0.0721, ratio 0.45); C2 rows 0.135 / 0.498 from Table
+II, the 76% check on four PD buckets. The "Computation" tables above predate these corrections.

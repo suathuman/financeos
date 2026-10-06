@@ -1,0 +1,39 @@
+# IRB coverage per sample bank at 31.12.2025 (G118, ADR-0053). Values CHF mn, read from each bank's Pillar 3
+# disclosure (the `p3` document of <bank>.yaml, sha256 checked; bkb: inside its `ar` document; ubs_ch: no entity
+# OV1 / CR6). Read by a local session (2026-10-06) and spot-checked cell by cell; page = PDF page index.
+# Not yet read by data.build: the implementation session wires these into the bank table (ADR-0052 pt 9).
+# approach: irb = F-IRB / A-IRB in OV1 lines 3 / 5; sa_only = the disclosure states SA-BIZ only; unknown = no
+# entity-level evidence (treated as standardised, ADR-0052 pt 9). Supervisory slotting (OV1 line 4) is NOT counted
+# as IRB here: it uses supervisory categories, not model PDs (ADR-0053 pt 2).
+banks:
+  bcv:
+    approach: irb
+    rwa_irb: {value: 5072, table: OV1, row: "3 Approche foundation IRB (F-IRB)", page: 9}
+    rwa_total: {value: 19617, table: OV1, row: "29 Total", page: 10}
+    irb_ead_mortgage: {value: 21453, table: CR6, row: "9 Retail: positions couvertes par gage immobilier, Sous-total", column: "d EAD post CRM et post CCF", page: 32}
+    irb_ead_corporate: {value: 5345, table: CR6, row: "7 Entreprises: autres financements (IRB-F), Sous-total", column: d, page: 31}
+    note: "OV1 line 4 supervisory slotting 6,776 (CR10, exposure 11,735, p. 36) excluded; output floor 72.5% applied directly (p. 5: transition of OFR 148e not used)"
+  raiffeisen:
+    approach: irb
+    rwa_irb: {value: 45295, table: OV1, row: "3 F-IRB 20,181 + 5 A-IRB 25,114 (retail, footnote 3)", page: 16}
+    rwa_total: {value: 101966, table: OV1, row: "29 Total", page: 16}
+    irb_ead_mortgage: {value: 200066, table: CR6, row: "11 Retail: grundpfandgesicherte Positionen, Subtotal", column: "d Positionen nach CRM und CCF", page: 38}
+    irb_ead_corporate: {value: 36782, table: CR6, row: "Unternehmen: Spezialfinanzierungen (F-IRB) 24,610 + übrige Finanzierungen (F-IRB) 12,172", column: d, page: 38}
+    note: "CR6 total RWA 45,295 (p. 39) = OV1 lines 3 + 5; output floor 80% applied voluntarily to 31.12.2025, 72.5% from 1.1.2026 (OV1 footnote 7); floor adjustment line 28: 1,842"
+  zkb:
+    approach: irb
+    rwa_irb: {value: 31119, table: OV1, row: "3 F-IRB 20,113 + 5 A-IRB 11,006 (retail, footnote 1)", page: 53}
+    rwa_total: {value: 72359, table: OV1, row: "29 Total", page: 53}
+    irb_ead_mortgage: {value: 76402, table: CR6, row: "9 Retail: grundpfandgesicherte Positionen, Subtotal", column: "d Positionen nach CCF und CRM", page: 95}
+    irb_ead_corporate: {value: 48349, table: CR6, row: "5 Spezialfinanzierungen F-IRB 31,216 + 7 übrige Finanzierungen F-IRB 17,133", column: d, page: 95}
+    note: "group (Konzern) scope: OV1 total equals KM1 line 4a (p. 33)"
+  bekb: {approach: sa_only, evidence: "Kreditrisiko — Standardansatz (SA-BIZ)", page: 4, rwa_total: {value: 16159.205, page: 9}}
+  bkb: {approach: sa_only, evidence: "CR6: nein, keine Anwendung des IRB-Ansatzes (annual report, Offenlegung)", page: 256, rwa_total: {value: 24220.852, page: 259}}
+  lukb: {approach: sa_only, evidence: "CR6 IRB: Positionen nach Positionsklassen und Ausfallwahrscheinlichkeiten — nein", page: 5, rwa_total: {value: 27904.3, page: 9}}
+  migros: {approach: sa_only, evidence: "Die Migros Bank verwendet den IRB-Ansatz nicht.", page: 36, rwa_total: {value: 24812.316, page: 5}}
+  postfinance: {approach: sa_only, evidence: "Keine Anwendung des IRB-Ansatzes", page: 6, rwa_total: {value: 24946, page: 13}}
+  sgkb: {approach: sa_only, evidence: "OV1 line 1 equals line 2 (SA-BIZ); no IRB line or table printed (no explicit sentence)", page: 3, rwa_total: {value: 18953.722, page: 3}}
+  ubs_ch:
+    approach: unknown
+    evidence: "No entity-level OV1 / CR6 (annual report standalone section; UBS Group Pillar 3 2025 book 2 pp. 104-107 has KM1 and SRB only). KM1: RWA 164,062, pre-floor 152,624 (an output-floor add-on applies, so model approaches are used at this entity, but the disclosure does not say which)."
+    page: 39
