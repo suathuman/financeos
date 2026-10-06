@@ -214,6 +214,8 @@ def render_stress(
 
     rt, mach = man["runtime"], man["machine"]
     dims = [d.name for d in cfg.stress_rows]
+    has_cav = "caveats" in fmap.columns
+    flagged = sorted(set(fmap.loc[fmap["caveats"] == G114_LABEL, "shock.type"])) if has_cav else []
     lines = [
         f"# Run `{man['run_id']}` ({man['role']}, label `{man['label']}`) - generated, do not edit",
         "",
@@ -224,8 +226,9 @@ def render_stress(
         "**alpha = 0 in every run** (no bank adopts): no gap W(1) - W(alpha) exists in this run and none is "
         "computed (ADR-0048 pt 3, enforced by `experiments.stress.check_alpha_zero`). Exploratory, pilot "
         "seeds, never a P2 decision. No output names a bank (G52); shares are counts of runs.",
-        f"Caveat: every `combined` row: {G114_LABEL}. The selection counts solvency failures only, so the "
-        "unsourced funding shock cannot pick a cell (ADR-0048 pt 5).",
+        (f"Caveat: every {' / '.join(f'`{x}`' for x in flagged)} row: {G114_LABEL}. " if flagged else
+         "Funding shock: sourced value (ADR-0044); no G114 caveat. ")
+        + "The selection counts solvency failures only (ADR-0048 pt 5).",
         f"Unsourced values in this run: {', '.join(man['unsourced']) or 'none'}.",
         "",
         "## Rule (ADR-0048 pt 3, fixed before this run; implementation ADR-0050)",
@@ -273,7 +276,7 @@ def render_stress(
     lines += md_table(resp, fmt="{:.4g}") + [""]
     row_dims, col_dims = dims[: (len(dims) + 1) // 2], dims[(len(dims) + 1) // 2:]
     for shock in [s for s in ("rate", "housing", "combined") if s in set(fmap["shock.type"])]:
-        cav = f" ({G114_LABEL})" if shock == "combined" else ""
+        cav = f" ({G114_LABEL})" if shock in flagged else ""
         lines += [f"## Failure-share map: {shock}{cav}", "",
                   f"Median over the draws of the solvency-failure share; * = in band. Rows: "
                   f"{' / '.join(row_dims)}; columns: {' / '.join(col_dims)}.", ""]
