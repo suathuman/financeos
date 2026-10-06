@@ -137,3 +137,20 @@ bank books (LUKB publishes tranche shares, not loan shares).
 
 Not found: any published drawdown threshold at which banks de-risk (tau_AI, G83); any share of securities
 sold by commercial banks in a stress episode (net selling not observed in the sources above).
+
+## 8. PD-bias channel (G118-G121, G126; mapping ADR-0053). Access date 2026-10-06, all CHECKED in the documents
+
+| Source | Values | Location | Status |
+| --- | --- | --- | --- |
+| BCBS, An Explanatory Note on the Basel II IRB Risk Weight Functions (2005). https://www.bis.org/bcbs/irbriskweight.pdf | K formula; b(PD) = (0.11852 - 0.05478 log PD)^2; RWA = 12.5 K EAD; M = 2.5; mortgages R = 0.15; no retail maturity adjustment | pp. 10-11, 14-15 | CHECKED |
+| BCBS, Basel II comprehensive version (June 2006). https://www.bis.org/publ/bcbs128.pdf | corporate formula para 272; 1.06 scaling paras 14, 44; PD floor 0.03% paras 285, 331; M 2.5 para 318; mortgages para 328; Annex 5 illustrative risk weights (corporate 114.86% at PD 2%, mortgage 87.94%) | pp. 4, 12, 64, 67, 74, 77-78; Annex 5 PDF p. 293 | CHECKED (Annex 5 reproduced) |
+| BCBS, Basel III: Finalising post-crisis reforms (d424, Dec 2017). https://www.bis.org/bcbs/publ/d424.pdf; CRE31, CRE32 | "the 1.06 scaling factor ... will no longer apply"; PD floor 0.05% corporate (para 68) and retail other than QRRE revolvers (para 121) | p. 2 fn 3; pp. 65, 75 | CHECKED |
+| Capital Adequacy Ordinance (CAO / ERV, SR 952.03), version in force 24.01.2025-31.12.2026. fedlex PDF-A (sha256 a6c5acad...c927) | Art. 45a para 3 let. b output floor 72.5%; Art. 77 para 2 IRB Swiss mortgage floor 72.5% of SA-BIZ; Art. 148e phase-in 60% (2025), 65% (2026), 70% (2027); Art. 77 para 5 IRB rules based on CRE | pp. 28, 55, 91-92 | CHECKED |
+| Pillar 3 disclosures 31.12.2025 of the 10 sample banks (documents and sha256 in `data/external/banks/2025/<bank>.yaml`) | OV1 IRB RWA, CR6 IRB EAD per class; SA-only statements | `data/external/banks/irb_coverage_2025.yaml` (pages per value) | CHECKED (spot-checked cell by cell) |
+| Rajan, Seru & Vig, "The failure of models that predict failure" (WP Aug 2010) | "the mean prediction error of 7.8% reflects an underprediction of about 55% on actual defaults of 13.9%" (2004 vintage); default within 24 months; logit without macro variables, fitted on 1997-2000 loans | PDF p. 25 (Table VI Panel B) | CHECKED (WP; JFE 2015 version not seen) |
+| Behn, Haselmann & Vig, "The Limits of Model-Based Regulation", JF 77(3) 2022 | Table II Panel B IRB loans, PD / actual default: 2008 0.0153 / 0.0305; 2009 0.0193 / 0.0289; 2010 0.0199 / 0.0230; 2011 0.0174 / 0.0251; 2012 0.0160 / 0.0213; "Banks systematically underreported risk" (abstract); IRB payout 40.0% vs SA -6.2% (pp. 1659-1660); 76% capital gap on four PD buckets (Table V) | PDF pp. 21-22 (jnl p. 1656); jnl pp. 1638, 1659-1660, 1665 | CHECKED |
+| FINMA Accounting Ordinance (RelV-FINMA, SR 952.024.1) | Art. 25 para 1: expected losses (categories 1-2), inherent risks (category 3 mainly interest business), latent risks (others); para 4 lit. b: model-based expected loss on IRB books; Art. 98 transition to FY2025 | Art. 25, 98 | CHECKED |
+| SNB, Financial Stability Report 2026 | "Swiss banks have maintained relatively stable capital buffers"; voluntary buffer 6% of RWA at end-2025 | p. 22 | CHECKED |
+| Berrospide & Edge, FEDS 2010-44 | "Our estimated average speed of adjustment of 36 percent per year" (US BHC capital ratios) | p. 12 | CHECKED |
+| Gropp, Mosk, Ongena & Wix, RFS 2019 (SAFE WP 156) | banks "increase their capital ratios by reducing their risk-weighted assets ... not by raising their levels of equity" | abstract | CHECKED |
+

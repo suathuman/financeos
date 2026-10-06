@@ -2,6 +2,9 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- ADR-0053: PD-bias channel sources verified locally (IRB constants, IRB coverage per bank, output floors,
+  readings of Rajan-Seru-Vig and Behn-Haselmann-Vig with a correction, provisions, capital-response rows);
+  `data/external/banks/2025/irb_coverage.yaml`; PARAMETER_SOURCES section 8. G127.
 - PD-bias channel design (ADR-0052; no engine code): spec 2.2 (error law with a level draw sharing the law of b,
   development-sample reported PD in closed form, IRB risk weight, IRB coverage per bank with missing ->
   standardised, reported-data anchoring, reported trigger, capital-response / true-view / provisions / limits /
