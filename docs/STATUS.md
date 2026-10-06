@@ -396,6 +396,14 @@
   at sigma_H (upper bounds, readings [VERIFY] G121), which contains the primary 0.2; Behn's 76% capital gap is not
   reproduced at pool level (4.5%-29.3%). G117 narrowed; G120-G125 opened. `make check` green: 819 tests.
 
+- 2026-10-06 local review of PR #24 (PD-bias design, no credit): ADR-0052 and spec 2.2 read; design accepted as
+  written. Noted: the main specification changes no loss by construction (reported-data anchoring, reported
+  trigger, no capital response): the channel's main answer is Q1 (hidden shortfall, detection lag); loss effects
+  come from the true-view and `constant_ratio` rows, so the capital response is the decisive source gap (G126).
+  The in-house mean PD overstatement (+37% / +28%) comes from the index-median-unbiased level draw; the
+  mean-unbiased centring stays an alternative row. Local before implementation: G118, G119, G120, G121, G126.
+  `make check` green (819).
+
 ## Next
 - Local review of ADR-0052 (Suat / local session). Points to look at first: pt 2 (level draw tied to theta),
   pt 4 (development-sample reading), pts 6-8 (reported-data anchoring: the main specification changes no loss),
