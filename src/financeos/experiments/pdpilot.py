@@ -376,6 +376,8 @@ def report(run_dir: Path, out_dir: Path, *, resamples: int, seed: int) -> dict[s
                         "alpha": a,
                         "PC": round(_pc(c), 4),
                         "RG mean": est("RG", MEAN),
+                        "RG p95": est("RG", var(0.95)),
+                        "RG p99": est("RG", var(0.99)),
                         "RG share mean": (
                             "suppressed (G52)"
                             if "RG_share" in sup
@@ -385,6 +387,7 @@ def report(run_dir: Path, out_dir: Path, *, resamples: int, seed: int) -> dict[s
                         "TS_true(0) mean": est("TS_true_0", MEAN),
                         "TS_rep(T) mean": est("TS_rep_T", MEAN),
                         "TS_true(T) mean": est("TS_true_T", MEAN),
+                        "TS_true(T) p99": est("TS_true_T", var(0.99)),
                         "HS mean": est("HS", MEAN),
                         "HS p95": est("HS", var(0.95)),
                         "HS p99": est("HS", var(0.99)),
@@ -614,13 +617,41 @@ def _checks(
         for i in cells
         if "n_rwa_true_nonpos" in cells[i].values
     )
+    by: dict[tuple[str, float], list[int]] = {}
+    for k, i in idx.items():
+        if "n_gap_bound" in cells[i].values:  # network-independent (t = 0): first network, one entry per seed
+            acc = by.setdefault((k[0], k[1]), [0, 0])
+            acc[0] += int(cells[i].values["n_gap_bound"][:, 0].sum())
+            acc[1] += int(cells[i].values["n_irb"][:, 0].sum())
+    hit = (
+        "; ".join(
+            f"{v} theta {th:g}: {a[0]} of {a[1]} bank x seed-cells"
+            for (v, th), a in sorted(by.items())
+            if a[0] > 0
+        )
+        or "none"
+    )
     out.append(
-        f"4. IRB gap bound (ADR-0054 pt 5) bound in {bound} bank-runs; RWA^true <= 0 after the bound in "
-        f"{nonpos}."
+        f"4. IRB gap bound (ADR-0054 pt 5) bound in {bound} bank-runs (all networks); by row and theta, "
+        f"network-independent: {hit}; RWA^true <= 0 after the bound in {nonpos}."
     )
     t0 = [i for k, i in idx.items() if k[0] == MAIN]
     same_rg = all(np.all(cells[i].values["RG"] == cells[i].values["RG"][:, :1]) for i in t0)
     out.append(f"5. RG does not depend on the network (a t = 0 quantity): **{'yes' if same_rg else 'NO'}**.")
+    rows = [(k, i) for k, i in idx.items() if k[0] not in (MAIN, OFF)]
+    d_l = max(
+        float(np.max(np.abs(cells[i].values["L_sys"] - cells[idx[(MAIN, *k[1:])]].values["L_sys"])))
+        for k, i in rows
+    )
+    d_f = max(
+        float(np.max(np.abs(cells[i].values["F_n"] - cells[idx[(MAIN, *k[1:])]].values["F_n"])))
+        for k, i in rows
+    )
+    f_any = max(float(np.max(c.values["F_n"])) for c in cells.values())
+    out.append(
+        f"6. Rows vs main, run by run: max |L_sys(row) - L_sys(main)| = {d_l:.3g} CHF mn, max |F_n(row) - "
+        f"F_n(main)| = {d_f:g}; largest F_n in any run of the pilot = {f_any:g}."
+    )
     return out
 
 

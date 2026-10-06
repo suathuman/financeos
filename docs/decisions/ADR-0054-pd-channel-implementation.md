@@ -72,3 +72,11 @@ assumptions.yml).
 
 ## Consequences
 - Gap G128 opened (pool-PD IRB RWA vs reported IRB RWA). G117 implemented; G121, G122, G127 unchanged.
+
+## Observed in `pd_pilot_v1` (appended after the run; no point above changed)
+The gap bound of pt 5 binds more often than the non-positive-RWA probability checked before the run (that check was
+for total RWA <= 0, a weaker condition than true IRB RWA < 0): in `pd_pilot_v1` it bound in 48 of 2,700 bank x
+seed-cells at theta 0.2 under `reported_data` (main and trigger_true rows), never at theta <= 0.037 and never in the
+reference rows; RWA^true <= 0 never occurred (report check 4). This is the pool-PD vs reported IRB RWA mismatch of
+G128 showing in the tail of the level draw; the bound acts on the downward side only (true below reported), so it
+cannot create a hidden shortfall.

@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-06 · **Milestone:** M4; PD-bias channel designed (ADR-0052, not implemented); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-10-06 · **Milestone:** M4; PD-bias channel implemented (ADR-0054) with a first exploratory pilot (ADR-0056); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -410,22 +410,54 @@
   rows sourced as bounds. Correction: Behn et al.'s PD gap is 0.31-1.52 pp (Table II) and mainly attributed to
   under-reporting; the earlier "0.5-1.1 pp" reading in the audit and ADR-0051 was wrong. G127 opened.
 
+- 2026-10-06 cloud (branch m4-pd-channel): **PD-bias channel implemented (ADR-0054) and first exploratory pilot
+  `pd_pilot_v1` (ADR-0056)**, in the order of ADR-0052 pt 17. (1) Golden outputs of the c60facb engine committed
+  before any engine change (`tests/golden_pr25.py`, 23 cases incl. regulatory_minimum runs and the 2025 state);
+  channel off and main specification on reproduce them (1e-12) and each other bit for bit. (2) Config `pd_bias`
+  with the ADR-0053 values, SA weights and limits null, pinned to assumptions.yml; `channels.pd_bias: true` in
+  base.yaml. (3) `data.build` reads `irb_coverage_2025.yaml` (3 IRB, 6 SA only, 1 unknown -> standardised; two
+  corporate shares clipped to 1; provision basis `incurred` for all, G127). (4) `credit.pdbias`: closed forms
+  (checked against Gauss-Hermite and direct quadrature), IRB risk weight reproducing the Basel II Annex 5 values,
+  stream (2,). (5) `engine.run`: realization before the t = 0 clearing (same generator use), trigger view, breach
+  diagnostics, capital rows coded additively, gap bound (true IRB RWA >= 0, G128); Hypothesis: theta = 0 nests
+  every anchor x trigger x response row bit for bit, ADR-0007 (a), (b) for every new outcome. (6) Outcome columns +
+  G52 suppression. (7) `scripts/pd_bias_design.py` on `credit.pdbias` with ADR-0053 readings; ADR-0055 re-reports:
+  **Theta_RSV = [0.0370, 0.3447]** at sigma_H (R-a, one-year target 0.0721, ratio 0.45; M_RSV 3.20 at theta 0.2),
+  q = 0.999 root 0.0370; Behn rows 0.1348 / 0.4984; pool-level capital gap 4.1%-21.5% (76% not reproduced, G121).
+  (8) Pilot design committed and pushed before the run (ADR-0056, e73e2f5); 288 cells x 50 seeds (block
+  `pd_pilot_v1`) x 23 networks = 331,200 runs, 1,756 s on 4 workers. Numbers copied from
+  `docs/results/pd_pilot_v1/report.md` (exploratory, pilot seeds, never a P2 decision):
+  - Stated in advance and confirmed: main row = channel off bit for bit in all 18 paired cells; theta = 0: every row
+    = main bit for bit and RG, HS, HF, dE exactly 0; mean RG < 0 at alpha = 0, theta > 0 (6 of 6 cells); RG does
+    not depend on the network; **HS = 0 and TS^true(T) = 0 in every run**, so **PC* = "none" for every X and theta**;
+    no row changes a loss: max |L_sys(row) - L_sys(main)| = 6.55e-11 CHF mn (rounding), F_n = 0 in every run of
+    the pilot (no failure, no breach in either view in the combined scenario at the base calibration).
+  - Q1 (main, theta 0.2): mean RG -389.5 to -127.1 CHF mn (RG share of reported RWA -0.98% to -0.32%); the
+    upper tail grows with concentration for one provider: RG p99 1'292.4 at alpha 0 to 2'346.5 at alpha 0.8-1.0 (50
+    seeds: p99 rests on one run; CIs in the table); requirement coverage CR 0.963-0.978. theta 0.037: mean RG -5.1 to
+    -36.7, p99 522.4-1'183.6, CR 0.981-0.989. Adopter / in-house splits mostly suppressed (1-2 IRB banks, G52).
+  - Q2: PC* none (HS, TS^true never positive; no loss effect in the true-view and capital rows). Q3 (output floor):
+    not computable (data contain the floor under reported_data; SA weights null, G127).
+  - Rows: constant_ratio adds equity on average (mean dE 591.4-1'495.3 CHF mn at theta 0.2, 54.8-143.0 at
+    0.037; partial_ratio 212.9-538.3 and 19.7-51.5), as stated; no loss effect because no bank comes near a failure or run threshold.
+  - Not as noted before the run: the gap bound bound in 48 of 2,700 bank x seed-cells at theta 0.2 (reported_data
+    rows), more often than the pre-run check of RWA <= 0 suggested (ADR-0054 observation, G128).
+  Reading: with this sample (3 IRB banks with equity / RWA 0.203-0.244) and the base combined scenario, a
+  shared model's PD error moves the true minimum by at most about 1% of RWA on average (RG share -0.32% to
+  -0.98% at theta 0.2) and the requirement by up to 2'346.5 CHF mn in the 1-in-50 tail, but never enough to
+  hide a breach of the 8% minimum; this is a statement about the sample and calibration, not about shared
+  models in general (ADR-0056 pt 9.5). Also: cross-check MILP reference made robust to a HiGHS solve error
+  (pre-existing, seed 4096). G128 opened. `make check` green (876 tests).
+
 ## Next
-- Local review of ADR-0052 (Suat / local session). Points to look at first: pt 2 (level draw tied to theta),
-  pt 4 (development-sample reading), pts 6-8 (reported-data anchoring: the main specification changes no loss),
-  pt 15 (Behn outside theta), Computation reading 2 (mean overstatement).
-- Local before the implementation (no credit): G118 (CR6 / OV1 values of the 10 banks, Swiss output floor level
-  and phase-in, SA weights), G120 (IRB constants), G121 (RSV and Behn readings), G119 (provision basis per bank).
-- Cloud implementation of ADR-0052 (one session; estimate 20-30 USD, from the 16-27 USD of earlier sessions with
-  2-3 PRs): (1) golden outputs of the current engine before any engine change; (2) config keys (null where
-  unsourced) and domain checks; (3) data fields and build (missing -> standardised); (4) `credit.pdbias` (closed
-  forms from `scripts/pd_bias_design.py`, IRB function, draw stream); (5) `engine.run` views, triggers,
-  diagnostics, `constant_ratio` state; (6) outcome columns and group suppression; (7) the ADR-0052 pt 13 tests;
-  (8) exploratory pilot (alpha x providers x theta, combined and rate, 50 seeds, registered block) with the Q1-Q3
-  tables of `docs/06_PRODUCTS.md` section 7. Runtime estimate (arithmetic from the measured pilot_v1 rate of 9.5 ms
-  per run; the channel adds a few dozen bivariate-normal evaluations per run, to be measured with `make timing`):
-  6 alphas x 3 provider counts x 5 thetas x 2 shocks x 50 seeds x 23 networks = 207,000 runs, about 8 minutes on
-  the 4-core container (combined cells up to 2.2x).
+- Local review of PR m4-pd-channel (Suat / local session): ADR-0054 (implementation choices, esp. pt 4 floors only
+  under reference_data, pt 5 gap bound), ADR-0055 (re-run tables), ADR-0056 and `docs/results/pd_pilot_v1/report.md`.
+- Local (no credit): G127 (SA-BIZ risk weights of the two books from the CAO annexes; per-bank provision basis from
+  the provisioning notes) to make Q3 (output floor) and the provisions use computable; G121 (Behn Table V buckets).
+- Next PD-channel step (cloud, ADR first): a severity / sample where the channel can bind: the stress scenario rows
+  (ADR-0038 pt 14 q 0.9999, approval rows) and the bank-table extension (G43, small banks are SA, so the IRB count
+  stays small unless the table grows); loan-level PD buckets or a per-bank RW scaling row (G128, Opportunities 5);
+  rows not run yet: level_link, systematic_shift 0.135 / 0.498, irb_source all.
 - Suat: G116 (stress tier empty) and the freeze options in `docs/preregistration.md` "Proposed for freeze";
   optionally G115 (size at 1,000 x 11, about 1-2 h cloud).
 - Then (M4): equilibrium / optimum / EXT; extend the cross-check when default costs propagate (ADR-0024, G67).
@@ -439,8 +471,9 @@
 
 ## Opportunities (updated after every review; additions that move results need an ADR first)
 Ranked by impact on the questions of banks and supervisors (ADR-0051 pt 2f) and on the core paper.
-1. Implement the PD-bias channel (ADR-0052): Q1 (hidden capital gap by provider concentration) comes out of the
-   main specification directly; needs G118 and G120 locally first.
+1. (Done 2026-10-06: channel implemented, `pd_pilot_v1`.) Next: run the PD channel where it can bind: stress rows of
+   ADR-0038 pt 14 and a larger bank table (G43); `systematic_shift` rows (Behn) and `irb_source: all` (one unknown
+   bank shows model use in KM1) as the pre-specified rows not yet run.
 2. Source for banks' capital response to RWA (capital targeting): the only route by which a PD understatement
    becomes thinner capital in the main specification; today the `constant_ratio` row is unsourced (ADR-0052 pt 8).
 3. G78 provision-netted loss basis: the gross basis books the provisioned expected loss again; it is also the
@@ -448,7 +481,8 @@ Ranked by impact on the questions of banks and supervisors (ADR-0051 pt 2f) and 
 4. Small banks in the table (G43): the SNB expects losses below the minima at "a few smaller banks"; small banks
    are mostly on the standardised approach, so the PD channel's reach must be read with the sample.
 5. Loan-level PD buckets per segment instead of one pool PD: Behn et al.'s 76% capital gap is not reproduced with
-   one pool PD (ADR-0052 Computation, G121).
+   one pool PD (ADR-0055, G121), and the pool-PD IRB RWA is 0.6-1.2 times the reported IRB RWA (G128); the gap bound
+   bound in 1.8% of bank x seed-cells at theta 0.2.
 6. In-house common component (rho_H > 0 row, G123): conservative for adoption; Behn's aggregate gap points to it if
    it is a model error.
 7. Accuracy-capital relief in the private cost J_i (G124): makes P1 realistic (IRB rewards a more accurate model).
@@ -493,8 +527,14 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-06 | Cloud: ADR-0048 implementation, single split, pilot_v2 (PR #22) | 17 | 120 |
 | 2026-10-04 | Cloud: ADR-0048 implementation (m4-p2-design: single split + g99_size_v2, pilot_v2, rq2) | (Suat to fill) | - |
 | 2026-10-06 | Cloud: PD-bias channel design (m4-pd-channel-design: spec 2.2, ADR-0052, design script) | (Suat to fill) | - |
+| 2026-10-06 | Cloud: PD-bias implementation + `pd_pilot_v1` (m4-pd-channel: ADR-0054..0056) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+16. PD-bias pilot (`pd_pilot_v1`): in the combined scenario at the base calibration no bank fails or breaches the 8%
+    minimum in either view, so every Q2 threshold is "none" and every loss row is flat; a referee will say the
+    channel was tested where it cannot bind (3 IRB banks with equity / RWA above 20%). Answer: report it as the
+    base result (stated in advance), and run the pre-specified stress rows and the larger table before any claim;
+    the pool-PD risk weight is not reconciled to reported IRB RWA (G128) and Q3 needs the SA weights (G127).
 15. PD-bias channel (ADR-0052, designed): in the main specification it changes no loss by construction (reported
     data, reported trigger, no capital response), so a referee may call it a diagnostic; its loss effects rest on
     an unsourced capital response or a supervisor that sees the truth. The level error's scale is tied to theta

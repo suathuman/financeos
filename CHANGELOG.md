@@ -15,6 +15,10 @@ All notable changes. Semantic versioning. Dates in ISO format.
   `pd-pilot run|report` (`make pd-pilot`); runner / size pass the coverage. `scripts/pd_bias_design.py` uses
   `credit.pdbias` and the ADR-0053 readings; tables re-reported in ADR-0055 (Theta_RSV [0.0370, 0.3447]). Cross-check
   MILP reference retries without presolve on a HiGHS solve error (pre-existing, hypothesis seed 4096). G128 opened.
+- `pd_pilot_v1` (exploratory, ADR-0056; 331,200 runs; `docs/results/pd_pilot_v1/`): main specification = channel off
+  bit for bit; theta = 0 hides nothing; HS = TS^true(T) = 0 and F_n = 0 in every run, PC* none for every X; rows
+  change no loss (max |dL_sys| 6.55e-11 CHF mn); mean RG negative, RG p99 rises with one-provider concentration;
+  Q3 output floor not computable (G127); gap bound bound in 48 of 2,700 bank x seed-cells at theta 0.2 (G128).
 - ADR-0053: PD-bias channel sources verified locally (IRB constants, IRB coverage per bank, output floors,
   readings of Rajan-Seru-Vig and Behn-Haselmann-Vig with a correction, provisions, capital-response rows);
   `data/external/banks/irb_coverage_2025.yaml`; PARAMETER_SOURCES section 8. G127.
