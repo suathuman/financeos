@@ -185,7 +185,9 @@ After clearing (Eisenberg-Noe with EXT, `engine.clearing`; with `channels.cleari
 p_bar) the net worth is NW_i = e_i + sum_j Pi_ji p_j - p_bar_i (claims at clearing value, liabilities at
 nominal; NW_i < 0 iff i defaults or its senior creditors lose).
 - **Solvency failure:** NW_i <= f_E * RWA_i, f_E = `failure.solvency_threshold` >= 0 (f_E = 0: NW_i <= 0).
-  `regulatory_minimum` is refused until a sourced value is recorded (G66).
+  Main specification (ADR-0051 pt 1): `regulatory_minimum` = 0.08 (CAO Art. 42(1)(b); below it a bank is
+  "deemed non-compliant", Art. 42(3)); f_E = 0 is the robustness row. NW is model net worth, not regulatory
+  capital (ADR-0038 pt 6).
 - **Liquidity failure:** unmet funding need u_i > 1e-9 x need_i after the buffer and fire-sale proceeds (5.4).
 - Flags are absorbing. Only sample banks (node_type bank) fail and count in F_n, F_a. Rest-of-system nodes
   take losses and clear like every node (pro-rata payments when their aggregate cannot pay), are never

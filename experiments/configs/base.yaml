@@ -23,7 +23,7 @@ adoption: {alpha: 0.7, assignment: by_size}
 channels: {clearing: true, firesale: true, housing: true, run: true, ai_signal: true, default_costs: true}
 policy: none
 contagion: eisenberg_noe                      # ADR-0002 primary; debtrank only as robustness variant
-failure: {solvency_threshold: 0.0, deadweight_cost_rate: 0.10}   # f_E spec 4; c_dw ADR-0038 pt 9 (assumptions.yml)
+failure: {solvency_threshold: regulatory_minimum, deadweight_cost_rate: 0.10}   # f_E ADR-0051 pt 1; c_dw ADR-0038 pt 9
 firesale: {price_impact_form: exponential, impact: 1.0, depth: 345808.5619}   # spec 5.2; ADR-0038 pts 1-2 (assumptions.yml)
 deposit_run: {capital_threshold: 0.08, outflow_share: 0.02428439204,   # spec 5.4; ADR-0038 pts 5-6 (assumptions.yml)
               on_public_signal: false, signal_threshold: null}  # ADR-0036: runs not linked to S (main); s_run no source (G85)
