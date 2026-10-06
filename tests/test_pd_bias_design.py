@@ -129,7 +129,7 @@ def test_corporate_correlation_matches_the_calibration_script(pdb):
 
 @pytest.mark.parametrize("segment", ["mortgage", "corporate"])
 def test_irb_capital_increases_in_pd_on_the_relevant_range(pdb, segment):
-    pds = np.linspace(0.0003, 0.2, 400)
+    pds = np.linspace(0.0005, 0.2, 400)  # Swiss Basel III PD floor 0.05% (ADR-0053 pt 1)
     k = [pdb.irb_k(float(p), segment) for p in pds]
     assert all(b > a for a, b in zip(k, k[1:], strict=False))
 
