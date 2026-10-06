@@ -48,12 +48,15 @@ def _pool_init(state: SystemState, networks: Mapping[str, np.ndarray], config: M
 
 
 def _pool_chunk(seeds: Sequence[int]) -> np.ndarray:
+    from financeos.experiments.runner import coverage_for
+
     state, networks, config = _POOL_CTX[0]
     out = np.empty((len(seeds), len(networks)))
+    irb = coverage_for(config)
     for i, s in enumerate(seeds):
         shock = CreditShock.from_config(config)
         for k, x in enumerate(networks.values()):
-            out[i, k] = run(config, state, x, shock, int(s)).l_sys
+            out[i, k] = run(config, state, x, shock, int(s), irb=irb).l_sys
     return out
 
 
@@ -68,13 +71,16 @@ def check_neutral(
     (ADR-0007)."""
     import dataclasses
 
+    from financeos.experiments.runner import coverage_for
+
     if config.credit.gain != 0.0 or config.credit.rho_A != 0.0:
         raise SizeCheckError("the null needs accuracy_gain 0 and rho_A 0 (ADR-0007 neutral technology)")
     for s in seeds:
         ref = None
         for a in alphas:
             cfg = dataclasses.replace(config, adoption=dataclasses.replace(config.adoption, alpha=float(a)))
-            o = run(cfg, state, network, CreditShock.from_config(cfg), int(s)).outcomes()
+            shock = CreditShock.from_config(cfg)
+            o = run(cfg, state, network, shock, int(s), irb=coverage_for(cfg)).outcomes()
             if ref is None:
                 ref = o
             elif o != ref:

@@ -381,7 +381,7 @@ class PDBiasResult:
 PD_OUTCOMES = ("RG", "RG_share", "TS_rep_0", "TS_true_0", "TS_rep_T", "TS_true_T", "HS", "F_n_true",
                "F_a_true", "HF", "F_n_rep_view", "DL_true_breaches", "DL_never_reported", "DL_lag_sum", "PG",
                "Req_true", "Req_uncovered", "dE", "n_irb", "RG_A", "RG_H", "HS_A", "HS_H", "n_irb_A",
-               "n_irb_H", "n_rwa_true_nonpos")
+               "n_irb_H", "n_rwa_true_nonpos", "n_gap_bound")
 
 
 def _first_step(flags: np.ndarray) -> np.ndarray:
@@ -552,7 +552,8 @@ class RunResult:
                 "RG_A": float(rg_i[adopt].sum()), "RG_H": float(rg_i[house].sum()),
                 "HS_A": float(hs_i[adopt].sum()), "HS_H": float(hs_i[house].sum()),
                 "n_irb_A": float((irb & adopt).sum()), "n_irb_H": float((irb & house).sum()),
-                "n_rwa_true_nonpos": float((bank & ~(tru > 0)).sum())}
+                "n_rwa_true_nonpos": float((bank & ~(tru > 0)).sum()),
+                "n_gap_bound": float((np.asarray(v.gap_bound) & bank).sum())}
 
 
 # --- the loop ----------------------------------------------------------------------------------------------

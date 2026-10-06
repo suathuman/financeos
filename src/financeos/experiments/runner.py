@@ -14,6 +14,7 @@ output carries a node label (G52, Hard Rule 6).
 from __future__ import annotations
 
 import dataclasses
+import functools
 import json
 import math
 import os
@@ -252,6 +253,21 @@ def caveats_of(c: CellOutput) -> str:
     return c.caveats
 
 
+@functools.cache
+def load_coverage() -> Any:
+    """IRB coverage and provision basis of the committed 2025 bank table (`credit.pdbias.IRBCoverage`), for
+    runs with the PD-bias channel on (ADR-0054 pt 10). Same table as `load_state`."""
+    from financeos.credit.pdbias import IRBCoverage
+    from financeos.data.build import DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST, build
+
+    return IRBCoverage.from_table(build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST).table)
+
+
+def coverage_for(config: ModelConfig) -> Any:
+    """The coverage a run of `config` needs: None with the PD-bias channel off."""
+    return load_coverage() if config.channels.pd_bias else None
+
+
 @dataclass(frozen=True)
 class _Context:
     state: SystemState
@@ -282,6 +298,7 @@ def _run_one(index: int, params: dict[str, Any], config: ModelConfig) -> CellOut
         ctx.seeds,
         extra=run_metrics(ctx.applicants, config.time.steps),
         data_hashes=ctx.data_hashes,
+        irb=coverage_for(config),
     )
     t1 = time.perf_counter()
     rows, per_net = summarize(runs, resamples=ctx.resamples, seed=ctx.boot_seed, steps=config.time.steps)
@@ -343,6 +360,8 @@ def execute(
     if workers < 1:
         raise ExperimentError("workers must be >= 1")
     model = cells[0].config
+    if any(c.config.channels.pd_bias for c in cells):
+        load_coverage()  # built once before the workers fork
     networks = band_for_config(model, state, st.network_seed)
     seeds = st.seeds(model.seeds)
     providers = max(c.config.credit.providers for c in cells)

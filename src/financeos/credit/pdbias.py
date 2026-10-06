@@ -298,7 +298,8 @@ class CapitalViews:
     0 (NaN unless anchor reference_data); coverage[i, s]: c; ead[i, s] = c x t = 0 book; rwa_rep, rwa_true[i]:
     reported and true RWA (NaN for rest nodes); gap = rwa_true - rwa_rep; equity_change[i]: capital-response
     change of t = 0 equity (0 with `none`); provision_rep / provision_true[i]: provision stocks at M = 0 for
-    expected-loss banks (0 otherwise; NaN when the use is off); adopter[i]."""
+    expected-loss banks (0 otherwise; NaN when the use is off); adopter[i]; gap_bound[i]: the lower bound of
+    the IRB gap (true IRB RWA >= 0) bound in this run."""
 
     level: np.ndarray
     pd_true: np.ndarray
@@ -313,6 +314,7 @@ class CapitalViews:
     provision_rep: np.ndarray
     provision_true: np.ndarray
     adopter: np.ndarray
+    gap_bound: np.ndarray
 
     @property
     def irb_bank(self) -> np.ndarray:
@@ -403,6 +405,14 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
                 gap_rep[on] += ead[on, j] * (_floored(rw_r, mf, sa) - _floored(rw_0, mf, sa))
             else:
                 gap_true[on] += ead[on, j] * (rw_t - rw_r)
+    # Risk weights are >= 0, so neither view's IRB RWA can fall below zero: each gap is bounded below by minus
+    # the IRB part of the reported RWA (rwa_irb from the data; all of it under irb_source `all`). The bound
+    # binds only in the far tail of the level draw (ADR-0054 pt 5, G128); exact no-op when a gap is 0.
+    irb_part = rwa if params.irb_source == "all" else coverage.rwa_irb
+    lo = np.where(np.isnan(irb_part), -np.inf, -np.nan_to_num(irb_part, nan=0.0))
+    bound_hit = bank & ((gap_true < lo) | (gap_rep < lo))
+    gap_true = np.maximum(gap_true, lo)
+    gap_rep = np.maximum(gap_rep, lo)
     if reference:
         rwa_rep = rwa + gap_rep
         if params.output_floor is not None and np.any(c > 0):
@@ -444,4 +454,5 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
     return CapitalViews(level=_ro(y), pd_true=_ro(pd_true), pd_rep=_ro(pd_rep), pd_ref=_ro(pd_ref),
                         coverage=_ro(c), ead=_ro(ead), rwa_rep=_ro(rwa_rep), rwa_true=_ro(rwa_true),
                         gap=_ro(np.where(bank, rwa_true - rwa_rep, 0.0)), equity_change=_ro(equity_change),
-                        provision_rep=_ro(prov_rep), provision_true=_ro(prov_true), adopter=_ro(adopt, bool))
+                        provision_rep=_ro(prov_rep), provision_true=_ro(prov_true), adopter=_ro(adopt, bool),
+                        gap_bound=_ro(bound_hit, bool))

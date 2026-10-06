@@ -200,14 +200,15 @@ TEST_AI = {"reaction_threshold": 0.2, "noise_scale": 1.5, "lending_cut": 0.5, "s
 
 def ai_config(state: SystemState | None = None, *, ai: dict | None = None, observable: str = "price",
               on: bool = True, public_run: bool = False, signal_threshold: float | None = None,
-              housing_on: bool = False, housing: dict | None = None, **kw: object):
+              housing_on: bool = False, housing: dict | None = None, pd_on: bool = False, **kw: object):
     """`credit_config` with the AI-signal channel on (TEST_AI values, `ai` overrides) and the public-signal
     run link as given; `kw` goes to `credit_config` (theta, alpha, rho_A, channels, steps, ...).
     `housing_on` switches the housing channel on with TEST_HOUSING (`housing` overrides; ADR-0040)."""
     extra = dict(kw)
     extra.setdefault("shock_type", "combined")
     extra.setdefault("steps", 6)
-    over = {"channels": {"ai_signal": on, "housing": housing_on}, "ai_signal": {**TEST_AI, **(ai or {})},
+    over = {"channels": {"ai_signal": on, "housing": housing_on, "pd_bias": pd_on},
+            "ai_signal": {**TEST_AI, **(ai or {})},
             "public_signal": {"observable": observable},
             "deposit_run": {"on_public_signal": public_run, "signal_threshold": signal_threshold}}
     if housing_on or housing is not None:

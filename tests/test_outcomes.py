@@ -350,3 +350,60 @@ def test_run_cell_validates_inputs():
         run_cell(cfg, s, nets, (1, 1))
     with pytest.raises(ValueError, match="shadows"):
         run_cell(cfg, s, nets, SEEDS, extra={"L_sys": lambda r, sh: 0.0})
+
+
+# --- PD-bias outcome columns (spec 2.2.10, ADR-0052 pt 13, ADR-0054) ---------------------------------------
+
+
+def _pd_cfg(s, pd_row=None, **kw):
+    pd = {"output_floor": None, "mortgage_floor": None, **(pd_row or {})}
+    return ai_config(s, network={"method": "ensemble", "draws": 2}, pd_on=True, pd_bias=pd, **kw)
+
+
+def _pd_cov(s):
+    """TEST VALUES: every sample bank on IRB with EAD = 10% of RWA per segment (G128 bound)."""
+    from financeos.credit.pdbias import IRBCoverage
+
+    books = np.column_stack([s.mortgages, s.corporate_loans])
+    share = np.where(s.is_bank[:, None], np.minimum(1.0, 0.1 * np.nan_to_num(s.rwa)[:, None] / books), 0.0)
+    return IRBCoverage(labels=s.labels, share=share, rwa_irb=np.where(s.is_bank, 0.5 * s.rwa, np.nan),
+                       provision_basis=tuple("incurred" if b else None for b in s.is_bank))
+
+
+@invariant
+@pytest.mark.parametrize("pd_row", [{}, {"anchor": "reference_data", "capital_response": "constant_ratio"},
+                                    {"trigger_view": "true"}])
+def test_pd_columns_and_adr0007_pairs_give_zero_contrasts(pd_row):
+    """The cell carries every PD outcome; alpha = 0 with two rho_A, and sigma_A = sigma_H, rho_A = 0 with two
+    alphas, give paired contrasts of exactly 0 for every column (ADR-0007 for the new outcomes)."""
+    from financeos.engine.run import PD_OUTCOMES
+
+    s = random_state(11, 5, density=1.0)
+    nets = band_for_config(_pd_cfg(s), s, seed=0)
+    cov = _pd_cov(s)
+    kw = dict(theta=0.4, pd_row=pd_row)
+    a = run_cell(_pd_cfg(s, alpha=0.0, rho_A=0.2, **kw), s, nets, SEEDS, irb=cov)
+    b = run_cell(_pd_cfg(s, alpha=0.0, rho_A=0.9, **kw), s, nets, SEEDS, irb=cov)
+    assert set(PD_OUTCOMES) <= set(a.values)
+    _all_zero(a, b)
+    c = run_cell(_pd_cfg(s, alpha=0.2, rho_A=0.0, accuracy_gain=0.0, **kw), s, nets, SEEDS, irb=cov)
+    d = run_cell(_pd_cfg(s, alpha=0.8, rho_A=0.0, accuracy_gain=0.0, **kw), s, nets, SEEDS, irb=cov)
+    groups = ("RG_A", "RG_H", "HS_A", "HS_H", "n_irb_A", "n_irb_H")  # group splits move with alpha by design
+    _all_zero(*(CellRuns(seeds=x.seeds, networks=x.networks,
+                         values={k: v for k, v in x.values.items() if k not in groups},
+                         system_assets=x.system_assets, network_digests=x.network_digests,
+                         state_digest=x.state_digest) for x in (c, d)))
+
+
+def test_group_aggregates_below_three_banks_are_suppressed():
+    from financeos.metrics.outcomes import MIN_GROUP_BANKS, suppressed_outcomes
+
+    assert MIN_GROUP_BANKS == 3
+    base = {"n_irb": [[3.0], [3.0]], "n_irb_A": [[1.0], [0.0]], "n_irb_H": [[2.0], [3.0]],
+            "F_n_true": [[0.0], [3.0]], "RG": [[1.0], [2.0]]}
+    out = suppressed_outcomes(_cell(base, seeds=(1, 2)))
+    assert {"RG_A", "HS_A", "RG_H", "HS_H"} <= set(out) and "RG" not in out and "F_a_true" not in out
+    base["F_n_true"] = [[1.0], [0.0]]
+    base["n_irb"] = [[2.0], [2.0]]
+    out = suppressed_outcomes(_cell(base, seeds=(1, 2)))
+    assert {"F_a_true", "RG", "HS", "HF", "DL_lag_sum"} <= set(out)

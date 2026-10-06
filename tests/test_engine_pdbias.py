@@ -433,3 +433,20 @@ def test_2025_main_spec_with_committed_coverage():
     assert on.pd_outcomes()["n_irb"] == 3.0
     moved = s.is_bank & (v.rwa_true != v.rwa_rep)
     assert set(np.flatnonzero(moved)) <= set(np.flatnonzero(v.irb_bank))
+
+
+def test_gap_is_bounded_by_the_irb_part_of_rwa():
+    """True and reported IRB RWA cannot be negative: the gap is bounded below by -rwa_irb (ADR-0054 pt 5); the
+    bound is flagged and counted (n_gap_bound)."""
+    s = random_state(8, 7, k=2, n_rest=1)
+    cov = coverage(s, 8, full=True)
+    tiny = IRBCoverage(labels=cov.labels, share=cov.share, rwa_irb=np.where(s.is_bank, 1e-6 * s.rwa, np.nan),
+                       provision_basis=cov.provision_basis)
+    hits = 0
+    for seed in range(20):
+        r = _run(pd_config(s, **{**KW, "theta": 0.6}), s, seed, tiny)
+        v, bank = r.pd_bias.views, s.is_bank
+        assert np.all(v.rwa_true[bank] >= s.rwa[bank] - 1e-6 * s.rwa[bank] - 1e-9)
+        assert r.pd_outcomes()["n_gap_bound"] == float(v.gap_bound.sum())
+        hits += int(v.gap_bound.sum())
+    assert hits > 0

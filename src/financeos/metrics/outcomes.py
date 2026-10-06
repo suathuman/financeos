@@ -38,6 +38,19 @@ TAIL_LEVELS = (0.95, 0.99)  # spec 7 Tail: p95, p99 (VaR); ES at the same levels
 SPEC_OUTCOMES = ("L_sys", "F_n", "F_a", "dCredit", "LiqShort")  # spec 7 vector (TTF: `ttf_summary`)
 SAR_EPS_RTOL = 1e-9  # SAR epsilon = 1e-9 x sum of t = 0 total assets: a numerical zero (ADR-0041 pt 6)
 ANY_FAILURE = "any_failure"  # 1[F_n > 0] per run (TTF summary, ADR-0041 pt 7)
+# PD-bias outcomes (spec 2.2.10, engine.run.PD_OUTCOMES) are aggregates over the banks with IRB coverage, or
+# over a technology group's IRB banks. G52 / Hard Rule 6: with 1 or 2 banks behind an aggregate it is that
+# bank's value, so a reporting layer suppresses it in every cell where some run has 0 < count <
+# MIN_GROUP_BANKS (ADR-0054 pt 7; `suppressed_outcomes`). The same holds for F_a_true with 1 or 2 true-view
+# failures (the ADR-0045 pt 10 rule for F_a).
+MIN_GROUP_BANKS = 3
+PD_SUPPRESSION_RULES = (
+    ("n_irb", ("RG", "RG_share", "HS", "HF", "DL_true_breaches", "DL_never_reported", "DL_lag_sum", "PG",
+               "Req_true", "Req_uncovered", "dE")),
+    ("n_irb_A", ("RG_A", "HS_A")),
+    ("n_irb_H", ("RG_H", "HS_H")),
+    ("F_n_true", ("F_a_true",)),
+)
 
 Array = np.ndarray
 RunMetric = Callable[[RunResult, ShockInput], float]
@@ -299,19 +312,40 @@ class CellRuns:
 
 
 def outcome_vector(result: RunResult) -> dict[str, float]:
-    """Scalar outcome vector of one run (`RunResult.outcomes()`, spec 7) plus any_failure = 1[F_n > 0]."""
+    """Scalar outcome vector of one run (`RunResult.outcomes()`, spec 7) plus any_failure = 1[F_n > 0] and,
+    with the PD-bias channel on, the spec 2.2.10 outcomes (`RunResult.pd_outcomes()`)."""
     out = dict(result.outcomes())
     out[ANY_FAILURE] = float(result.n_failed > 0)
+    for key, value in result.pd_outcomes().items():
+        if key in out:
+            raise ValueError(f"PD-bias outcome {key!r} shadows an outcome")
+        out[key] = value
+    return out
+
+
+def suppressed_outcomes(cell: CellRuns) -> dict[str, str]:
+    """Outcomes of a cell that a committed table must suppress (G52, ADR-0054 pt 7): an aggregate whose count
+    column has 0 < count < MIN_GROUP_BANKS in some run. Maps outcome -> reason."""
+    out: dict[str, str] = {}
+    for count, names in PD_SUPPRESSION_RULES:
+        if count not in cell.values:
+            continue
+        c = cell.values[count]
+        if np.any((c > 0) & (c < MIN_GROUP_BANKS)):
+            for name in names:
+                out[name] = (f"suppressed (G52: fewer than {MIN_GROUP_BANKS} banks behind it in some run, "
+                             f"{count})")
     return out
 
 
 def run_cell(config: ModelConfig, state: Any, networks: Mapping[str, Any], seeds: Sequence[int], *,
              shock_factory: Callable[[ModelConfig], ShockInput] = CreditShock.from_config,
              extra: Mapping[str, RunMetric] | None = None,
-             data_hashes: Mapping[str, str] | None = None) -> CellRuns:
+             data_hashes: Mapping[str, str] | None = None, irb: Any = None) -> CellRuns:
     """Run one cell: every seed over every network (`engine.run.run`), same config. One shock input per seed
     (`shock_factory(config)`); `extra` maps names to per-run metrics f(result, shock) (e.g. indices,
-    `metrics.indices.index_metrics`), evaluated right after the run. Returns the seeds x networks table."""
+    `metrics.indices.index_metrics`), evaluated right after the run; `irb`: the IRB coverage the PD-bias
+    channel needs (`credit.pdbias.IRBCoverage`). Returns the seeds x networks table."""
     if not networks:
         raise ValueError("the band needs at least one network")
     seeds = tuple(_seed(s) for s in seeds)
@@ -325,7 +359,7 @@ def run_cell(config: ModelConfig, state: Any, networks: Mapping[str, Any], seeds
         shock = shock_factory(config)
         row = []
         for name in names:
-            r = run(config, state, networks[name], shock, seed, data_hashes=data_hashes)
+            r = run(config, state, networks[name], shock, seed, data_hashes=data_hashes, irb=irb)
             vec = outcome_vector(r)
             for key, fn in extra.items():
                 if key in vec:
