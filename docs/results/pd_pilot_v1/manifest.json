@@ -69,7 +69,7 @@
    "q1_hidden_shortfall_vs_pc.png",
    "q2_contrast_vs_pc.png"
   ],
-  "git": "dcbbe9a-dirty",
+  "git": "dd3df15",
   "resamples": 999,
   "seed": 4000000,
   "tables": [
