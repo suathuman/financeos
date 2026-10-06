@@ -46,6 +46,7 @@ freeze: no failure responds to the credit draws at the base calibration (G112), 
 nulls (G99), the AI-signal sweep changes no L_sys (G113). Suat to sign off.)
 
 ## M4 — Counterfactuals, policies, attribution, demo v0 (21 Nov - 11 Dec)
+- [x] ADR-0048 implementation before the freeze (2026-10-04: ADR-0049 single-split P2 test, size re-check `g99_size_v2` within bound in every setting; ADR-0050 `pilot_v2` at alpha = 0: no stress row vector in band, stress tier empty (G116, Suat decides); rq2 theta + 1,000-seed primary variants; G114 caveats; G99, G112 closed, G110 narrowed, G115-G116 opened)
 - [ ] Best-response equilibrium + social optimum + EXT with bootstrap CIs
 - [ ] Exact Shapley over 5 channels with efficiency check
 - [ ] Policies: adoption cap, fallback model, reference portfolio, capital add-on, override

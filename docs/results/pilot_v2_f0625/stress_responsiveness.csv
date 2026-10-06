@@ -1,0 +1,4 @@
+shock.type,cells,cells_share_0_or_1_on_every_network,cells_median_strictly_between_0_and_1,cells_median_1,max_median,row_vectors_at_max,caveats
+rate,108,108,0,0,0,"0,0,0,0,0;0,0,0,0,1;0,0,0,0,2;0,0,0,1,0;0,0,0,1,1;0,0,0,1,2;... (108 vectors)",
+housing,108,108,0,1,1,"1,0,1,2,2",
+combined,108,102,6,13,1,"0,0,1,1,2;0,0,1,2,1;0,0,1,2,2;0,1,1,2,2;1,0,1,1,1;1,0,1,1,2;... (13 vectors)",

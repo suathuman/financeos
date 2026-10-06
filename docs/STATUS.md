@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-04 · **Milestone:** M3 tasks done, Gate G2 recorded (sign-off open); Gate G1 sign-off open · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-10-04 · **Milestone:** M3 tasks done, Gate G2 recorded (sign-off open); ADR-0048 implemented (stress tier empty: G116, Suat decides); Gate G1 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -335,14 +335,47 @@
   (`runner.usable_cpus`). ADR-0048 decides G99 (single split; 1,000 seeds for primary cells), G111 (theta 0.2),
   G112 (base tier reported + stress tier chosen at alpha = 0 only by `pilot_v2`), G110 (theta in rq2) and opens
   G114. `make check` green (780).
+- 2026-10-04 cloud (branch m4-p2-design): ADR-0048 implemented (ADR-0049, ADR-0050). Designs committed and pushed
+  before each run (8c70533, c8c0589). Numbers copied from the generated reports:
+  - P2 test: `metrics.inference` decides on the single split (alpha* on half A, T and its paired bootstrap on half
+    B, B = 9999); the cross-fitted gap is a reported secondary statistic. Spec 9 and the pre-registration draft's
+    operational rule rewritten; ADR-0008 / ADR-0043 carry amendment notes.
+  - `g99_size_v2` (same pool as v1, fresh replication streams, 1,000 replications): per-network size 0.060 / 0.047
+    (rate / combined) at 200 seeds x 11 alphas, 0.045 / 0.051 at 20 x 3, 0.037 / 0.036 at 1,000 x 3; every setting
+    within 0.05 + 2 SE, so the run continued (G99 closed). Power at a planted gap of 2 sd / sqrt(200): 0.14 at 200
+    x 11, 0.68-0.71 at 1,000 x 3 (also fewer alphas). 1,000 x 11 not size-checked (pool limit, G115).
+  - `pilot_v2` (alpha = 0 only, enforced in code and tested; 108 ADR-0038 row vectors x rate / housing / combined,
+    50 seeds, pilot band; 372,600 runs; a repeat reproduced every raw array bit for bit): **no row vector has a median
+    solvency-failure share in [0.10, 0.90] for any shock type, so the stress tier is empty.** rate: no failure in
+    any run; housing: median 0 in 107 row vectors, 1 in one; combined (G114): 0 in 50, 1 in 57, 0.92 in one. In
+    323 of 324 cells all or none of the 50 seeds fail on every network: failures do not respond to the credit
+    draws. Combined solvency failures always come with liquidity failures from the unsourced funding shock. Lower
+    approval shares lower failures (screening), so the approval rows are not "more severe" (ADR-0050 pt 11).
+  - rq2: theta {0, 0.2} in the grid; primary base tier and beta_spread {0, 0.2} sensitivity as 1,000-seed variants;
+    no experiment section (freeze). Runtime (`docs/results/rq2_runtime_v2/`): grid 15.5 h, variants 1.6 h, total
+    17.0 h wall on the 4-core container (pilot_v1 rates; combined stress cells cost 2.2x the pilot_v1 rate).
+  - G114 label `caveats` on every liquidity / combined row, figure title and report header; `CAVEATS.md` next to
+    the older archives. Pre-registration "Proposed for freeze" rewritten; nothing frozen.
+  - Gaps: G99, G112 closed; G110 narrowed; G114 labelling done (source still open); G115, G116 opened.
+    `make check` green: 801 tests.
 - 2026-10-04 local (no credit): G114 closed by ADR-0044. Funding shock sourced: FINMA CS report (p. 34 base CHF
   370bn, p. 63 October 2022 outflow CHF 92bn), CS 1Q23 release, SVB 10-K and Fed review, all CHECKED on the page.
   Base `funding_drop` 0.0625 per week (was 0.20, unsourced); rows 0.075 and 0.2311. With the base no node fails at
   step 1 (checked on one liquidity run). `pilot_v1` outputs keep the label "funding_drop unsourced".
 
+- 2026-10-06 local audit (no credit), `docs/AUDIT_2026-10-06.md`: no code error; base calibration consistent
+  with the SNB's qualitative stress results for large banks; the pilot's "no credit-driven failure, small AI
+  effect" follows from three modelling choices (AI acts only on accept / reject at a = 0.97; failure at zero net
+  worth; only the 10 largest banks). With f_E = 8% of RWA failures start at factor 3.4 instead of 4.5
+  (`scripts/audit_2026_10_06.py`). The PD-bias channel (shared model understates PDs, so capital, provisions and
+  limits of all adopters together) is missing; sources checked. `pilot_v2_f0625` (pilot_v2 with the ADR-0044
+  funding shock, rule unchanged): stress tier selects one combined row vector (q 0.9999, approval 0.97, illiquid
+  depth, run-off 10%, trigger 0.128; median share 0.38); rate and housing none. G114 caveat now only for an
+  unsourced funding_drop. Freeze and G116 on hold until Suat decides the audit's next steps.
+
 ## Next
-- Cloud next: ADR-0048 implementation: single-split P2 test with the size re-check, rq2 theta, `pilot_v2` (alpha = 0
-  only, stress-tier rule of ADR-0048 pt 3), preregistration edits for the freeze. ADR-0049+, G115+.
+- Suat: G116 (stress tier empty) and the freeze options in `docs/preregistration.md` "Proposed for freeze";
+  optionally G115 (size at 1,000 x 11, about 1-2 h cloud).
 - Then (M4): equilibrium / optimum / EXT; extend the cross-check when default costs propagate (ADR-0024, G67).
 - Gate G1: open item is the bank-table extension (20-30 banks, G43, local, ADR-0044 and G105-G109 reserved).
 - Local: G89 / G91 (CHF depth, Swiss LTV and forced-sale data); G90 (mortgage
@@ -359,6 +392,10 @@ in local sessions; cloud sessions do code, tests and experiments.
 ## Blockers / decisions for Suat
 - 2026-10-04 pilot: Gate G2 sign-off (Suat). G99, G110, G111, G112 decided by Claude in ADR-0048 (reversible by
   Suat). The pre-registration freeze stays Suat's decision; nothing frozen.
+- 2026-10-04 `pilot_v2`: the ADR-0048 pt 3 rule selected no stress cell for any shock type (G116). Before the
+  freeze Suat chooses: (a) base tier as the only P2 test, (b) a new alpha = 0 rule on other sourced dimensions
+  (capital, random scenario factor) before a `pilot_v3`, (c) no confirmatory P2 claim. Claude did not change the
+  rule after seeing the result.
 - ADR-0035 pt 8 decided in review 2026-10-04 (Claude, reversible by Suat): every bank reads the signal (spec 5.5
   "idiosyncratic otherwise"); alpha = 0 switches off only the shared part. The task prompt's "alpha = 0 =>
   channel inert" was wrong: it would break the ADR-0007 invariant sigma_A = sigma_H, rho_A = 0 => alpha
@@ -377,8 +414,15 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: SystemState etc., engine.run, credit.decisions (PR #11-#13), combined; AI-signal task started | 22 | 183 |
 | 2026-10-04 | Cloud: engine.aisignal, credit.housing (PR #15, #16), combined; outcomes task started | 19 | 164 |
 | 2026-10-04 | Cloud: outcomes / indices / P2 rule, pilot grid + runtime + G99 (PR #19, #20), combined; ADR-0048 task started | 27 | 137 |
+| 2026-10-04 | Cloud: ADR-0048 implementation (m4-p2-design: single split + g99_size_v2, pilot_v2, rq2) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+14. Stress tier empty (G116): on every sourced ADR-0038 row vector failures at alpha = 0 happen in all or none of
+    the seeds (323 of 324 cells), so they do not respond to the credit draws; where combined cells fail, the
+    unsourced funding shock comes with every failure (G114). A referee will say the engine's failure region is a
+    step function of calibration rows, not of correlated credit errors, and that any P2 test there has no power.
+    Answer: report it, keep the rule unchanged, and let Suat decide the freeze design (base tier only, a new
+    pre-fixed rule on capital or a random scenario factor, or no confirmatory claim).
 13. Pilot: at the base calibration no bank fails because of credit losses (the only failure is a deterministic
     liquidity failure from the 20% funding shock), so the engine has no convexity that responds to correlated
     credit errors; a referee will say P2 cannot appear by construction there. Answer: report it as the base result

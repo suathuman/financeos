@@ -1,10 +1,12 @@
-"""`metrics.inference` (spec 01 section 9; ADR-0008 implemented by ADR-0043): the pre-registered P2 rule.
+"""`metrics.inference` (spec 01 section 9; ADR-0008 implemented by ADR-0043, test statistic amended by
+ADR-0048 pt 1 / ADR-0049): the pre-registered P2 rule.
 
-Checks: welfare, halves, selection ties, the cross-fit on a hand-computed sample (and that it removes the
-in-sample selection bias), the bootstrap p-value (exact 1 for identical alphas, small for a strong effect,
-sane size under a null), Holm on hand-computed p-values, the 80% draw share, every refusal, the constants
-against `docs/preregistration.md`, and a full engine case (ADR-0007 neutral cell -> gap exactly 0, not
-supported). All losses are TEST VALUES.
+Checks: welfare, halves, selection ties, the single split on a hand-computed sample (alpha* from half A
+only, gap and bootstrap on half B only), the bootstrap p-value (hand-replicated resampling, exact 1 for
+identical alphas and for alpha* = 1, small for a strong effect, sane size under a null), the cross-fit as
+a reported secondary statistic, Holm on hand-computed p-values, the 80% draw share, every refusal, the
+constants against `docs/preregistration.md`, and a full engine case (ADR-0007 neutral cell -> gap exactly
+0, not supported). All losses are TEST VALUES.
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ from financeos.metrics.inference import (
     p2_decision,
     p2_test,
     select_alpha,
+    single_split,
     welfare,
 )
 from financeos.metrics.outcomes import CellRuns, run_cell, value_at_risk
@@ -84,21 +87,82 @@ def test_cross_fit_is_unbiased_under_a_null_where_in_sample_selection_is_not():
     assert np.mean(naive) > 0.2  # selection bias of the in-sample rule (ADR-0008 context)
 
 
+def test_single_split_hand_computed_uses_half_a_for_the_choice_and_half_b_for_the_gap():
+    l1 = np.array([10.0, 12.0, 11.0, 13.0])
+    l05 = np.array([8.0, 9.0, 12.0, 14.0])
+    sp = single_split({0.5: l05, 1.0: l1})
+    # half A (10, 12 | 8, 9): alpha* = 0.5; gap on half B (11, 13 | 12, 14) = 12 - 13
+    assert sp.alpha_star == 0.5 and sp.gap == pytest.approx(-1.0)
+    # changing half B never changes the choice; changing half A never changes the gap given the choice
+    l05_b = l05.copy()
+    l05_b[2:] = [0.0, 0.0]
+    assert single_split({0.5: l05_b, 1.0: l1}).alpha_star == 0.5
+    l1_a = l1.copy()
+    l1_a[:2] += 100.0
+    assert single_split({0.5: l05, 1.0: l1_a}) == sp
+
+
+def test_single_split_is_unbiased_under_a_null():
+    rng = np.random.default_rng(10)
+    gaps = []
+    for _ in range(400):
+        # no effect (test values)
+        losses = {a: rng.normal(10.0, 1.0, 20) for a in (0.0, 0.25, 0.5, 0.75, 1.0)}
+        gaps.append(single_split(losses).gap)
+    se = np.std(gaps, ddof=1) / np.sqrt(len(gaps))
+    assert abs(np.mean(gaps)) < 3 * se
+
+
+def test_bootstrap_resamples_half_b_only_with_the_choice_fixed():
+    """Replicate the p-value by hand: B x (n / 2) indices drawn from half B, T* = W(1) - W(alpha*) on them."""
+    rng = np.random.default_rng(11)
+    l1 = 10 + rng.normal(size=12)
+    l0 = 9.8 + rng.normal(size=12)
+    t = p2_test({0.0: l0, 1.0: l1}, kappa=0.0, resamples=499, rng=np.random.default_rng(7))
+    assert t.split == single_split({0.0: l0, 1.0: l1})
+    sel = {0.0: l0, 1.0: l1}[t.split.alpha_star]
+    idx = np.arange(6, 12)[np.random.default_rng(7).integers(0, 6, size=(499, 6))]
+    t_star = l1[idx].mean(axis=1) - sel[idx].mean(axis=1)
+    want = (1 + np.sum(t_star - t.split.gap >= t.split.gap)) / 500
+    assert t.p_value == want and t.resamples == 499
+    # half A enters only through the choice: shifting alpha = 1 on half A (choice unchanged) changes nothing
+    l1_a = l1.copy()
+    l1_a[:6] += 50.0
+    t2 = p2_test({0.0: l0, 1.0: l1_a}, kappa=0.0, resamples=499, rng=np.random.default_rng(7))
+    assert t2.split == t.split and t2.p_value == t.p_value
+
+
+def test_cross_fit_is_reported_next_to_the_test_never_as_its_statistic():
+    rng = np.random.default_rng(12)
+    losses = {0.0: rng.normal(10, 1, 8), 0.5: rng.normal(10, 1, 8), 1.0: rng.normal(10, 1, 8)}
+    t = p2_test(losses, kappa=0.0, resamples=99, rng=np.random.default_rng(0))
+    assert t.cross_fit == cross_fit(losses)  # secondary statistic (ADR-0048 pt 1)
+    assert t.split == single_split(losses)
+
+
 def test_identical_alphas_give_gap_zero_and_p_one():
     x = np.random.default_rng(1).normal(size=8)
     t = p2_test({0.0: x, 0.5: x.copy(), 1.0: x.copy()}, kappa=0.0, resamples=99, rng=np.random.default_rng(0))
-    assert t.cross_fit.gap == 0.0 and t.cross_fit.alpha_star_a == 1.0 and t.p_value == 1.0
+    assert t.split.gap == 0.0 and t.split.alpha_star == 1.0 and t.p_value == 1.0
+    assert t.cross_fit.gap == 0.0
+
+
+def test_alpha_star_one_on_half_a_gives_p_one_whatever_half_b_shows():
+    x = np.random.default_rng(4).exponential(1.0, 40)
+    a_one = {0.5: np.r_[x[:20] + 9.0, x[20:] - 9.0], 1.0: x}
+    t = p2_test(a_one, kappa=0.0, resamples=99, rng=np.random.default_rng(0))
+    assert t.split.alpha_star == 1.0 and t.split.gap == 0.0 and t.p_value == 1.0
 
 
 def test_strong_effect_gives_the_smallest_p():
     rng = np.random.default_rng(2)
     t = p2_test({0.5: 50 + rng.normal(size=20), 1.0: 100 + rng.normal(size=20)}, kappa=0.0, resamples=199,
                 rng=np.random.default_rng(0))
-    assert t.cross_fit.alpha_star_a == 0.5 and t.cross_fit.gap > 40 and t.p_value == 1 / 200
+    assert t.split.alpha_star == 0.5 and t.split.gap > 40 and t.p_value == 1 / 200
 
 
 def test_test_size_under_a_null_is_not_liberal():
-    """Small size check (G99 asks for the full one before the freeze): no effect, 300 replications."""
+    """Small i.i.d. check; the engine-null size check is `g99_size_v2` (ADR-0049)."""
     rng = np.random.default_rng(3)
     rej = 0
     for i in range(300):
@@ -107,12 +171,42 @@ def test_test_size_under_a_null_is_not_liberal():
     assert rej / 300 <= 0.08
 
 
+def _g99_v1_single_split_proposal(losses, resamples, rng):
+    """`size.p2_test_single_split` as run in `g99_size_v1` (git b36d73f), copied for the equivalence check."""
+    alphas = tuple(sorted(losses))
+    arr = np.array([np.asarray(losses[a], dtype=float) for a in alphas])
+    ia, ib = halves(arr.shape[1])
+    one = alphas.index(1.0)
+    w = arr[:, ia].mean(axis=-1)
+    sel = alphas.index(select_alpha(alphas, w))
+    if sel == one:
+        return 1.0
+    d = arr[one, ib] - arr[sel, ib]
+    t = float(d.mean())
+    t_star = d[rng.integers(0, ib.size, size=(resamples, ib.size))].mean(axis=-1)
+    return (1.0 + float(np.sum(t_star - t >= t))) / (resamples + 1.0)
+
+
+def test_rule_equals_the_g99_v1_single_split_proposal():
+    """ADR-0048 pt 1 adopts the proposal sized in `g99_size_v1`: same choice, same resampling, same p (up to
+    floating ties of mean differences vs differences of means)."""
+    rng = np.random.default_rng(13)
+    for i in range(60):
+        losses = {a: rng.exponential(1.0, 20) + (0.3 if a == 1.0 else 0.0) for a in (0.0, 0.5, 1.0)}
+        new = p2_test(losses, kappa=0.0, resamples=199, rng=np.random.default_rng(i)).p_value
+        old = _g99_v1_single_split_proposal(losses, 199, np.random.default_rng(i))
+        assert abs(new - old) <= 1 / 200
+
+
 def test_secondary_kappa_uses_the_tail_and_unregistered_kappa_is_refused():
     rng = np.random.default_rng(4)
     losses = {0.5: rng.normal(10, 1, 8), 1.0: rng.normal(10, 1, 8)}
-    assert p2_test(losses, kappa=1.0, resamples=9, rng=rng).cross_fit is not None
+    t = p2_test(losses, kappa=1.0, resamples=9, rng=rng)
+    assert t.split == single_split(losses, 1.0) and t.cross_fit == cross_fit(losses, 1.0)
     with pytest.raises(ValueError, match="not pre-registered"):
         cross_fit(losses, 0.3)
+    with pytest.raises(ValueError, match="not pre-registered"):
+        single_split(losses, 0.3)
 
 
 def test_losses_are_validated():
@@ -123,6 +217,10 @@ def test_losses_are_validated():
         cross_fit({1.0: x})
     with pytest.raises(ValueError, match="even"):
         cross_fit({0.0: np.ones(7), 1.0: np.ones(7)})
+    with pytest.raises(ValueError, match="even"):
+        single_split({0.0: np.ones(7), 1.0: np.ones(7)})
+    with pytest.raises(ValueError, match="positive integer"):
+        p2_test({0.0: x, 1.0: x}, kappa=0.0, resamples=0, rng=np.random.default_rng(0))
 
 
 @pytest.mark.parametrize(("p", "expected"), [
@@ -217,6 +315,10 @@ def test_constants_match_the_preregistration_and_adr():
     assert inf.W_TAIL_LEVEL == 0.99 and "VaR_0.99" in pre
     assert inf.DRAW_PREFIX == "draw_" and "`draw_*`" in pre
     assert "contiguous halves" in pre and "(1 + #{T* - T >= T}) / (B + 1)" in pre
+    # ADR-0048 pt 1: single split; the cross-fitted statistic is secondary, never the decision
+    assert "single split" in pre and "seed indices of half B only" in pre
+    assert "T = W(1) - W(alpha*_A) on half B" in pre
+    assert re.search(r"cross-fitted[^.]*secondary[^.]*never the\s+decision", pre)
     assert re.search(r"Holm across the primary cells within each\s+network", pre)
     assert "financeos.metrics.inference.p2_decision" in pre
 
@@ -233,7 +335,8 @@ def test_engine_neutral_cell_has_gap_exactly_zero_and_is_not_supported():
     d = p2_decision({"neutral": cells}, pilot_seeds=[0, 1, 2], seed=3, resamples=99)
     for k in nets:
         t = d.tests["neutral"][k]
-        assert t.cross_fit.gap == 0.0 and t.p_value == 1.0 and t.cross_fit.alpha_star_a == 1.0
+        assert t.split.gap == 0.0 and t.p_value == 1.0 and t.split.alpha_star == 1.0
+        assert t.cross_fit.gap == 0.0
     assert not d.supported and d.share["neutral"] == 0.0
     with pytest.raises(ValueError, match="key alpha"):
         p2_decision({"neutral": {0.5: cells[0.0], 1.0: cells[1.0]}}, pilot_seeds=[], seed=3, resamples=9)

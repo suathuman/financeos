@@ -401,8 +401,32 @@ def test_pilot_grid_expansion():
 
 
 def test_rq2_grid_size():
-    cells = expand_grid(load_config(CONFIG_DIR / "rq2_confirmatory.yaml"))
-    assert len(cells) == 11 * 11 * 5 * 4
+    cfg = load_config(CONFIG_DIR / "rq2_confirmatory.yaml")
+    cells = expand_grid(cfg)
+    assert len(cells) == 11 * 11 * 5 * 4 * 2  # theta {0, 0.2} added (ADR-0048 pt 4, G110)
+    assert cfg.grid["theta"] == (0.0, 0.2) and "beta_spread" not in cfg.grid  # beta_spread not crossed
+
+
+def test_rq2_primary_variants_and_no_experiment_section_before_the_freeze():
+    """ADR-0048 pts 1-4 / ADR-0050 pt 9: primary cells 1,000 seeds at theta 0.2 with the base technology and
+    every alpha of the grid; beta_spread {0, 0.2} as a sensitivity; the experiment section waits for the
+    freeze."""
+    from financeos.config.experiment import expand_variant
+
+    cfg = load_config(CONFIG_DIR / "rq2_confirmatory.yaml")
+    assert cfg.settings is None and "experiment" not in cfg.raw
+    names = [v.name for v in cfg.variants]
+    assert "primary_base_tier" in names and "sensitivity_beta_spread_base_tier" in names
+    for v in cfg.variants:
+        cells = expand_variant(cfg, v)
+        assert v.config.seeds == 1000
+        assert {c.config.credit.theta for c in cells} == {0.2}
+        assert {(c.config.credit.gain, c.config.credit.rho_A) for c in cells} == {(0.3, 0.8)}
+        assert tuple(v.sweep["alpha"]) == cfg.grid["alpha"]
+        spreads = {c.config.credit.beta_spread for c in cells}
+        assert spreads == ({0.0, 0.2} if v.name.startswith("sensitivity_beta_spread") else {0.1})
+        shocks = {c.config.shock.type for c in cells}
+        assert shocks <= {"rate", "housing", "combined"}
 
 
 def test_expansion_is_deterministic():

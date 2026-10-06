@@ -2,6 +2,22 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- ADR-0048 implementation (ADR-0049, ADR-0050). P2 test: `metrics.inference` now decides on the single split
+  (alpha* on half A, T = W(1) - W(alpha*) on half B, paired bootstrap over half B, B = 9999; `single_split`,
+  `P2Test.split`); the cross-fitted gap stays as a reported secondary statistic (`P2Test.cross_fit`). Spec 9 and the
+  pre-registration draft's operational rule rewritten; ADR-0008 / ADR-0043 carry amendment notes. Size re-check
+  `g99_size_v2` (same pool as v1, plus 1,000 seeds x 3 alphas): size kept in every setting (G99 closed; G115 opened).
+  G99 proposal functions removed from `experiments.size`. Config: new `stress_rows:` section (levels set one or more
+  keys; level 0 checked against the model; `expand_cells`). New `experiments.stress` (alpha = 0 guard, solvency-
+  failure shares, median over the draws, the ADR-0048 pt 3 selection, responsiveness table) and the stress map figure
+  / report; `pilot_v2.yaml` (108 ADR-0038 row vectors x 3 credit shocks, alpha 0, 50 seeds, registry block
+  `pilot_v2`); `scripts/calibrate_parameters.py` gains `stress_rows` (severity 99.99%, illiquid depth, run-off
+  rows; tested). Result: no row vector in the band for any shock type, so the stress tier is empty (G112 closed,
+  G116 opened for Suat). `rq2_confirmatory.yaml`: theta {0, 0.2}; primary base-tier and beta_spread-sensitivity
+  variants with 1,000 seeds; no experiment section yet. `extrapolate` covers variants (`--out`, `--compare`),
+  archived as `docs/results/rq2_runtime_v2/`. G114: `caveats` column "funding_drop unsourced (G114)" on every
+  liquidity / combined row of every table, in figure titles and report headers; `CAVEATS.md` next to older
+  archives. Pre-registration: "Proposed for freeze" rewritten (not frozen).
 - ADR-0044: funding-shock size sourced (CS October 2022, FINMA 2023): `shock.funding_drop` 0.20 -> 0.0625 per
   weekly step, rows 0.075 / 0.2311; derived in `scripts/calibrate_parameters.py`, pinned by a test. G114 closed.
 - Review of PR #20: ADR-0048 (decisions after the pilot: single-split P2 test, theta of the primary cells, base

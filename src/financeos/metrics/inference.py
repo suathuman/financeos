@@ -1,4 +1,5 @@
-"""P2 inference rule (spec 01 section 9; ADR-0008, implemented as fixed by ADR-0043).
+"""P2 inference rule (spec 01 section 9; ADR-0008, implemented by ADR-0043, test statistic amended by
+ADR-0048 pt 1 and ADR-0049: single split).
 
 The constants below are the pre-registered values (`docs/preregistration.md`, "Operational rule"); a test
 checks that the two agree. `p2_decision` is the only function that decides P2.
@@ -6,11 +7,12 @@ checks that the two agree. `p2_decision` is the only function that decides P2.
 Units: W and every gap in CHF mn (L_sys); p-values and shares are decimals.
 
 Steps (per primary cell and network): seeds in two contiguous halves A, B; alpha*_A = largest minimiser of W
-on A (relative ties count for the larger alpha); T_B = W(1) - W(alpha*_A) on B and T_A symmetrically; T =
-(T_A + T_B) / 2; one-sided paired bootstrap of the seed indices within each half with the selections fixed,
-p = (1 + #{T* - T >= T}) / (B + 1). Holm across the primary cells within each network (FWER 0.05). Supported
-iff for some cell the share of ensemble draws (`draw_*`) with a rejection is >= 0.8; benchmarks are tested
-and reported, not counted.
+on A (relative ties count for the larger alpha); T = W(1) - W(alpha*_A) on B only; one-sided paired bootstrap
+of the seed indices of half B with alpha*_A fixed, p = (1 + #{T* - T >= T}) / (B + 1). Holm across the primary
+cells within each network (FWER 0.05). Supported iff for some cell the share of ensemble draws (`draw_*`) with
+a rejection is >= 0.8; benchmarks are tested and reported, not counted. The cross-fitted gap of ADR-0043 (both
+directions averaged) is computed and reported as a secondary statistic; it is never the decision (its
+bootstrap was liberal on engine nulls, `g99_size_v1`, ADR-0047).
 """
 from __future__ import annotations
 
@@ -101,8 +103,9 @@ def _gaps(arr: np.ndarray, alphas: Sequence[float], ia: np.ndarray, ib: np.ndarr
 
 
 def cross_fit(losses: Mapping[float, Any], kappa: float = PRIMARY_KAPPA) -> CrossFit:
-    """Cross-fitted gap W(1) - W(alpha*) (ADR-0008 pt 3, ADR-0043 pts 2-4) for one cell on one network.
-    losses[alpha] = L_sys per seed (CHF mn), paired by seed."""
+    """Cross-fitted gap W(1) - W(alpha*) (ADR-0043 pts 2-4) for one cell on one network: a SECONDARY statistic
+    since ADR-0048 pt 1 (reported, never the decision). losses[alpha] = L_sys per seed (CHF mn), paired by
+    seed."""
     _check_kappa(kappa)
     alphas, arr = _check_losses(losses)
     ia, ib = halves(arr.shape[1])
@@ -115,30 +118,52 @@ def cross_fit(losses: Mapping[float, Any], kappa: float = PRIMARY_KAPPA) -> Cros
 
 
 @dataclass(frozen=True)
-class P2Test:
-    """One cell on one network: the cross-fit and the one-sided bootstrap p-value (ADR-0043 pt 5)."""
+class SingleSplit:
+    """The decision statistic (ADR-0048 pt 1): alpha_star = largest minimiser of W on half A; gap = T = W(1) -
+    W(alpha_star) on half B (CHF mn). alpha_star = 1 gives gap exactly 0."""
 
-    cross_fit: CrossFit
+    alpha_star: float
+    gap: float
+
+
+def single_split(losses: Mapping[float, Any], kappa: float = PRIMARY_KAPPA) -> SingleSplit:
+    """Single-split gap (ADR-0048 pt 1, ADR-0049) for one cell on one network. losses[alpha] = L_sys per seed
+    (CHF mn), paired by seed. Half A only chooses alpha*; half B only estimates the gap."""
+    _check_kappa(kappa)
+    alphas, arr = _check_losses(losses)
+    ia, ib = halves(arr.shape[1])
+    a_star = select_alpha(alphas, welfare(arr[:, ia], kappa))
+    gap = welfare(arr[alphas.index(1.0)][ib], kappa) - welfare(arr[alphas.index(a_star)][ib], kappa)
+    return SingleSplit(alpha_star=a_star, gap=float(gap))
+
+
+@dataclass(frozen=True)
+class P2Test:
+    """One cell on one network: the single split and its one-sided bootstrap p-value (ADR-0048 pt 1);
+    cross_fit is the ADR-0043 statistic, reported as secondary, never used for the decision."""
+
+    split: SingleSplit
     p_value: float
     resamples: int
+    cross_fit: CrossFit
 
 
 def p2_test(losses: Mapping[float, Any], *, kappa: float, resamples: int, rng: np.random.Generator) -> P2Test:
-    """Cross-fit and one-sided paired bootstrap test of H0: W(1) - W(alpha*) <= 0, selections fixed."""
+    """One-sided paired bootstrap test of H0: W(1) - W(alpha*_A) <= 0 on half B, alpha*_A fixed (ADR-0049):
+    `resamples` x (n / 2) seed indices drawn with replacement from half B (the same indices for alpha = 1 and
+    alpha*_A), T* = W(1) - W(alpha*_A) on them, p = (1 + #{T* - T >= T}) / (B + 1)."""
     if isinstance(resamples, bool) or not isinstance(resamples, int) or resamples < 1:
         raise ValueError("resamples must be a positive integer")
+    sp = single_split(losses, kappa)
     cf = cross_fit(losses, kappa)
     alphas, arr = _check_losses(losses)
-    ia, ib = halves(arr.shape[1])
-    h = ia.size
-    ra = ia[rng.integers(0, h, size=(resamples, h))]
-    rb = ib[rng.integers(0, h, size=(resamples, h))]
-    ga, gb = _gaps(arr, alphas, ra, rb, alphas.index(cf.alpha_star_a), alphas.index(cf.alpha_star_b), kappa,
-                   alphas.index(1.0))
-    t_star = 0.5 * (np.asarray(ga) + np.asarray(gb))
-    t = cf.gap
+    _, ib = halves(arr.shape[1])
+    rb = ib[rng.integers(0, ib.size, size=(resamples, ib.size))]
+    t_star = np.asarray(welfare(arr[alphas.index(1.0)][rb], kappa)
+                        - welfare(arr[alphas.index(sp.alpha_star)][rb], kappa))
+    t = sp.gap
     p = (1.0 + float(np.sum(t_star - t >= t))) / (resamples + 1.0)
-    return P2Test(cross_fit=cf, p_value=p, resamples=resamples)
+    return P2Test(split=sp, p_value=p, resamples=resamples, cross_fit=cf)
 
 
 def holm(p_values: Mapping[str, float], fwer: float = FWER) -> dict[str, bool]:
@@ -181,7 +206,7 @@ def _check_alpha_labels(label: str, cells: Mapping[float, CellRuns]) -> None:
 
 @dataclass(frozen=True)
 class P2Decision:
-    """Result of the pre-registered P2 rule (ADR-0008, ADR-0043).
+    """Result of the pre-registered P2 rule (ADR-0008, ADR-0043, ADR-0048 pt 1).
 
     tests[cell][network]: P2Test; rejected[network][cell]: Holm decision; share[cell]: share of ensemble draws
     with a rejection; supported: some cell with share >= SUPPORT_SHARE; draws / benchmarks: network names

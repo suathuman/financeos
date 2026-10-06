@@ -1,9 +1,33 @@
 extends: base.yaml
-# Freeze with docs/preregistration.md. Sizes may be reduced after pilot timing (log the change).
+# Confirmatory grid. DRAFT: freeze with docs/preregistration.md (Suat decides; hash on freeze). The `experiment:`
+# section (confirmatory seed block disjoint from experiments/seed_registry.yaml, a network seed different from the
+# pilot's, bootstrap seed) is added AT THE FREEZE, not before (ADR-0048 pt 4).
+# theta {0, 0.2} added (ADR-0048 pt 4, G110; ADR-0017 pt 4 primary values). beta_spread is NOT crossed with the grid:
+# it is a separate sensitivity of the primary cells (variants below). 200 seeds for the grid (exploratory heatmap).
 grid:
   rho_A: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
   alpha: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
   accuracy_gain: [0.05, 0.1, 0.2, 0.3, 0.4]
   shock.type: [rate, housing, liquidity, combined]
+  theta: [0.0, 0.2]
 network: {method: ensemble, draws: 20}
 seeds: 200
+# Primary cells (PROPOSED FOR FREEZE, ADR-0048 pts 1-3, ADR-0050 pt 9): 1,000 seeds (500 per half of the single-split
+# test), theta 0.2 tested (theta 0 is the grid's reference, ADR-0048 pt 2), base technology gain 0.3, rho_A 0.8,
+# beta_spread 0.1, every alpha of the grid. Base tier = sourced base calibration (secondary, reported first); stress
+# tier = the pilot_v2 selection per shock type (primary, the Holm family). `combined` carries the unsourced funding
+# shock (G114). beta_spread {0, 0.2}: sensitivity of the same cells, reported, never a P2 decision.
+variants:
+  - name: primary_base_tier
+    seeds: 1000
+    credit: {accuracy_gain: 0.3, rho_A: 0.8, theta: 0.2, beta_spread: 0.1}
+    sweep:
+      shock.type: [rate, housing, combined]
+      alpha: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  - name: sensitivity_beta_spread_base_tier
+    seeds: 1000
+    credit: {accuracy_gain: 0.3, rho_A: 0.8, theta: 0.2}
+    sweep:
+      beta_spread: [0.0, 0.2]
+      shock.type: [rate, housing, combined]
+      alpha: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]

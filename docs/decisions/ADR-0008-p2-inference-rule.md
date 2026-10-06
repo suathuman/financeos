@@ -1,6 +1,8 @@
 # ADR-0008 P2 inference rule and the welfare weight kappa
 Status: ACCEPTED 2026-10-03 (decided by Claude under Suat's delegation; freeze in preregistration
 before rq2_confirmatory). Closes G33, G37.
+**Amended: pt 3 by ADR-0048 pt 1** (single split instead of cross-fitting: alpha* on half A, the gap on half B
+only; the cross-fitted bootstrap was liberal on engine nulls, ADR-0047). The other points are unchanged.
 
 Context. The draft rule ("supported if the CI excludes 0 in at least one of ~2400 grid cells") is
 liberal: with that many cells something will look significant by chance. A second, hidden problem:

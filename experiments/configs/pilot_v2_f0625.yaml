@@ -1,0 +1,12 @@
+# pilot_v2 re-run with the sourced funding shock of ADR-0044 (base funding_drop 0.0625, inherited from base.yaml);
+# everything else, including the seeds and the band, is pilot_v2.yaml (ADR-0044 pt 5, ADR-0051). alpha = 0 only.
+extends: pilot_v2.yaml
+experiment:
+  run_id: pilot_v2_f0625
+  role: pilot
+  label: stress_alpha0
+  seed_start: 3000000
+  network_seed: 1000000
+  bootstrap: {resamples: 999, seed: 3000000}
+  mc_applicants: {m: 10000, seed: 1000000}
+  unsourced: []

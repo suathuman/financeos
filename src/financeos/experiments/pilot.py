@@ -37,9 +37,10 @@ def alpha_groups(out: RunOutput) -> list[tuple[dict[str, Any], dict[float, CellO
 def p2_pilot(
     out: RunOutput, *, seed: int, resamples: int = P2_RESAMPLES
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Per (group, network): cross-fit and one-sided bootstrap p (ADR-0043 machinery on pilot seeds); per
-    group:
-    median gap over the ensemble draws, share of draws with gap > 0 and with p <= 0.05, benchmark gaps."""
+    """Per (group, network): single-split gap T and its one-sided bootstrap p (the pre-registered test,
+    ADR-0048 pt 1, on pilot seeds) and the cross-fitted gap (secondary); per group: median T over the
+    ensemble draws, share of draws with T > 0 and with p <= 0.05, benchmark gaps. pilot_v1 (archived) was
+    made with the earlier cross-fitted statistic (git ca4ad38)."""
     rows, summary = [], []
     for gi, (rest, by_alpha) in enumerate(alpha_groups(out)):
         alphas = sorted(by_alpha)
@@ -57,12 +58,12 @@ def p2_pilot(
                     "group": gi,
                     **rest,
                     "network": net,
-                    "alpha_star_a": cf.alpha_star_a,
-                    "alpha_star_b": cf.alpha_star_b,
-                    "gap_a": cf.gap_a,
-                    "gap_b": cf.gap_b,
-                    "gap": cf.gap,
+                    "alpha_star": t.split.alpha_star,
+                    "gap": t.split.gap,
                     "p_value": t.p_value,
+                    "cross_fit_alpha_star_a": cf.alpha_star_a,
+                    "cross_fit_alpha_star_b": cf.alpha_star_b,
+                    "cross_fit_gap": cf.gap,
                     "resamples": resamples,
                     "status": PILOT_LABEL,
                 }

@@ -1,5 +1,8 @@
 # ADR-0043 P2 inference rule in code: seed split, selection, bootstrap test, Holm, network share
 Date: 2026-10-04. Status: ACCEPTED (Claude, under Suat's delegation, CLAUDE.md section 8). Suat can reverse.
+**Amended: pts 2-5 replaced by ADR-0048 pt 1 (single split; implemented in ADR-0049).** Half A only chooses
+alpha*, T = W(1) - W(alpha*_A) on half B only, bootstrap over the seeds of half B. The cross-fitted statistic of
+pt 4 stays in the code as a reported secondary statistic, never the decision. Pts 1 and 6-9 are unchanged.
 Implements ADR-0008 (unchanged). Spec: `docs/01_SCIENCE_SPEC.md` section 9 (P2 decision rule, operational
 sentence added). Code: `financeos.metrics.inference`. Pre-registration: `docs/preregistration.md` (draft,
 operational rule copied verbatim; a test pins the constants to that file). Written before any engine P2 result
