@@ -95,6 +95,52 @@ def test_base_matches_assumptions_file():
     assert {k: list(v) if isinstance(v, tuple) else v for k, v in got.items()} == a["housing"]
     assert set(got) == {"credit_elasticity", "origination_rate", "ltv", "ltv_weights", "sale_cost"}
     assert all(v is not None for v in got.values())
+    # PD-bias channel (spec 2.2, ADR-0052 pt 16, ADR-0053): sourced constants and nulls pinned to the file
+    pb, ap = cfg.pd_bias, a["pd_bias"]
+    assert cfg.channels.pd_bias is True
+    assert dataclasses.asdict(pb.irb) == ap["irb"]
+    assert (pb.irb.scaling_factor, pb.irb.pd_floor, pb.irb.corporate_maturity) == (1.0, 0.0005, 2.5)
+    assert pb.output_floor == ap["output_floor"] == 0.725
+    assert pb.mortgage_floor == ap["mortgage_floor"] == 0.725
+    assert dataclasses.asdict(pb.sa_risk_weight) == ap["sa_risk_weight"]
+    assert ap["sa_risk_weight"] == {"mortgage": None, "corporate": None}
+    assert pb.systematic_shift == ap["systematic_shift"] == 0.0
+    assert ap["systematic_shift_rows"] == [0.135, 0.498]
+    assert pb.partial_ratio == ap["partial_ratio"] == 0.36
+    assert dataclasses.asdict(pb.limits) == ap["limits"] == {"ccf": None, "pd_cut": None}
+    assert (pb.anchor, pb.trigger_view, pb.capital_response, pb.level_link, pb.irb_source) == (
+        "reported_data", "reported", "none", "independent", "data")
+    assert dataclasses.asdict(pb.uses) == {"capital": True, "provisions": False, "limits": False}
+
+
+@pytest.mark.parametrize(("override", "match"), [
+    ({"pd_bias": {"capital_response": "constant_ratio"}}, "reference_data"),
+    ({"pd_bias": {"capital_response": "partial_ratio"}}, "reference_data"),
+    ({"pd_bias": {"partial_ratio": 0.0}}, "partial_ratio"),
+    ({"pd_bias": {"systematic_shift": 1.0}}, "systematic_shift"),
+    ({"pd_bias": {"output_floor": 1.2}}, "output_floor"),
+    ({"pd_bias": {"mortgage_floor": -0.1}}, "mortgage_floor"),
+    ({"pd_bias": {"sa_risk_weight": {"mortgage": 0.0}}}, "mortgage"),
+    ({"pd_bias": {"irb": {"confidence": 1.0}}}, "confidence"),
+    ({"pd_bias": {"irb": {"pd_floor": 1.0}}}, "pd_floor"),
+    ({"pd_bias": {"irb": {"scaling_factor": 0.0}}}, "scaling_factor"),
+    ({"pd_bias": {"anchor": "data"}}, "anchor"),
+    ({"pd_bias": {"limits": {"ccf": 1.5}}}, "ccf"),
+])
+def test_pd_bias_domains(child, override, match):
+    """ADR-0052 pt 16 domain checks; capital responses only with the reference_data anchoring."""
+    with pytest.raises(ConfigError, match=match):
+        load_config(child(override))
+
+
+def test_pd_bias_keys_required(tmp_path, base_dict):
+    """A missing nullable key is an error, never a silent null (ADR-0030 pattern)."""
+    import copy
+
+    d = copy.deepcopy(base_dict)
+    del d["pd_bias"]["output_floor"]
+    with pytest.raises(ConfigError, match="output_floor"):
+        load_config(_write(tmp_path, "base.yaml", d))
 
 
 @pytest.mark.parametrize(("override", "match"), [

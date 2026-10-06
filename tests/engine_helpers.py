@@ -150,7 +150,8 @@ def model_config(state: SystemState | None = None, *, n_banks: int | None = None
         "n_banks": n_banks, "include_rest_of_system": rest,
         "shock": {"type": shock_type, "funding_drop": funding_drop},
         "channels": {"clearing": clearing, "firesale": firesale_on, "run": run_on,
-                     "default_costs": default_costs, "housing": False, "ai_signal": False},
+                     "default_costs": default_costs, "housing": False, "ai_signal": False,
+                     "pd_bias": False},
         "firesale": {"impact": impact, "depth": depth}, "deposit_run": dict(TEST_RUN),
         # test value: the zero-equity rule the engine tests and golden references were written with
         # (ADR-0051 pt 1 moved the main specification to regulatory_minimum)

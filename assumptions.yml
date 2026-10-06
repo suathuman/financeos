@@ -62,6 +62,20 @@ ai_signal:                              # spec 5.5.1, ADR-0035; each equals ai_s
   noise_scale: 0.283803028857       # kappa: BCBS RCAP 2013 cross-bank CV 23% at sigma_H (ADR-0039 pt 6)
   lending_cut: 0.082                    # k_cut: Puri, Rocholl & Steffen DID 8.2% (ADR-0039 pt 7)
   securities_sale: 0.0                  # s_sell: no evidence of net bank selling (Abbassi et al.) (ADR-0039 pt 8)
+pd_bias:                                # spec 2.2, ADR-0052 pt 16, ADR-0053; each equals pd_bias.<key> in base.yaml
+  irb:
+    confidence: 0.999                   # BCBS 2005 explanatory note p. 11 (ADR-0052 pt 5)
+    mortgage_correlation: 0.15          # Basel II para 328
+    scaling_factor: 1.0                 # d424 p. 2 fn 3: the 1.06 "will no longer apply" (ADR-0053 pt 1); row 1.06
+    corporate_maturity: 2.5             # F-IRB effective maturity, Basel II para 318
+    pd_floor: 0.0005                    # d424 paras 68, 121 (CRE32.4, CRE32.58); Basel II row 0.0003
+  output_floor: 0.725                   # CAO Art. 45a para 3 let. b; phase-in 0.60 / 0.65 / 0.70 (Art. 148e)
+  mortgage_floor: 0.725                 # CAO Art. 77 para 2 (72.5% of SA-BIZ on IRB Swiss mortgages)
+  sa_risk_weight: {mortgage: null, corporate: null}   # CAO annexes not read yet (G127)
+  systematic_shift: 0.0                 # main; rows 0.135 / 0.498 (Behn et al. JF 2022 Table II, ADR-0053 pt 4)
+  systematic_shift_rows: [0.135, 0.498]
+  partial_ratio: 0.36                   # Berrospide & Edge FEDS 2010-44 p. 12, 36% per year (ADR-0053 pt 6)
+  limits: {ccf: null, pd_cut: null}     # no source (G122)
 failure:
   solvency_threshold: regulatory_minimum   # 0.08 of RWA, CAO Art. 42(1)(b), 42(3) (ADR-0051 pt 1); row: 0.0
   deadweight_cost_rate: 0.10            # c_dw x t = 0 total assets: RAMSI after James 1991 (ADR-0038 pt 9)

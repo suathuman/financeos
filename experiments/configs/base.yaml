@@ -20,7 +20,8 @@ credit:                                       # spec 2 and 2.1; sigma_A = sigma_
   corporate: {approval_share: 0.97, macro_loading: 0.3855673583, default_threshold: 3.120564135, lgd: 0.309,
               macro_per_bp: 0.007725580765, macro_per_housing_drop: 10.30077435}
 adoption: {alpha: 0.7, assignment: by_size}
-channels: {clearing: true, firesale: true, housing: true, run: true, ai_signal: true, default_costs: true}
+channels: {clearing: true, firesale: true, housing: true, run: true, ai_signal: true, default_costs: true,
+           pd_bias: true}   # pd_bias: spec 2.2; main specification changes no existing outcome (ADR-0052 pt 7)
 policy: none
 contagion: eisenberg_noe                      # ADR-0002 primary; debtrank only as robustness variant
 failure: {solvency_threshold: regulatory_minimum, deadweight_cost_rate: 0.10}   # f_E ADR-0051 pt 1; c_dw ADR-0038 pt 9
@@ -39,6 +40,22 @@ housing:
   ltv: [0.2, 0.45, 0.55, 0.65, 0.75, 0.85]
   ltv_weights: [0.108454326587, 0.122045011956, 0.210409117427, 0.321813296522, 0.199809368863, 0.0374688786452]
   sale_cost: 0.28
+# PD-bias channel (spec 2.2, ADR-0052 pt 16, ADR-0053, ADR-0054); values pinned to assumptions.yml
+pd_bias:
+  uses: {capital: true, provisions: false, limits: false}   # provisions: diagnostic (G119/G78); limits: G122
+  anchor: reported_data          # row: reference_data (ADR-0052 pt 6)
+  trigger_view: reported         # ADR-0051 pt 2d; row: true
+  capital_response: none         # rows (reference_data only): partial_ratio, constant_ratio (ADR-0053 pt 6)
+  partial_ratio: 0.36            # Berrospide & Edge (FEDS 2010-44 p. 12), one year of adjustment (ADR-0053 pt 6)
+  level_link: independent        # rows: same, opposite (ADR-0052 pt 3)
+  irb_source: data               # missing flag -> standardised; rows: none, all (ADR-0052 pt 9, ADR-0053 pt 2)
+  systematic_shift: 0.0          # rows 0.135 / 0.498: Behn et al. Table II (ADR-0053 pt 4)
+  output_floor: 0.725            # CAO Art. 45a(3)(b); phase-in rows 0.60 / 0.65 / 0.70 (Art. 148e)
+  mortgage_floor: 0.725          # CAO Art. 77(2): IRB Swiss mortgages >= 72.5% of SA-BIZ (ADR-0053 pt 3)
+  sa_risk_weight: {mortgage: null, corporate: null}   # SA-BIZ weights not read yet (G127): floors refused
+  irb: {confidence: 0.999, mortgage_correlation: 0.15, scaling_factor: 1.0, corporate_maturity: 2.5,
+        pd_floor: 0.0005}        # BCBS 2005; Basel III final (d424) as in CAO Art. 77(5) (ADR-0053 pt 1)
+  limits: {ccf: null, pd_cut: null}   # no source (G122): the limits use is refused
 # steps = maximum rounds of engine.run (assumptions.yml); convergence_tol is numerical, 0 = exact fixed point
 # (ADR-0029 pt 7, ADR-0030). null parameters: engine.run refuses the channels that need them (ADR-0030).
 time: {steps: 12, convergence_tol: 0.0}

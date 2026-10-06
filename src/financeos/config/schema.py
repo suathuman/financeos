@@ -188,6 +188,7 @@ class ChannelsConfig:
     run: bool
     ai_signal: bool
     default_costs: bool
+    pd_bias: bool  # PD-bias channel (spec 2.2, ADR-0052, ADR-0054); not an amplification channel
 
 
 @dataclass(frozen=True)
@@ -318,6 +319,115 @@ class TimeConfig:
         _check(self.convergence_tol >= 0, f"convergence_tol must be >= 0, got {self.convergence_tol}")
 
 
+# --- PD-bias channel (spec 2.2, ADR-0052, ADR-0053, ADR-0054) -------------------------------------------
+
+
+@dataclass(frozen=True)
+class PDBiasUses:
+    """Uses of the reported PD (ADR-0052 pt 1): capital (main), provisions (diagnostic, G119 / G78), limits
+    (no data, refused, G122)."""
+
+    capital: bool
+    provisions: bool
+    limits: bool
+
+
+@dataclass(frozen=True)
+class SARiskWeights:
+    """Standardised (SA-BIZ) risk weights of the two books, decimals; null = not read yet (G127). Needed only
+    where an output / mortgage floor is computed (ADR-0053 pt 3)."""
+
+    mortgage: float | None
+    corporate: float | None
+
+    _required_nullable = ("mortgage", "corporate")
+
+    def __post_init__(self) -> None:
+        for name in ("mortgage", "corporate"):
+            v = getattr(self, name)
+            if v is not None:
+                _check(v > 0, f"sa_risk_weight.{name} must be > 0, got {v}")
+
+
+@dataclass(frozen=True)
+class IRBConstants:
+    """IRB risk-weight constants (spec 2.2.3; BCBS 2005, Basel III final as applied in Switzerland, ADR-0053
+    pt 1): confidence 0.999, mortgage asset correlation 0.15, scaling factor 1.0 (Basel II row 1.06),
+    corporate effective maturity 2.5 years, PD floor 0.0005 (Basel II row 0.0003). null = refused when an IRB
+    bank needs it."""
+
+    confidence: float
+    mortgage_correlation: float
+    scaling_factor: float | None
+    corporate_maturity: float | None
+    pd_floor: float | None
+
+    _required_nullable = ("scaling_factor", "corporate_maturity", "pd_floor")
+
+    def __post_init__(self) -> None:
+        _unit("confidence", self.confidence, lo_open=True, hi_open=True)
+        _unit("mortgage_correlation", self.mortgage_correlation, lo_open=True, hi_open=True)
+        if self.scaling_factor is not None:
+            _check(self.scaling_factor > 0, f"scaling_factor must be > 0, got {self.scaling_factor}")
+        if self.corporate_maturity is not None:
+            _check(self.corporate_maturity > 0,
+                   f"corporate_maturity must be > 0, got {self.corporate_maturity}")
+        if self.pd_floor is not None:
+            _unit("pd_floor", self.pd_floor, hi_open=True)
+
+
+@dataclass(frozen=True)
+class PDLimits:
+    """Limits use (spec 2.2.7): conversion factor and PD cut; no source (G122), refused while null."""
+
+    ccf: float | None
+    pd_cut: float | None
+
+    _required_nullable = ("ccf", "pd_cut")
+
+    def __post_init__(self) -> None:
+        if self.ccf is not None:
+            _unit("ccf", self.ccf)
+        if self.pd_cut is not None:
+            _unit("pd_cut", self.pd_cut, lo_open=True, hi_open=True)
+
+
+@dataclass(frozen=True)
+class PDBiasConfig:
+    """PD-bias channel (spec 2.2, ADR-0052 pt 16, ADR-0053, ADR-0054). Main specification: anchor
+    `reported_data`, trigger_view `reported`, capital_response `none`, level_link `independent`, irb_source
+    `data`, systematic_shift 0 (rows 0.135 / 0.498, ADR-0053 pt 4). partial_ratio = share of the capital-ratio
+    gap closed in the `partial_ratio` row (0.36, Berrospide & Edge, ADR-0053 pt 6). output_floor /
+    mortgage_floor: 0.725 (CAO Art. 45a, 77; ADR-0053 pt 3), null = no floor; applied only where the reported
+    RWA is computed (`reference_data`, ADR-0054)."""
+
+    uses: PDBiasUses
+    anchor: Literal["reported_data", "reference_data"]
+    trigger_view: Literal["reported", "true"]
+    capital_response: Literal["none", "partial_ratio", "constant_ratio"]
+    partial_ratio: float
+    level_link: Literal["independent", "same", "opposite"]
+    irb_source: Literal["data", "none", "all"]
+    systematic_shift: float
+    output_floor: float | None
+    mortgage_floor: float | None
+    sa_risk_weight: SARiskWeights
+    irb: IRBConstants
+    limits: PDLimits
+
+    _required_nullable = ("output_floor", "mortgage_floor")
+
+    def __post_init__(self) -> None:
+        _unit("partial_ratio", self.partial_ratio, lo_open=True)
+        _unit("systematic_shift", self.systematic_shift, hi_open=True)
+        for name in ("output_floor", "mortgage_floor"):
+            v = getattr(self, name)
+            if v is not None:
+                _unit(name, v)
+        _check(self.capital_response == "none" or self.anchor == "reference_data",
+               f"capital_response {self.capital_response!r} needs anchor reference_data (ADR-0052 pt 8)")
+
+
 # --- policies (spec RQ3; parameters are placeholders until M4 defines them in the spec) ---------
 
 
@@ -399,6 +509,7 @@ class ModelConfig:
     public_signal: PublicSignalConfig
     ai_signal: AISignalConfig
     housing: HousingConfig
+    pd_bias: PDBiasConfig
     time: TimeConfig
     seeds: int  # number of Monte Carlo seeds per cell
     outputs: tuple[OutputName, ...]
