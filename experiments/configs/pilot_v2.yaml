@@ -4,7 +4,8 @@
 # would inherit its alpha grid: n_banks 10, AI-signal channel off (tau_AI unsourced, G83), housing on, runs not linked
 # to the public signal (G85), pilot band (20 ensemble draws). Base technology (set A of ADR-0045 pt 8): gain 0.3,
 # rho_A 0.8, theta 0.2, beta_spread 0.1. c_dw 0.10 (base). Credit shocks only; `combined` carries the unsourced
-# funding shock (G114), which the selection ignores (solvency failures only, ADR-0048 pt 5).
+# funding shock: the archived `pilot_v2` ran with the unsourced 0.20 (G114); `pilot_v2_f0625` is the same file with
+# the ADR-0044 base (pilot_v2_f0625.yaml). The selection counts solvency failures only (ADR-0048 pt 5).
 # stress_rows: ADR-0038 rows, level 0 = base (checked by the loader against the model), then towards more severe.
 # Derived values from scripts/calibrate_parameters.py `stress_rows` (tests/test_parameter_mapping.py). No number here
 # is new.

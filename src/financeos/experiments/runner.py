@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import os
 import platform
 import sys
@@ -84,15 +85,20 @@ RunMetric = Callable[[RunResult, ShockInput], float]
 MIN_FAILED = 3
 SUPPRESSED = ("F_a", "L_deadweight", "mtm_loss", "direct_credit_loss")
 SUPPRESSED_NOTE = "suppressed (G52: fewer than 3 failed banks in some run)"
-# ADR-0048 pt 5 / ADR-0050 pt 8: shock.funding_drop has no source; every result of a cell whose shock contains
-# the funding shock carries this text in its `caveats` column (and in figure titles and report headers).
+# ADR-0048 pt 5 / ADR-0050 pt 8: a cell whose shock contains the funding shock with a funding_drop that is not
+# one of the sourced values of ADR-0044 (base and rows) carries this text in its `caveats` column (and in figure
+# titles and report headers). Before ADR-0044 every such cell had the unsourced 0.20.
 G114_LABEL = "funding_drop unsourced (G114)"
 FUNDING_SHOCKS = ("liquidity", "combined")
+SOURCED_FUNDING_DROPS = (0.06251448845, 0.07503162047, 0.2310682865)  # ADR-0044 pts 1, 3
 
 
 def caveats_for(config: ModelConfig) -> str:
-    """Caveat text of a cell (';'-joined): G114 for shock types with the unsourced funding shock."""
-    return G114_LABEL if config.shock.type in FUNDING_SHOCKS else ""
+    """Caveat text of a cell (';'-joined): G114 when the funding shock acts with an unsourced funding_drop."""
+    if config.shock.type not in FUNDING_SHOCKS:
+        return ""
+    sourced = any(math.isclose(config.shock.funding_drop, v, rel_tol=1e-9) for v in SOURCED_FUNDING_DROPS)
+    return "" if sourced else G114_LABEL
 
 
 class ExperimentError(ValueError):

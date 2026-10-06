@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from financeos.experiments.runner import FUNDING_SHOCKS, G114_LABEL
+from financeos.experiments.runner import G114_LABEL
 
 SERIES = ("#2a78d6", "#eb6834", "#1baf7a")  # categorical slots 1-3 (validated all-pairs, light surface)
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
@@ -127,7 +127,8 @@ def rho_figure(
             ax.set_facecolor(SURFACE)
             sub = df[(df[rk] == r) & (df[ck] == c)]
             data += [{**d, rk: r, ck: c} for d in band_panel(ax, sub, "rho_A", lk, lv, annotate=lv[-1])]
-            cav = f"\n{G114_LABEL}" if ck == "shock.type" and c in FUNDING_SHOCKS else ""
+            flagged = "caveats" in sub.columns and bool(sub["caveats"].eq(G114_LABEL).any())
+            cav = f"\n{G114_LABEL}" if flagged else ""
             ax.set_title(f"{SHORT.get(ck, ck)} = {c}\n{SHORT.get(rk, rk)} = {r}{cav}", fontsize=8, color=INK)
             ax.grid(True, color=GRID, lw=0.6)
             ax.tick_params(labelsize=7, colors=INK2)
