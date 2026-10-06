@@ -405,7 +405,7 @@
   `make check` green (819).
 
 - 2026-10-06 local (no credit): ADR-0053 closes G118, G119, G120, G126 and narrows G121: IRB constants (Swiss
-  Basel III final: scaling 1.0, PD floor 0.05%), IRB coverage of the 10 banks (`irb_coverage.yaml`: 3 IRB, 6 SA
+  Basel III final: scaling 1.0, PD floor 0.05%), IRB coverage of the 10 banks (`irb_coverage_2025.yaml`: 3 IRB, 6 SA
   only, 1 unknown -> SA), output and Swiss mortgage floors 72.5% with phase-in, provision mapping, capital-response
   rows sourced as bounds. Correction: Behn et al.'s PD gap is 0.31-1.52 pp (Table II) and mainly attributed to
   under-reporting; the earlier "0.5-1.1 pp" reading in the audit and ADR-0051 was wrong. G127 opened.

@@ -2,7 +2,7 @@
 Date: 2026-10-06. Status: ACCEPTED (Claude, under Suat's delegation, CLAUDE.md section 8). Suat can reverse.
 Local session (no credit). Every value below was read in the primary document and spot-checked cell by cell;
 sources and pages in `docs/PARAMETER_SOURCES.md` section 8; IRB coverage per bank in
-`data/external/banks/2025/irb_coverage.yaml`. Written before the implementation and before any engine run with the
+`data/external/banks/irb_coverage_2025.yaml`. Written before the implementation and before any engine run with the
 channel. Amends ADR-0052 pts 5, 8, 9, 10, 15 where stated; corrects ADR-0051 pt 2b and `docs/AUDIT_2026-10-06.md`.
 
 ## Decision
