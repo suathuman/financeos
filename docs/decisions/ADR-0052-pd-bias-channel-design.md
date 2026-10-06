@@ -313,3 +313,7 @@ Pts 5, 8, 9, 10 and 15 are amended by ADR-0053: IRB constants (scaling 1.0, PD f
 mortgage floors 0.725, IRB coverage file, provision mapping, `partial_ratio` / `constant_ratio` capital rows; C1 uses
 reading R-a only with a 24-month to one-year conversion (target 0.0721, ratio 0.45); C2 rows 0.135 / 0.498 from Table
 II, the 76% check on four PD buckets. The "Computation" tables above predate these corrections.
+
+## Amendment (ADR-0054..0056, 2026-10-06, cloud implementation)
+Implemented (ADR-0054; implementation choices there). The "Computation" tables above are superseded by ADR-0055
+(ADR-0053 readings and constants); they stay here as history. Exploratory pilot design: ADR-0056.
