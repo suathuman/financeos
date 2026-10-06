@@ -137,9 +137,10 @@ tau_is the rank cut-off of 2.1 at tilt s_i b_is.
 - What the 2.1 error alone implies. If the model maps scores to PDs with the calibration that is exact when
   its model-level error is zero (2.2.2), the coefficient error b_is shifts the believed default threshold of a
   type-z borrower by -s_i b_is z / v_i^2: opposite signs for z = +1 and z = -1, so over the approved pool the PD
-  error cancels at first order and is left only at second order through the ranking (the size at the base is
-  computed by `scripts/pd_bias_design.py`). The first-order PD error is a level (calibration) error, which
-  the rank rule ignores (a uniform shift leaves the ranking unchanged, ADR-0017) but capital does not.
+  error cancels at first order and is left only at second order (convexity of the PD in the shift, and the
+  ranking; at the base it is an overstatement, ADR-0052 "Computation"). The first-order PD error is a level
+  (calibration) error, which the rank rule ignores (a uniform shift leaves the ranking unchanged, ADR-0017) but
+  capital does not.
 - Level draw, same law as b (no new scale parameter):
 
       y_is = sqrt(rho_i) Ybar_{g(i),s} + sqrt(1 - rho_i) Ytilde_{i,s},   Ybar, Ytilde ~ N(0, 1)

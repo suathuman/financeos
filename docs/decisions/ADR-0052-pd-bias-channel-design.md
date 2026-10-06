@@ -26,10 +26,11 @@ switchable; reported vs true ratio; an explicit decision on ex-ante capital.
 2. **The existing error alone gives no first-order PD error; a level draw with the same law is added.** Under the
    development-sample calibration (pt 4) the coefficient error b_is shifts the believed default threshold of a
    type-z borrower by -s_i b_is z / v_i^2 (spec 2.2.1). The two types have opposite signs, so over the approved
-   pool the PD error cancels at first order; what is left is a second-order ranking effect (its size at the base
-   is computed in "Computation"). The first-order PD error of a model is a level (calibration) error. ADR-0017
-   excluded it from the scoring error because the rank rule ignores a uniform shift; capital does not. The channel
-   therefore adds y_is = sqrt(rho_i) Ybar_{g,s} + sqrt(1 - rho_i) Ytilde_{i,s} with scale s_i = sigma_i sqrt(theta):
+   pool the PD error cancels at first order; what is left is second order (the PD is convex in the shift, and the
+   ranking moves with b; its size at the base is computed in "Computation"). The first-order PD error of a model
+   is a level (calibration) error. ADR-0017 excluded it from the scoring error because the rank rule ignores a
+   uniform shift; capital does not. The channel therefore adds y_is = sqrt(rho_i) Ybar_{g,s} + sqrt(1 - rho_i)
+   Ytilde_{i,s} with scale s_i = sigma_i sqrt(theta):
    the same technology parameters, the same provider structure and the same scale as b. **No new scale or
    correlation parameter**: theta, sigma_i and rho_i govern both parts, so the ADR-0051 pt 2b targets anchor theta
    itself (pt 15). Why not a separate scale parameter: it would have no source (the targets below identify one
@@ -114,7 +115,9 @@ switchable; reported vs true ratio; an explicit decision on ex-ante capital.
     law, so alpha, the assignment and the provider split change nothing (the `concentration_addon` policy is
     technology-labelled and must be 0 for this property). (c) theta = 0: s_i = 0, so Delta = 0 and PD^rep, PD^true
     are computed from identical arguments (bit for bit); GAP = 0; and under `reference_data` tau does not depend on
-    b at theta = 0, so PD^v = PD^0 bit for bit and both views equal the data. (d) The 2.1 draws, approvals and
+    b at theta = 0, so PD^v = PD^0 bit for bit and both views equal the data; `constant_ratio` must be coded
+    additively, E_i + E_i (RWA^rep_i - rwa_i) / rwa_i, so that a zero change returns E_i exactly (a product and a
+    division would move the last bit). (d) The 2.1 draws, approvals and
     losses never depend on the channel, so the channel off reproduces the current engine, and the main
     specification on reproduces every existing outcome (pt 7). (e) L_sys = sum of direct losses with all channels
     and default costs off also under `constant_ratio`: L_sys is measured against the run's own t = 0 state (spec 7).
@@ -122,8 +125,9 @@ switchable; reported vs true ratio; an explicit decision on ex-ante capital.
     - Unit (`credit.pdbias`): PD^true closed form = Gauss-Hermite over M of LR / LGD (1e-10); PD^rep closed form =
       direct quadrature over xhat of the model's borrower PD (independent path, 1e-9); theta = 0 -> PD^rep == PD^true
       bit for bit for any b, y; b = y = 0 -> equal (1e-14); PD^rep strictly decreasing in y; PD^true independent of
-      y, of beta_spread and even in b; DR^true(M) bit for bit = 2.1 `loss_rate` / LGD; corporate R(PD) =
-      `calibrate_parameters.corporate_r`; RW_s nondecreasing in PD on [pd_floor, 0.2]; golden IRB values only after
+      y, of beta_spread and even in b; DR^true(M) computed as 2.1 `loss_rate` / LGD (no second code path for the
+      true law); corporate R(PD) = `calibrate_parameters.corporate_r`; RW_s nondecreasing in PD on [pd_floor,
+      0.2]; golden IRB values only after
       G120 (taken from the verified primary text, never typed from memory); draw stream, order and completeness.
     - Engine (Hypothesis, `invariant` marker): channel off -> stored pre-implementation outputs bit for bit (golden
       file generated before any engine change, like `tests/golden_pr13.py`, and the existing PR #13 / #15 goldens);
@@ -230,4 +234,76 @@ is stated.
   supervisory quantity, and its loss effects are rows with labels.
 
 ## Computation
-(Appended after the design commit; numbers copied from `scripts/pd_bias_design.py`.)
+Appended after the design commit f3fd8d9; no point above was changed after it. Command
+`uv run python scripts/pd_bias_design.py` at git dc6c87a (clean tree), config `experiments/configs/base.yaml`,
+deterministic; tables copied verbatim; closed forms checked by `tests/test_pd_bias_design.py` (reported PD vs
+direct quadrature 1e-8, true PD vs the factor average of the 2.1 loss law 1e-9). IRB values use the [VERIFY]
+constants of G120; the readings of both papers are [VERIFY] (G121).
+
+#### C3 PD error from the coefficient draw b alone (theta 0.2, sigma_H)
+
+| segment | PD^true(b=0) | b = -2 | b = -1 | b = 0 | b = 1 | b = 2 | in-house mean, b only | in-house mean, b and y |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| mortgage | 0.003834 | +2.23e-01 | +4.08e-02 | +0.00e+00 | +4.08e-02 | +2.23e-01 | +5.29e-02 | +0.3703 |
+| corporate | 0.009704 | +1.96e-01 | +3.78e-02 | +0.00e+00 | +3.78e-02 | +1.96e-01 | +4.64e-02 | +0.2835 |
+
+Entries: PD^rep / PD^true - 1 (y = 0); in-house means: E[PD^rep] / E[PD^true] - 1 over independent draws.
+
+#### Level draw alone at theta 0.2 (b = 0): PD^rep(y_q) / PD^true - 1
+
+| segment | sigma | y = -Phi^-1(0.99) | y = -1 | y = 1 | y = Phi^-1(0.99) |
+| --- | --- | --- | --- | --- | --- |
+| mortgage | 0.8 | +4.4613 | +1.1757 | -0.5733 | -0.8774 |
+| mortgage | 0.5 | +2.2006 | +0.6839 | -0.4252 | -0.7381 |
+| corporate | 0.8 | +3.4853 | +0.9953 | -0.5334 | -0.8486 |
+| corporate | 0.5 | +1.7855 | +0.5847 | -0.3883 | -0.6966 |
+
+#### C1 Rajan, Seru & Vig: theta roots (mortgage, b = 0, factor M_RSV with true default share 13.9%)
+
+| reading | sigma | q = 0.8413 | q = 0.99 | q = 0.999 |
+| --- | --- | --- | --- | --- |
+| R-a (55% of actual) | 0.8 | 0.4886 | 0.0927 | 0.0527 |
+| R-a (55% of actual) | 0.5 | none < 0.999 | 0.2264 | 0.1289 |
+| R-b (55% of predicted) | 0.8 | 0.1665 | 0.0310 | 0.0176 |
+| R-b (55% of predicted) | 0.5 | 0.4070 | 0.0762 | 0.0432 |
+
+M_RSV at theta 0.2, sigma_H: 4.0281 (base combined scenario factor: 3.0902, ADR-0038 pt 14).
+Theta_RSV (sigma_H, all readings and quantiles): [0.0176, 0.4886]; each root an upper bound for its reading (ADR-0052 pt 15).
+
+#### C2 Behn, Haselmann & Vig: systematic-shift rows and IRB capital-gap check (corporate)
+
+| reading | reported PD | realised DR | g_sys = (DR - PD) / DR | K(DR) / K(PD) - 1 [VERIFY G120] |
+| --- | --- | --- | --- | --- |
+| B-a (base = realised) | 0.0150 | 0.0200 | 0.2500 | 0.0877 |
+| B-b (base = reported) | 0.0200 | 0.0250 | 0.2000 | 0.0636 |
+| B-a (base = realised) | 0.0250 | 0.0300 | 0.1667 | 0.0514 |
+| B-b (base = reported) | 0.0300 | 0.0350 | 0.1429 | 0.0446 |
+| B-a (base = realised) | 0.0090 | 0.0200 | 0.5500 | 0.2931 |
+| B-b (base = reported) | 0.0200 | 0.0310 | 0.3548 | 0.1285 |
+| B-a (base = realised) | 0.0190 | 0.0300 | 0.3667 | 0.1346 |
+| B-b (base = reported) | 0.0300 | 0.0410 | 0.2683 | 0.0950 |
+
+Row values g_sys: 0.1429 and 0.5500. Behn's capital gap: 0.76.
+
+### Reading (design statements, not results about any bank)
+1. **The coefficient draw alone gives a PD error that is even in b and positive** (the model overstates the PD of
+   its pool by about 4% at |b| = 1 and 20-22% at |b| = 2, theta 0.2): first-order terms cancel as derived (pt 2);
+   what is left cannot make a model understate. The level draw is needed for a two-sided PD error, as pt 2 says.
+2. **With the level draw the law is median-unbiased in the index but overstates PDs on average** (in-house
+   cross-bank mean +37% mortgage, +28% corporate at theta 0.2): the PD is convex in the threshold shift. So the
+   expected requirement gap of independent banks is negative, and the channel's content is its tail and the
+   comovement of adopters (one shared draw), not its mean. This is the less amplifying direction for capital on
+   average and confirms C2: the law cannot produce Behn et al.'s systematic understatement. Not changed after
+   seeing it; a "mean-unbiased centring" alternative is listed for the local review (STATUS Opportunities).
+3. **Size:** at theta 0.2 a one-standard-deviation level error moves the TTC PD by -57% / +118% (mortgage, sigma_H)
+   and less for the more accurate model (-43% / +68% at sigma_A): the scale s_i = sigma_i sqrt(theta) gives the
+   accuracy gain a calibration benefit too (pt 2).
+4. **C1: Theta_RSV = [0.0176, 0.4886] at sigma_H** (main reading R-a: 0.053 at the 99.9% reading, 0.093 at 99%,
+   0.489 at one standard deviation). The primary values 0 and 0.2 and the grid {0, 0.05, 0.1, 0.2, 0.3, 0.5} lie
+   inside or span it; nothing is changed. Every root is an upper bound for its reading (pt 15). The source's
+   default level puts M_RSV at 4.03, beyond the 99.99% severity row (3.72), so the moment is taken further in the
+   tail than the base scenario, where the same theta gives larger relative PD errors.
+5. **C2: g_sys rows 0.1429 and 0.5500.** The pool-level IRB capital gap at the reading pairs is 4.5%-29.3%, far
+   below Behn et al.'s 76%: the 76% is not reproduced by one pool PD per segment. Possible reasons (loan-level PD
+   buckets with larger relative gaps at low PDs, other inputs of their computation) are G121 items; nothing is
+   tuned to it.
