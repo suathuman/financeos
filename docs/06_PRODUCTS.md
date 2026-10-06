@@ -41,3 +41,26 @@ Not a regulatory standard. Five measurement levels mirror the Passport risk clas
 service AI ... 5 systemically relevant AI dependence). Principles: inventory; dependence disclosure
 (provider/model/data); correlation testing on reference portfolios; fallback capability; systemic
 stress testing for level 5. Review with legal scholars before any circulation.
+
+## 7. Bank and supervisor outputs from the PD-bias channel (designed, ADR-0052; nothing computed yet)
+Purpose: answer the questions of ADR-0051 pt 2f with engine numbers only. Every table and figure is produced by
+code from an experiment config in `experiments/configs/` with a `manifest.json` (git hash, config, seeds, data
+snapshot); nothing is typed by hand (Hard Rule 2). No output carries a bank name or a per-bank value: banks
+appear only as groups (adopters / in-house, provider index) with at least 3 banks per group, otherwise the cell
+is suppressed (Hard Rule 6, G52). rho_A and theta are latent mechanism parameters: every table states them and
+never reads as a measurement of Swiss banks (Hard Rule 3). Base scenario: combined (ADR-0038 pt 14); every
+table also at theta = 0 (where every hidden quantity is 0 by construction) and with theta's position relative
+to the evidence interval Theta_RSV (ADR-0052 pt 15).
+
+| Q | Output | Content | Rows / columns |
+| --- | --- | --- | --- |
+| Q1 | Table "Hidden capital and provision gap by provider concentration" | requirement gap RG (CHF mn and % of the reported minimum), TS^rep and TS^true at t = 0 and at the horizon, hidden shortfall HS, provision gap PG (provisions use on): mean, p95, p99 as the band over networks with CIs (8.1) | rows: alpha x providers G (with PC and its components); columns: outcomes; one table per theta |
+| Q1 | Figure "Hidden shortfall vs concentration" | p99 HS against PC, one line per G, band over networks; dashed: theta = 0 reference | panels: theta values |
+| Q1 | Table "How late the reported view sees it" | hidden failures HF, share of true breaches never reported within the horizon, mean detection lag | as the Q1 table |
+| Q2 | Table "Concentration threshold PC*" | PC*_X by the ADR-0052 pt 14 rule for X in {p99 HS, E[TS^true(T)], E[L_sys] with the true-view trigger, E[L_sys] with `constant_ratio`}; "none" where the rule never holds; non-monotone points listed | rows: theta x beta_spread; columns: X |
+| Q2 | Figure "Where systemic loss starts to rise" | paired contrast vs alpha = 0 of each X against PC with its CI band, PC* marked | panels: X |
+| Q3 | Table "Policy effects" | per policy (providers G, adoption cap, concentration add-on, output floor): change in p99 HS, E[TS^true], requirement coverage CR, E[L_sys] in the two loss rows, and the accuracy cost (paired change in E[direct credit loss]) | rows: policy x level; unsourced levels labelled |
+| all | Caveat block | main specification (reported data, reported trigger, no capital response) changes no existing loss by construction; loss effects are rows; IRB coverage from verified Pillar 3 values only (missing -> standardised); unverified constants listed (G118-G122) | printed under every table and figure |
+
+Demo and dashboard (sections 1-2) show these outputs only after a run with a manifest exists, with the caveat
+block on screen. Closing statements follow the numbers, whatever they show.
