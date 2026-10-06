@@ -2,9 +2,22 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- PD-bias channel implemented (ADR-0054) and first exploratory pilot (ADR-0056). Golden outputs of the c60facb engine
+  written before any engine change (`tests/golden_pr25.py`). Config: `channels.pd_bias` (base.yaml true) and the
+  `pd_bias` section with the ADR-0053 values (scaling 1.0, PD floor 0.0005, M 2.5, floors 0.725, partial_ratio 0.36;
+  SA weights and limits null), pinned to assumptions.yml. `data.build` reads `irb_coverage_2025.yaml`: bank-table
+  fields `irb_approach`, `irb_share_<s>`, `rwa_irb`, `provision_basis` (report section 7). New `credit.pdbias`
+  (closed-form reported / true PDs, IRB risk weight with Basel II Annex 5 golden values, level-draw stream (2,),
+  capital views, capital-response rows, provisions, gap bound). `engine.run(..., irb=)`: realization before the t = 0
+  clearing, trigger view, breach diagnostics, `RunResult.pd_outcomes()`; channel off and main specification on
+  reproduce the golden outputs; theta = 0 nests every row; ADR-0007 neutralities for every new outcome
+  (Hypothesis). `metrics.outcomes`: PD columns, `suppressed_outcomes` (G52). `experiments.pdpilot` and
+  `pd-pilot run|report` (`make pd-pilot`); runner / size pass the coverage. `scripts/pd_bias_design.py` uses
+  `credit.pdbias` and the ADR-0053 readings; tables re-reported in ADR-0055 (Theta_RSV [0.0370, 0.3447]). Cross-check
+  MILP reference retries without presolve on a HiGHS solve error (pre-existing, hypothesis seed 4096). G128 opened.
 - ADR-0053: PD-bias channel sources verified locally (IRB constants, IRB coverage per bank, output floors,
   readings of Rajan-Seru-Vig and Behn-Haselmann-Vig with a correction, provisions, capital-response rows);
-  `data/external/banks/2025/irb_coverage.yaml`; PARAMETER_SOURCES section 8. G127.
+  `data/external/banks/irb_coverage_2025.yaml`; PARAMETER_SOURCES section 8. G127.
 - PD-bias channel design (ADR-0052; no engine code): spec 2.2 (error law with a level draw sharing the law of b,
   development-sample reported PD in closed form, IRB risk weight, IRB coverage per bank with missing ->
   standardised, reported-data anchoring, reported trigger, capital-response / true-view / provisions / limits /

@@ -118,11 +118,13 @@ fractions of a loan book; M in units of the systematic factor (sd 1).
   of the AI signal (5.5.1). `CreditShock.technology_profile()` gives the AI-signal channel each node's
   (sigma_i, rho_i, provider) after the realization (ADR-0035 pt 10).
 
-### 2.2 PD-bias channel (`credit.pdbias`, ADR-0052; designed, not implemented)
+### 2.2 PD-bias channel (`credit.pdbias`, ADR-0052; implemented, ADR-0053, ADR-0054)
 
-Status: design of 2026-10-06 (ADR-0052, scope ADR-0051 pt 2). No code exists; `channels.pd_bias` and the
-`pd_bias` config section arrive with the implementation session. Formulas are [VERIFY] until that session's
-tests pass; IRB constants marked [VERIFY] stay so until checked locally against the primary text (G120).
+Status: design of 2026-10-06 (ADR-0052, scope ADR-0051 pt 2); constants and readings verified (ADR-0053);
+implemented 2026-10-06 (`credit.pdbias`, `engine.run`, ADR-0054; tests of ADR-0052 pt 13 pass: closed forms vs
+independent quadrature, Basel II Annex 5 golden risk weights, golden identity of the pre-implementation engine,
+theta = 0 nesting and ADR-0007 neutralities for every new outcome). Implementation choices that the design left
+open (draw timing, floors under each anchoring, the gap bound, outcome definitions, suppression) are in ADR-0054.
 
 Purpose. A bank's credit model also produces the default probabilities (PDs) that set its IRB risk weights,
 its provisions and its limits. A shared model's PD error is common to all its adopters, so their capital,
@@ -177,17 +179,18 @@ tau_is the rank cut-off of 2.1 at tilt s_i b_is.
 - Properties: theta = 0 -> s_i = 0 -> Delta = 0 -> PD^rep = PD^true bit for bit (identical arguments);
   b = y = 0 -> PD^rep = PD^true (a calibrated model); PD^rep is strictly decreasing in y.
 
-**2.2.3 IRB risk weight (ADR-0052 pt 5).** BCBS (2005) explanatory note; CHECKED in the repo: confidence 99.9%,
-mortgage R = 0.15, corporate R(PD) (docs/PARAMETER_SOURCES.md); every other constant [VERIFY] (G120):
+**2.2.3 IRB risk weight (ADR-0052 pt 5, ADR-0053 pt 1).** BCBS (2005) explanatory note and Basel II (2006) para
+272; Switzerland applies the Basel III final text (CAO Art. 77 para 5): every constant CHECKED
+(docs/PARAMETER_SOURCES.md section 8), golden values Basel II Annex 5 reproduced (tests):
 
       K_s(PD) = LGD_s [ Phi( (Phi^-1(PD) + sqrt(R_s) Phi^-1(0.999)) / sqrt(1 - R_s) ) - PD ] MA_s(PD),
       RW_s(PD) = 12.5 c_sf K_s(max(PD, pd_floor)),
 
   mortgage (retail residential): R = 0.15, MA = 1; corporate: R(PD) = 0.12 w + 0.24 (1 - w), w = (1 - e^(-50 PD)) /
   (1 - e^(-50)) (no SME adjustment, ADR-0038 pt 10), MA = (1 + (Mat - 2.5) bm) / (1 - 1.5 bm), bm = (0.11852 -
-  0.05478 ln PD)^2 [VERIFY]; Mat = `pd_bias.irb.corporate_maturity` [VERIFY 2.5 years], pd_floor =
-  `pd_bias.irb.pd_floor` [VERIFY], c_sf = `pd_bias.irb.scaling_factor` [VERIFY: 1.06 in Basel II; its status in
-  the Swiss implementation of the final Basel III rules] (12.5 [VERIFY]). LGD_s = `credit.<s>.lgd` for both PDs:
+  0.05478 ln PD)^2; Mat = `pd_bias.irb.corporate_maturity` = 2.5 years (F-IRB), pd_floor =
+  `pd_bias.irb.pd_floor` = 0.0005 (Basel III final; Basel II row 0.0003), c_sf = `pd_bias.irb.scaling_factor` = 1.0
+  (Basel III final; Basel II row 1.06), 12.5 = 1 / 8%. LGD_s = `credit.<s>.lgd` for both PDs:
   the channel isolates the PD (no separate downturn LGD [ASSUMPTION]). The corporate formula is applied to the
   whole corporate proxy book (ADR-0038 pt 10).
 
@@ -208,13 +211,20 @@ bank, a what-if row). Rest-of-system nodes have no RWA (4.1) and no capital use.
   EAD^IRB_is [RW_s(PD^v_is) - RW_s(PD^0_is)] for v in {rep, true}, PD^0_is = PD^rep_is at b = y = 0. In both
   anchorings RWA^true_i - RWA^rep_i = GAP_i.
 - Output floor (reported side only; truth has no floor): RWA^rep_i <- max(RWA^rep_i, f_OF RWA^SA_i), RWA^SA_i =
-  rwa_i - rwa_irb_i + sum_s sa_rw_s EAD^IRB_is; f_OF = `pd_bias.output_floor`, sa_rw_s =
-  `pd_bias.sa_risk_weight.<s>`, rwa_irb_i = bank field `rwa_irb` (Pillar 3 OV1). All null until G118 [VERIFY];
-  a null floor means no floor (the data's RWA already contain a floor that binds at the reporting date).
-- Ex-ante capital (ADR-0051 pt 2e), `pd_bias.capital_response`: `none` (main: t = 0 equity from the data);
-  `constant_ratio` (row, only with `reference_data`, unsourced behaviour): E_i <- E_i RWA^rep_i / rwa_i +
-  addon_i RWA^rep_i, the change moved to other liabilities (total assets and every asset line unchanged)
-  [ASSUMPTION]; addon_i of the `concentration_addon` policy (below), 0 otherwise.
+  rwa_i - rwa_irb_i + sum_s sa_rw_s EAD^IRB_is; f_OF = `pd_bias.output_floor` = 0.725 (CAO Art. 45a), mortgage floor
+  `pd_bias.mortgage_floor` = 0.725 on the IRB mortgage risk weight (max(RW, f_m sa_rw_m), CAO Art. 77 para 2),
+  sa_rw_s = `pd_bias.sa_risk_weight.<s>` null until read (G127), rwa_irb_i = bank field `rwa_irb` (Pillar 3 OV1).
+  Applied only where RWA^rep is computed (`reference_data`; the reference PD floored alike so theta = 0 nests);
+  under `reported_data` the data already contain the floors binding at the reporting date and none is applied
+  again (ADR-0054 pt 4). A set floor with a null SA weight is refused.
+- Gap bound (ADR-0054 pt 5): risk weights are >= 0, so each view's gap against the data is bounded below by
+  -rwa_irb_i (the IRB part of the reported RWA; all of RWA under `irb_source: all`); flagged per run (G128).
+- Ex-ante capital (ADR-0051 pt 2e, ADR-0053 pt 6), `pd_bias.capital_response`: `none` (main: t = 0 equity from
+  the data); rows, only with `reference_data`: `constant_ratio` (sourced upper-bound behaviour: full adjustment)
+  E_i <- E_i + E_i (RWA^rep_i - rwa_i) / rwa_i, and `partial_ratio` E_i <- E_i + k E_i (RWA^rep_i - rwa_i) / rwa_i
+  with k = `pd_bias.partial_ratio` = 0.36 (Berrospide & Edge: one year of adjustment); the change moved to other
+  liabilities (total assets and every asset line unchanged) [ASSUMPTION]; coded additively (a zero change returns
+  E_i exactly). The `concentration_addon` add-on is not implemented yet (add-on 0; policies task).
 - RWA^rep_i and RWA^true_i are fixed over the horizon (as rwa, 4.1).
 - Triggers (ADR-0051 pt 2d), `pd_bias.trigger_view`: `reported` (main): solvency failure NW_i <= f_E RWA^rep_i
   (4.2) and run trigger NW_i / RWA^rep_i < tau_run (5.4); `true` (row): RWA^true_i in both. The other view is
@@ -341,7 +351,7 @@ nominal; NW_i < 0 iff i defaults or its senior creditors lose).
 - **Solvency failure:** NW_i <= f_E * RWA_i, f_E = `failure.solvency_threshold` >= 0 (f_E = 0: NW_i <= 0).
   Main specification (ADR-0051 pt 1): `regulatory_minimum` = 0.08 (CAO Art. 42(1)(b); below it a bank is
   "deemed non-compliant", Art. 42(3)); f_E = 0 is the robustness row. NW is model net worth, not regulatory
-  capital (ADR-0038 pt 6). RWA_i is the reported RWA; with the PD-bias channel (2.2.5, designed) the trigger
+  capital (ADR-0038 pt 6). RWA_i is the reported RWA; with the PD-bias channel (2.2.5, ADR-0054 pt 3) the trigger
   uses RWA^rep_i (main) or RWA^true_i (row), and the other view is a diagnostic.
 - **Liquidity failure:** unmet funding need u_i > 1e-9 x need_i after the buffer and fire-sale proceeds (5.4).
 - Flags are absorbing. Only sample banks (node_type bank) fail and count in F_n, F_a. Rest-of-system nodes
@@ -531,7 +541,7 @@ outcome as a range with the networks at its ends; no network is preferred.
 | LiqShort | Total unmet liquidity need (CHF) |
 | TTF | Steps until first failure (inf if none) |
 | Tail | VaR (p95, p99) and ES at 0.95 and 0.99 of L_sys over seeds, per network; reported as the band over networks (8.1, ADR-0041) |
-| PD-bias outcomes | Designed (2.2.10, ADR-0052): requirement gap RG, shortfalls TS^rep / TS^true and hidden shortfall HS, hidden failures HF, detection lag, provision gap PG, requirement coverage CR. Not implemented |
+| PD-bias outcomes | 2.2.10, ADR-0052, definitions ADR-0054 pt 6 (`RunResult.pd_outcomes`, `engine.run.PD_OUTCOMES`): requirement gap RG (and share), shortfalls TS^rep / TS^true at t = 0 and T and hidden shortfall HS, true-view failures F_n_true / F_a_true and hidden failures HF, detection lag (three counts), provision gap PG, requirement coverage (Req_true, Req_uncovered), equity change dE, adopter / in-house splits with their IRB-bank counts (suppressed below 3, G52), gap-bound and non-positive-RWA counters |
 
 L_sys accounting (ADR-0028). Losses are counted once, at whoever bears them, relative to the no-shock
 initial state (same clearing mode): shareholders sum_i [max(NW0_i, 0) - max(NW_i, 0)] (sample banks and
@@ -760,12 +770,15 @@ Experiment configs live in `experiments/configs/*.yaml`; the loader is the only 
   required and nullable like the engine parameters (no sourced value: G76, G77); `CreditShock.from_config`
   refuses null values (`CreditConfigError`, naming the gap). Segment keys are not unique bare names: grids
   use dotted paths (`credit.mortgage.lgd`).
-- **PD-bias parameters (designed, ADR-0052 pt 16; not in the schema yet).** `channels.pd_bias` (bool) and a
-  `pd_bias` section: `uses` {capital, provisions, limits} (bools), `anchor`, `trigger_view`, `capital_response`,
-  `level_link`, `irb_source`, `systematic_shift`, `output_floor`, `sa_risk_weight` {mortgage, corporate}, `irb`
-  {confidence, mortgage_correlation, scaling_factor, corporate_maturity, pd_floor}, `limits` {ccf, pd_cut}. Keys
-  without a checked value are required and null (G118, G120, G122); the engine refuses a switched-on use that
-  needs a null value.
+- **PD-bias parameters (ADR-0052 pt 16, ADR-0053, ADR-0054; `config.schema.PDBiasConfig`).** `channels.pd_bias`
+  (bool, base.yaml true) and a `pd_bias` section: `uses` {capital, provisions, limits} (bools), `anchor`
+  {reported_data, reference_data}, `trigger_view` {reported, true}, `capital_response` {none, partial_ratio,
+  constant_ratio} (the last two only with reference_data, a config error otherwise), `partial_ratio` in (0, 1],
+  `level_link` {independent, same, opposite}, `irb_source` {data, none, all}, `systematic_shift` in [0, 1),
+  `output_floor` and `mortgage_floor` in [0, 1] or null, `sa_risk_weight` {mortgage, corporate} > 0 or null, `irb`
+  {confidence, mortgage_correlation in (0, 1); scaling_factor, corporate_maturity > 0; pd_floor in [0, 1)}, `limits`
+  {ccf, pd_cut}. All keys required; values pinned to assumptions.yml. Null keys (SA weights G127, limits G122) are
+  refused when a switched-on use needs them; `engine.run(..., irb=IRBCoverage)` needs the bank table's coverage.
 - **Grids.** `grid:` maps parameter keys to non-empty lists of scalars. A key is a dotted path
   (`shock.type`) or a bare name: a bare name that is a top-level field refers to it, otherwise it must match
   exactly one nested scalar field (`rho_A` -> `credit.rho_A`); ambiguous or unknown keys are errors. Grid

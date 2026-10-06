@@ -42,7 +42,7 @@ service AI ... 5 systemically relevant AI dependence). Principles: inventory; de
 (provider/model/data); correlation testing on reference portfolios; fallback capability; systemic
 stress testing for level 5. Review with legal scholars before any circulation.
 
-## 7. Bank and supervisor outputs from the PD-bias channel (designed, ADR-0052; nothing computed yet)
+## 7. Bank and supervisor outputs from the PD-bias channel (ADR-0052; implemented ADR-0054; first exploratory run `docs/results/pd_pilot_v1/`, ADR-0056)
 Purpose: answer the questions of ADR-0051 pt 2f with engine numbers only. Every table and figure is produced by
 code from an experiment config in `experiments/configs/` with a `manifest.json` (git hash, config, seeds, data
 snapshot); nothing is typed by hand (Hard Rule 2). No output carries a bank name or a per-bank value: banks
@@ -50,7 +50,7 @@ appear only as groups (adopters / in-house, provider index) with at least 3 bank
 is suppressed (Hard Rule 6, G52). rho_A and theta are latent mechanism parameters: every table states them and
 never reads as a measurement of Swiss banks (Hard Rule 3). Base scenario: combined (ADR-0038 pt 14); every
 table also at theta = 0 (where every hidden quantity is 0 by construction) and with theta's position relative
-to the evidence interval Theta_RSV (ADR-0052 pt 15).
+to the evidence interval Theta_RSV (ADR-0052 pt 15; values ADR-0055: [0.0370, 0.3447] at sigma_H).
 
 | Q | Output | Content | Rows / columns |
 | --- | --- | --- | --- |
