@@ -373,6 +373,11 @@
   depth, run-off 10%, trigger 0.128; median share 0.38); rate and housing none. G114 caveat now only for an
   unsourced funding_drop. Freeze and G116 on hold until Suat decides the audit's next steps.
 
+- 2026-10-06 ADR-0051 (local): main failure rule f_E = 8% of RWA (zero-equity rule now a robustness row); PD-bias
+  channel approved as a scope addition by Suat (design session next); freeze and G116 on hold; G117-G119 opened.
+  Suat's direction (2026-10-06): FinanceOS must end up answering what banks and supervisors need; the plan is a
+  base that is improved after every step ("Opportunities" below).
+
 ## Next
 - Suat: G116 (stress tier empty) and the freeze options in `docs/preregistration.md` "Proposed for freeze";
   optionally G115 (size at 1,000 x 11, about 1-2 h cloud).
@@ -384,6 +389,14 @@
 - Prop. 4 [VERIFY] items (parts b, d) and G56 (Lemma 1 for theta > 0) before any paper draft.
 - Local: verify Holm 1979 and Acerbi & Tasche 2002 (UNVERIFIED in docs/09).
 - G55 fix can ride with a later theory change.
+
+## Opportunities (updated after every review; additions that move results need an ADR first)
+- PD-bias channel (ADR-0051 pt 2, G117): the question banks and supervisors have (Q1-Q3 in the ADR).
+- Small banks in the table (G43): the SNB expects losses below the minima at "a few smaller banks".
+- Granular portfolios (finite borrower count per bank) as a row: the large-pool limit removes the granularity
+  channel of the theory (spec 2.1).
+- Net interest income and banking-book interest-rate risk (present in the SNB stress tests, absent here).
+- Product: a stress-test report per scenario and provider concentration (docs/06_PRODUCTS.md, after G117).
 
 ## Working rule (G39)
 Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
@@ -414,6 +427,7 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: SystemState etc., engine.run, credit.decisions (PR #11-#13), combined; AI-signal task started | 22 | 183 |
 | 2026-10-04 | Cloud: engine.aisignal, credit.housing (PR #15, #16), combined; outcomes task started | 19 | 164 |
 | 2026-10-04 | Cloud: outcomes / indices / P2 rule, pilot grid + runtime + G99 (PR #19, #20), combined; ADR-0048 task started | 27 | 137 |
+| 2026-10-06 | Cloud: ADR-0048 implementation, single split, pilot_v2 (PR #22) | 17 | 120 |
 | 2026-10-04 | Cloud: ADR-0048 implementation (m4-p2-design: single split + g99_size_v2, pilot_v2, rq2) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)

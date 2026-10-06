@@ -193,4 +193,6 @@ def d_credit(capacities: Any, horizon: int) -> float:
     cap = np.asarray(capacities, dtype=float)
     if cap.ndim != 1 or cap.size < 1 or horizon < cap.size:
         raise ValueError("need 1..horizon step capacities")
-    return float((cap.sum() + (horizon - cap.size) * cap[-1]) / horizon - 1.0)
+    # pad, then sum: the float operations of a run forced to the horizon (bit-identical at the fixed point)
+    full = np.concatenate([cap, np.full(horizon - cap.size, cap[-1])])
+    return float(full.sum() / horizon - 1.0)

@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- ADR-0051 (after the 2026-10-06 audit): main failure rule f_E = regulatory minimum 8% of RWA (row: 0); PD-bias
+  channel approved (design next); freeze on hold; G117-G119.
 - ADR-0048 implementation (ADR-0049, ADR-0050). P2 test: `metrics.inference` now decides on the single split
   (alpha* on half A, T = W(1) - W(alpha*) on half B, paired bootstrap over half B, B = 9999; `single_split`,
   `P2Test.split`); the cross-fitted gap stays as a reported secondary statistic (`P2Test.cross_fit`). Spec 9 and the

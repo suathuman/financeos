@@ -484,7 +484,7 @@ def test_robustness_variants():
     assert by_name["network_intragroup_kept"].config.network.intragroup == "kept"
     assert "network_intragroup_group_removed" not in by_name  # row (b) dropped (ADR-0022 amendment, G61)
     assert by_name["network_intragroup_kept"].config.network.marginals == "creditor_exact"
-    assert by_name["regulatory_failure_threshold"].config.failure.solvency_threshold == "regulatory_minimum"
+    assert by_name["zero_equity_failure_threshold"].config.failure.solvency_threshold == 0.0  # ADR-0051 pt 1
     sweep = expand_variant(cfg, by_name["shock_size_sweep"])
     assert len(sweep) == 9
     assert {c.config.shock.size_bp for c in sweep} == {100, 200, 300}

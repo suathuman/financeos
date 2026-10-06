@@ -152,7 +152,9 @@ def model_config(state: SystemState | None = None, *, n_banks: int | None = None
         "channels": {"clearing": clearing, "firesale": firesale_on, "run": run_on,
                      "default_costs": default_costs, "housing": False, "ai_signal": False},
         "firesale": {"impact": impact, "depth": depth}, "deposit_run": dict(TEST_RUN),
-        "failure": {"deadweight_cost_rate": deadweight_rate},
+        # test value: the zero-equity rule the engine tests and golden references were written with
+        # (ADR-0051 pt 1 moved the main specification to regulatory_minimum)
+        "failure": {"deadweight_cost_rate": deadweight_rate, "solvency_threshold": 0.0},
         "time": {"steps": steps, "convergence_tol": tol}})
     d = deep_merge(d, overrides)
     return build(ModelConfig, d)

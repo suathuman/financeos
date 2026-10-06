@@ -63,5 +63,5 @@ ai_signal:                              # spec 5.5.1, ADR-0035; each equals ai_s
   lending_cut: 0.082                    # k_cut: Puri, Rocholl & Steffen DID 8.2% (ADR-0039 pt 7)
   securities_sale: 0.0                  # s_sell: no evidence of net bank selling (Abbassi et al.) (ADR-0039 pt 8)
 failure:
-  solvency_threshold: 0.0               # alt: regulatory_minimum = 0.08 (CAO Art. 42(1)(b), ADR-0038 pt 8)
+  solvency_threshold: regulatory_minimum   # 0.08 of RWA, CAO Art. 42(1)(b), 42(3) (ADR-0051 pt 1); row: 0.0
   deadweight_cost_rate: 0.10            # c_dw x t = 0 total assets: RAMSI after James 1991 (ADR-0038 pt 9)

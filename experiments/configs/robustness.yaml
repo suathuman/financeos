@@ -2,7 +2,7 @@ extends: base.yaml
 # SKELETON (M4-M6). One dimension changed at a time vs the main result.
 variants:
   - {name: debtrank_contagion, contagion: debtrank}        # ADR-0002: replaces EN, never stacked
-  - {name: regulatory_failure_threshold, failure: {solvency_threshold: regulatory_minimum}}
+  - {name: zero_equity_failure_threshold, failure: {solvency_threshold: 0.0}}   # ADR-0051 pt 1 (former main)
   - {name: linear_firesale, firesale: {price_impact_form: linear}}
   - {name: horizon_T24, time: {steps: 24}}
   - {name: network_maxent_only, network: {method: maximum_entropy}}
