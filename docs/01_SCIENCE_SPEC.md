@@ -118,6 +118,160 @@ fractions of a loan book; M in units of the systematic factor (sd 1).
   of the AI signal (5.5.1). `CreditShock.technology_profile()` gives the AI-signal channel each node's
   (sigma_i, rho_i, provider) after the realization (ADR-0035 pt 10).
 
+### 2.2 PD-bias channel (`credit.pdbias`, ADR-0052; designed, not implemented)
+
+Status: design of 2026-10-06 (ADR-0052, scope ADR-0051 pt 2). No code exists; `channels.pd_bias` and the
+`pd_bias` config section arrive with the implementation session. Formulas are [VERIFY] until that session's
+tests pass; IRB constants marked [VERIFY] stay so until checked locally against the primary text (G120).
+
+Purpose. A bank's credit model also produces the default probabilities (PDs) that set its IRB risk weights,
+its provisions and its limits. A shared model's PD error is common to all its adopters, so their capital,
+provisions and limits are misstated together. The channel never changes an approval or a credit loss of 2.1:
+the engine's losses already come from the true default law; the channel adds what the banks and the
+supervisor *believe* and what follows from that belief. Units: PDs, risk weights, coverage shares and ratios
+are decimals; books, EAD, RWA, provisions and shortfalls are CHF mn.
+
+**2.2.1 Error law (ADR-0052 pts 2-3).** Sample bank i, segment s, technology (sigma_i, rho_i, provider g(i))
+and model draw b_is as in 2.1; w_i = sigma_i sqrt(1 - theta), s_i = sigma_i sqrt(theta), v_i = sqrt(1 + w_i^2),
+tau_is the rank cut-off of 2.1 at tilt s_i b_is.
+- What the 2.1 error alone implies. If the model maps scores to PDs with the calibration that is exact when
+  its model-level error is zero (2.2.2), the coefficient error b_is shifts the believed default threshold of a
+  type-z borrower by -s_i b_is z / v_i^2: opposite signs for z = +1 and z = -1, so over the approved pool the PD
+  error cancels at first order and is left only at second order (convexity of the PD in the shift, and the
+  ranking; at the base it is an overstatement, ADR-0052 "Computation"). The first-order PD error is a level
+  (calibration) error, which the rank rule ignores (a uniform shift leaves the ranking unchanged, ADR-0017) but
+  capital does not.
+- Level draw, same law as b (no new scale parameter):
+
+      y_is = sqrt(rho_i) Ybar_{g(i),s} + sqrt(1 - rho_i) Ytilde_{i,s},   Ybar, Ytilde ~ N(0, 1)
+
+  independent of each other and of every 2.1 and 5.5.1 draw [ASSUMPTION: y independent of b; rows y = b and
+  y = -b, `pd_bias.level_link`]. The level error in units of x is s_i y_is: the same scale as the coefficient
+  error, so theta = 0 removes both. Adopters of one provider share Ybar (rho_A); in-house models (rho_H = 0)
+  are independent. Separate draws per segment (as b, ADR-0032 pt 3).
+- Effective shift of the model's believed default threshold for type z:
+
+      Delta_isz = s_i ( y_is - b_is z / v_i^2 )        (y > 0: the model believes borrowers are safer)
+
+**2.2.2 PDs (ADR-0052 pts 4-5).**
+- True through-the-cycle (TTC) PD of the approved pool, factor at its unconditional law M ~ N(0, 1) (the PD
+  concept of the threshold calibration, ADR-0038 pt 13; the TTC default index x + U, U ~ N(0, 1), does not
+  depend on beta_z):
+
+      PD^true_is = (1 / (2 a_s)) sum_{z = +/-1} Phi2( -d_s / sqrt(2), k_isz ; -1 / (sqrt(2) v_i) ),
+      k_isz = (tau_is - s_i b_is z) / v_i,
+
+  which equals E_M[LR_is(M, b_is)] / LGD_s of 2.1 (test oracle: Gauss-Hermite over M).
+- Reported TTC PD: the approved-pool average of the model's own borrower PD under its development-sample
+  calibration (the law with b = y = 0 believed: x | xhat ~ N(xhat / v_i^2, w_i^2 / v_i^2)), plus the level
+  error:
+
+      PD^rep_is = (1 / (2 a_s)) sum_{z = +/-1} Phi2( -(d_s + Delta_isz) / sqrt(2), k_isz ; -1 / (sqrt(2) v_i) ).
+
+  Derivation: given z, xhat ~ N(s_i b_is z, v_i^2); the model PD of a borrower is Phi((xhat / v^2 - s y - d) /
+  r) with r^2 = 1 + w^2 / v^2; for Z' ~ N(0, 1) independent, the average over xhat < tau is
+  P(r Z' - xhat / v^2 <= s y + d, xhat < tau), and r Z' - xhat / v^2 has variance 2 and covariance -1 with xhat.
+- Point in time under factor M (provisions use): DR^true_is(M) = LR_is(M, b_is) / LGD_s (2.1); DR^rep_is(M) =
+  the same expression with d_s replaced by d_s + Delta_isz in the default argument (variance q_z^2 = 2 - beta_z;
+  the model uses the true loadings beta_z [ASSUMPTION]: its error is in the score only).
+- Properties: theta = 0 -> s_i = 0 -> Delta = 0 -> PD^rep = PD^true bit for bit (identical arguments);
+  b = y = 0 -> PD^rep = PD^true (a calibrated model); PD^rep is strictly decreasing in y.
+
+**2.2.3 IRB risk weight (ADR-0052 pt 5).** BCBS (2005) explanatory note; CHECKED in the repo: confidence 99.9%,
+mortgage R = 0.15, corporate R(PD) (docs/PARAMETER_SOURCES.md); every other constant [VERIFY] (G120):
+
+      K_s(PD) = LGD_s [ Phi( (Phi^-1(PD) + sqrt(R_s) Phi^-1(0.999)) / sqrt(1 - R_s) ) - PD ] MA_s(PD),
+      RW_s(PD) = 12.5 c_sf K_s(max(PD, pd_floor)),
+
+  mortgage (retail residential): R = 0.15, MA = 1; corporate: R(PD) = 0.12 w + 0.24 (1 - w), w = (1 - e^(-50 PD)) /
+  (1 - e^(-50)) (no SME adjustment, ADR-0038 pt 10), MA = (1 + (Mat - 2.5) bm) / (1 - 1.5 bm), bm = (0.11852 -
+  0.05478 ln PD)^2 [VERIFY]; Mat = `pd_bias.irb.corporate_maturity` [VERIFY 2.5 years], pd_floor =
+  `pd_bias.irb.pd_floor` [VERIFY], c_sf = `pd_bias.irb.scaling_factor` [VERIFY: 1.06 in Basel II; its status in
+  the Swiss implementation of the final Basel III rules] (12.5 [VERIFY]). LGD_s = `credit.<s>.lgd` for both PDs:
+  the channel isolates the PD (no separate downturn LGD [ASSUMPTION]). The corporate formula is applied to the
+  whole corporate proxy book (ADR-0038 pt 10).
+
+**2.2.4 Exposure under IRB (G118, ADR-0052 pt 9).** EAD^IRB_is = c_is x book_is (t = 0 book of 2.1), c_is in [0, 1]
+the IRB coverage of segment s at bank i, from the bank table (`irb_share_mortgage`, `irb_share_corporate` =
+Pillar 3 CR6 IRB EAD of the segment / segment book, clipped to [0, 1], page-checked like every extract field).
+**A bank without a verified value is on the standardised approach: c_is = 0** (its model PD moves no risk
+weight). `pd_bias.irb_source`: `data` (main) | `none` (every bank standardised) | `all` (c = 1 for every sample
+bank, a what-if row). Rest-of-system nodes have no RWA (4.1) and no capital use.
+
+**2.2.5 Capital (use `capital`; ADR-0052 pts 6-8).** Gap per sample bank (CHF mn, signed):
+
+      GAP_i = sum_s EAD^IRB_is [ RW_s(PD^true_is) - RW_s(PD^rep_is) ].
+
+- Anchoring, `pd_bias.anchor`. `reported_data` (main): RWA^rep_i = rwa_i (the reported RWA of the data,
+  unchanged), RWA^true_i = rwa_i + GAP_i; no reported number changes (ADR-0032 pt 1). `reference_data` (row): the
+  data are the bank's state under a calibrated model of its own technology (b = y = 0): RWA^v_i = rwa_i + sum_s
+  EAD^IRB_is [RW_s(PD^v_is) - RW_s(PD^0_is)] for v in {rep, true}, PD^0_is = PD^rep_is at b = y = 0. In both
+  anchorings RWA^true_i - RWA^rep_i = GAP_i.
+- Output floor (reported side only; truth has no floor): RWA^rep_i <- max(RWA^rep_i, f_OF RWA^SA_i), RWA^SA_i =
+  rwa_i - rwa_irb_i + sum_s sa_rw_s EAD^IRB_is; f_OF = `pd_bias.output_floor`, sa_rw_s =
+  `pd_bias.sa_risk_weight.<s>`, rwa_irb_i = bank field `rwa_irb` (Pillar 3 OV1). All null until G118 [VERIFY];
+  a null floor means no floor (the data's RWA already contain a floor that binds at the reporting date).
+- Ex-ante capital (ADR-0051 pt 2e), `pd_bias.capital_response`: `none` (main: t = 0 equity from the data);
+  `constant_ratio` (row, only with `reference_data`, unsourced behaviour): E_i <- E_i RWA^rep_i / rwa_i +
+  addon_i RWA^rep_i, the change moved to other liabilities (total assets and every asset line unchanged)
+  [ASSUMPTION]; addon_i of the `concentration_addon` policy (below), 0 otherwise.
+- RWA^rep_i and RWA^true_i are fixed over the horizon (as rwa, 4.1).
+- Triggers (ADR-0051 pt 2d), `pd_bias.trigger_view`: `reported` (main): solvency failure NW_i <= f_E RWA^rep_i
+  (4.2) and run trigger NW_i / RWA^rep_i < tau_run (5.4); `true` (row): RWA^true_i in both. The other view is
+  computed in every step as a diagnostic and never sets a flag.
+- Policy levers (Q3). `concentration_addon` (existing policy type, `cet1_addon_per_hhi`): adopter i's add-on
+  addon_i = cet1_addon_per_hhi x PC (8.2), in-house banks 0; it is a buffer, not a minimum: it enters the
+  requirement coverage (2.2.10) and the `constant_ratio` equity, never the failure rule. Output floor: f_OF swept.
+  Provider diversity and adoption caps: `credit.providers`, alpha, `adoption_cap`.
+
+**2.2.6 Provisions (use `provisions`; off in the main specification; G119, G78).** Bank field `provision_basis`
+in {`expected_loss`, `incurred`}; missing -> `incurred` (the model PD moves no provision). For an expected-loss
+bank: stock held at t = 0 P^rep_is = LGD_s book_is DR^rep_is(0) (12-month PD at the no-shock factor M = 0
+[ASSUMPTION]); stock needed P^true_is = LGD_s book_is DR^true_is(0); provision gap PG = sum (P^true - P^rep)
+(diagnostic). Effect on net worth only under the provision-netted loss basis (G78 row, not implemented): booked
+loss = scenario loss of 2.1 - P^rep_is, so an understated provision leaves more of the scenario loss to equity.
+Under the main gross basis (ADR-0032 pt 5) every default is booked in full and no provision stock is used, so
+the use is a diagnostic there (no double count). The build-up of forward-looking provisions on the performing
+book in the stress (lifetime ECL) is not modelled (G125).
+
+**2.2.7 Limits (use `limits`; off; no data, G122).** Drawdowns on undrawn committed lines raise the exposure of
+borrowers who default; a bank cuts the lines of borrowers whose model PD exceeds pd_cut_s, so an understated PD
+leaves more lines open (Khandani, Kim & Lo 2010: 6-25% of losses saved by ML-based line cuts, audit). Inputs
+undrawn commitments U_is (not in the bank table), conversion factor CCF_s and pd_cut_s: `pd_bias.limits.*`
+null; the engine refuses the use while any is null. The loss formula is fixed in the implementation ADR when
+the data exist.
+
+**2.2.8 Systematic understatement row (ADR-0052 pt 12).** `pd_bias.systematic_shift` g_sys in [0, 1), main 0:
+every IRB bank reports (1 - g_sys) PD^rep_is (both technologies alike, independent of the AI choice; the Behn,
+Haselmann & Vig reading). With g_sys > 0 the hidden quantities are non-zero at theta = 0 by design; the ADR-0007
+neutralities still hold.
+
+**2.2.9 Draws (ADR-0052 pt 3).** Own generator SeedSequence(seed, spawn_key=(2,)), order Ytilde (nodes x
+segments), then Ybar (providers x segments), always in full whether or not the channel or a use is on. The 2.1
+draws (default_rng(seed)) and the 5.5.1 draws (spawn_key (1,)) are unchanged.
+
+**2.2.10 Outcomes (section 7 additions; run level, aggregated as in 8.1; ADR-0052 pt 14).**
+- RG = sum_i f_E (RWA^true_i - RWA^rep_i): requirement gap (CHF mn, signed), also as a share of sum_i f_E RWA^rep_i.
+- TS^v(t) = sum_i max(0, f_E RWA^v_i - NW_i(t)), v in {rep, true}: capital shortfall against the minimum at t = 0
+  and at the horizon; HS = TS^true(T) - TS^rep(T): hidden shortfall.
+- F_n^true, F_a^true: sample banks with NW_i(t) <= f_E RWA^true_i at some step (absorbing diagnostic flags,
+  conditional on the path the reported view produced); HF = F_n^true - F_n under the main view: hidden failures.
+- Detection lag: per bank first reported breach step minus first true breach step (signed; negative = the
+  reported view acts first); reported as the share of true breaches without a reported breach within the horizon
+  and the mean lag over the others.
+- PG (provisions use on).
+- Requirement coverage CR = sum_i min(Req^pol_i, Req^true_i) / sum_i Req^true_i, Req^pol_i = (f_E + addon_i)
+  RWA^rep_i (after the floor), Req^true_i = f_E RWA^true_i (sample banks with IRB coverage; undefined if none).
+No per-bank value is an output (Hard Rule 6, G52); group aggregates (adopters / in-house) only with >= 3 banks.
+
+**2.2.11 Invariants (tests, ADR-0052 pt 13).** Channel off -> every existing output bit for bit; main
+specification on (`reported_data`, `reported` trigger, `none` capital response, provisions and limits off, g_sys
+0) -> every existing outcome bit for bit equal to the channel off; theta = 0 -> RWA^true = RWA^rep and every
+hidden quantity exactly 0; ADR-0007 (alpha = 0 -> rho_A irrelevant; sigma_A = sigma_H, rho_A = 0 -> alpha
+irrelevant) for every new outcome with the add-on at 0; RW_s nondecreasing in PD on [pd_floor, 0.2] [VERIFY
+the bound]; with all amplification channels and default costs off, L_sys = sum of direct credit losses also
+under `constant_ratio`.
+
 ## 3. Adoption decision (P1) and social optimum
 
 Each bank chooses technology T_i in {A, H} to minimize private expected cost:
@@ -187,7 +341,8 @@ nominal; NW_i < 0 iff i defaults or its senior creditors lose).
 - **Solvency failure:** NW_i <= f_E * RWA_i, f_E = `failure.solvency_threshold` >= 0 (f_E = 0: NW_i <= 0).
   Main specification (ADR-0051 pt 1): `regulatory_minimum` = 0.08 (CAO Art. 42(1)(b); below it a bank is
   "deemed non-compliant", Art. 42(3)); f_E = 0 is the robustness row. NW is model net worth, not regulatory
-  capital (ADR-0038 pt 6).
+  capital (ADR-0038 pt 6). RWA_i is the reported RWA; with the PD-bias channel (2.2.5, designed) the trigger
+  uses RWA^rep_i (main) or RWA^true_i (row), and the other view is a diagnostic.
 - **Liquidity failure:** unmet funding need u_i > 1e-9 x need_i after the buffer and fire-sale proceeds (5.4).
 - Flags are absorbing. Only sample banks (node_type bank) fail and count in F_n, F_a. Rest-of-system nodes
   take losses and clear like every node (pro-rata payments when their aggregate cannot pay), are never
@@ -376,6 +531,7 @@ outcome as a range with the networks at its ends; no network is preferred.
 | LiqShort | Total unmet liquidity need (CHF) |
 | TTF | Steps until first failure (inf if none) |
 | Tail | VaR (p95, p99) and ES at 0.95 and 0.99 of L_sys over seeds, per network; reported as the band over networks (8.1, ADR-0041) |
+| PD-bias outcomes | Designed (2.2.10, ADR-0052): requirement gap RG, shortfalls TS^rep / TS^true and hidden shortfall HS, hidden failures HF, detection lag, provision gap PG, requirement coverage CR. Not implemented |
 
 L_sys accounting (ADR-0028). Losses are counted once, at whoever bears them, relative to the no-shock
 initial state (same clearing mode): shareholders sum_i [max(NW0_i, 0) - max(NW_i, 0)] (sample banks and
@@ -604,6 +760,12 @@ Experiment configs live in `experiments/configs/*.yaml`; the loader is the only 
   required and nullable like the engine parameters (no sourced value: G76, G77); `CreditShock.from_config`
   refuses null values (`CreditConfigError`, naming the gap). Segment keys are not unique bare names: grids
   use dotted paths (`credit.mortgage.lgd`).
+- **PD-bias parameters (designed, ADR-0052 pt 16; not in the schema yet).** `channels.pd_bias` (bool) and a
+  `pd_bias` section: `uses` {capital, provisions, limits} (bools), `anchor`, `trigger_view`, `capital_response`,
+  `level_link`, `irb_source`, `systematic_shift`, `output_floor`, `sa_risk_weight` {mortgage, corporate}, `irb`
+  {confidence, mortgage_correlation, scaling_factor, corporate_maturity, pd_floor}, `limits` {ccf, pd_cut}. Keys
+  without a checked value are required and null (G118, G120, G122); the engine refuses a switched-on use that
+  needs a null value.
 - **Grids.** `grid:` maps parameter keys to non-empty lists of scalars. A key is a dotted path
   (`shock.type`) or a bare name: a bare name that is a top-level field refers to it, otherwise it must match
   exactly one nested scalar field (`rho_A` -> `credit.rho_A`); ambiguous or unknown keys are errors. Grid

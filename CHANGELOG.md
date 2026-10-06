@@ -2,6 +2,13 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- PD-bias channel design (ADR-0052; no engine code): spec 2.2 (error law with a level draw sharing the law of b,
+  development-sample reported PD in closed form, IRB risk weight, IRB coverage per bank with missing ->
+  standardised, reported-data anchoring, reported trigger, capital-response / true-view / provisions / limits /
+  systematic-shift switches, outcomes, invariants), spec 4.2 / 7 / 12 notes, `docs/06_PRODUCTS.md` section 7 (Q1-Q3
+  tables and figures), `scripts/pd_bias_design.py` (calibration rule of ADR-0052 pt 15: Theta_RSV, Behn rows,
+  second-order size) with `tests/test_pd_bias_design.py` (closed forms vs independent quadrature). G117 narrowed;
+  G120-G125 opened.
 - ADR-0051 (after the 2026-10-06 audit): main failure rule f_E = regulatory minimum 8% of RWA (row: 0); PD-bias
   channel approved (design next); freeze on hold; G117-G119.
 - ADR-0048 implementation (ADR-0049, ADR-0050). P2 test: `metrics.inference` now decides on the single split

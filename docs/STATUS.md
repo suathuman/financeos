@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-04 · **Milestone:** M3 tasks done, Gate G2 recorded (sign-off open); ADR-0048 implemented (stress tier empty: G116, Suat decides); Gate G1 sign-off open · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-10-06 · **Milestone:** M4; PD-bias channel designed (ADR-0052, not implemented); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -378,7 +378,48 @@
   Suat's direction (2026-10-06): FinanceOS must end up answering what banks and supervisors need; the plan is a
   base that is improved after every step ("Opportunities" below).
 
+- 2026-10-06 cloud (branch m4-pd-channel-design): **PD-bias channel designed, no engine code** (spec 2.2, ADR-0052,
+  `docs/06_PRODUCTS.md` section 7). Error law: the coefficient draw b alone gives no first-order PD error (shown in
+  closed form), so a level (calibration) draw y with the law of b (scale sigma_i sqrt(theta), provider-shared with
+  rho) is added: no new scale parameter. Reported PD = the model's development-sample calibration (pool average,
+  closed form; checked against direct quadrature). Capital use: IRB risk weights (BCBS 2005; constants beyond the
+  checked ones [VERIFY], G120) on verified IRB coverage only (missing -> standardised); the data are the reported
+  RWA, the truth is data + gap; failure and run triggers on the reported ratio (ADR-0051 pt 2d), the true ratio a
+  diagnostic. **Consequence stated in advance: the main specification changes no existing outcome**; it adds
+  requirement gap, hidden shortfall, hidden failures and detection lag (Q1); loss effects are rows (true-view
+  trigger, `constant_ratio` capital response, unsourced). Provisions use designed (diagnostic under the gross loss
+  basis; moves net worth only with the G78 provision-netted basis), limits use a slot (no data, G122).
+  Calculations (`scripts/pd_bias_design.py`, numbers in ADR-0052 "Computation", copied from the output): b alone
+  makes a model overstate its PD (+4% at |b| = 1, theta 0.2); with y the in-house mean reported PD is above the true
+  one (+37% mortgage, +28% corporate), so the law cannot produce Behn et al.'s systematic understatement, which
+  becomes a separate AI-independent row (g_sys 0.1429 / 0.55); Rajan, Seru & Vig give Theta_RSV = [0.0176, 0.4886]
+  at sigma_H (upper bounds, readings [VERIFY] G121), which contains the primary 0.2; Behn's 76% capital gap is not
+  reproduced at pool level (4.5%-29.3%). G117 narrowed; G120-G125 opened. `make check` green: 819 tests.
+
+- 2026-10-06 local review of PR #24 (PD-bias design, no credit): ADR-0052 and spec 2.2 read; design accepted as
+  written. Noted: the main specification changes no loss by construction (reported-data anchoring, reported
+  trigger, no capital response): the channel's main answer is Q1 (hidden shortfall, detection lag); loss effects
+  come from the true-view and `constant_ratio` rows, so the capital response is the decisive source gap (G126).
+  The in-house mean PD overstatement (+37% / +28%) comes from the index-median-unbiased level draw; the
+  mean-unbiased centring stays an alternative row. Local before implementation: G118, G119, G120, G121, G126.
+  `make check` green (819).
+
 ## Next
+- Local review of ADR-0052 (Suat / local session). Points to look at first: pt 2 (level draw tied to theta),
+  pt 4 (development-sample reading), pts 6-8 (reported-data anchoring: the main specification changes no loss),
+  pt 15 (Behn outside theta), Computation reading 2 (mean overstatement).
+- Local before the implementation (no credit): G118 (CR6 / OV1 values of the 10 banks, Swiss output floor level
+  and phase-in, SA weights), G120 (IRB constants), G121 (RSV and Behn readings), G119 (provision basis per bank).
+- Cloud implementation of ADR-0052 (one session; estimate 20-30 USD, from the 16-27 USD of earlier sessions with
+  2-3 PRs): (1) golden outputs of the current engine before any engine change; (2) config keys (null where
+  unsourced) and domain checks; (3) data fields and build (missing -> standardised); (4) `credit.pdbias` (closed
+  forms from `scripts/pd_bias_design.py`, IRB function, draw stream); (5) `engine.run` views, triggers,
+  diagnostics, `constant_ratio` state; (6) outcome columns and group suppression; (7) the ADR-0052 pt 13 tests;
+  (8) exploratory pilot (alpha x providers x theta, combined and rate, 50 seeds, registered block) with the Q1-Q3
+  tables of `docs/06_PRODUCTS.md` section 7. Runtime estimate (arithmetic from the measured pilot_v1 rate of 9.5 ms
+  per run; the channel adds a few dozen bivariate-normal evaluations per run, to be measured with `make timing`):
+  6 alphas x 3 provider counts x 5 thetas x 2 shocks x 50 seeds x 23 networks = 207,000 runs, about 8 minutes on
+  the 4-core container (combined cells up to 2.2x).
 - Suat: G116 (stress tier empty) and the freeze options in `docs/preregistration.md` "Proposed for freeze";
   optionally G115 (size at 1,000 x 11, about 1-2 h cloud).
 - Then (M4): equilibrium / optimum / EXT; extend the cross-check when default costs propagate (ADR-0024, G67).
@@ -391,12 +432,28 @@
 - G55 fix can ride with a later theory change.
 
 ## Opportunities (updated after every review; additions that move results need an ADR first)
-- PD-bias channel (ADR-0051 pt 2, G117): the question banks and supervisors have (Q1-Q3 in the ADR).
-- Small banks in the table (G43): the SNB expects losses below the minima at "a few smaller banks".
-- Granular portfolios (finite borrower count per bank) as a row: the large-pool limit removes the granularity
-  channel of the theory (spec 2.1).
-- Net interest income and banking-book interest-rate risk (present in the SNB stress tests, absent here).
-- Product: a stress-test report per scenario and provider concentration (docs/06_PRODUCTS.md, after G117).
+Ranked by impact on the questions of banks and supervisors (ADR-0051 pt 2f) and on the core paper.
+1. Implement the PD-bias channel (ADR-0052): Q1 (hidden capital gap by provider concentration) comes out of the
+   main specification directly; needs G118 and G120 locally first.
+2. Source for banks' capital response to RWA (capital targeting): the only route by which a PD understatement
+   becomes thinner capital in the main specification; today the `constant_ratio` row is unsourced (ADR-0052 pt 8).
+3. G78 provision-netted loss basis: the gross basis books the provisioned expected loss again; it is also the
+   prerequisite for the provisions use to move net worth (ADR-0052 pt 10).
+4. Small banks in the table (G43): the SNB expects losses below the minima at "a few smaller banks"; small banks
+   are mostly on the standardised approach, so the PD channel's reach must be read with the sample.
+5. Loan-level PD buckets per segment instead of one pool PD: Behn et al.'s 76% capital gap is not reproduced with
+   one pool PD (ADR-0052 Computation, G121).
+6. In-house common component (rho_H > 0 row, G123): conservative for adoption; Behn's aggregate gap points to it if
+   it is a model error.
+7. Accuracy-capital relief in the private cost J_i (G124): makes P1 realistic (IRB rewards a more accurate model).
+8. Mean-unbiased centring of the level draw as a row (ADR-0052 Computation reading 2), if the review prefers
+   mean- over median-unbiased PDs.
+9. Supervisor benchmark: the existing `reference_portfolio` policy (detection lag) maps onto the channel's
+   detection-lag output as a Q3 lever; forward-looking provision build-up (G125).
+10. Granular portfolios (finite borrower count per bank) as a row: the large-pool limit removes the granularity
+    channel of the theory (spec 2.1).
+11. Net interest income and banking-book interest-rate risk (present in the SNB stress tests, absent here).
+12. Product: a stress-test report per scenario and provider concentration (docs/06_PRODUCTS.md section 7).
 
 ## Working rule (G39)
 Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
@@ -429,8 +486,16 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: outcomes / indices / P2 rule, pilot grid + runtime + G99 (PR #19, #20), combined; ADR-0048 task started | 27 | 137 |
 | 2026-10-06 | Cloud: ADR-0048 implementation, single split, pilot_v2 (PR #22) | 17 | 120 |
 | 2026-10-04 | Cloud: ADR-0048 implementation (m4-p2-design: single split + g99_size_v2, pilot_v2, rq2) | (Suat to fill) | - |
+| 2026-10-06 | Cloud: PD-bias channel design (m4-pd-channel-design: spec 2.2, ADR-0052, design script) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+15. PD-bias channel (ADR-0052, designed): in the main specification it changes no loss by construction (reported
+    data, reported trigger, no capital response), so a referee may call it a diagnostic; its loss effects rest on
+    an unsourced capital response or a supervisor that sees the truth. The level error's scale is tied to theta
+    (one latent parameter), the RSV-based interval for theta is wide ([0.0176, 0.4886]) and made of upper bounds,
+    and the symmetric law overstates PDs on average, the opposite of Behn et al.'s finding. Answer: report Q1 as a
+    supervisory quantity, the loss rows next to it with labels, theta* against Theta_RSV, and Behn as a separate
+    row; search a source for the capital response (Opportunities 2).
 14. Stress tier empty (G116): on every sourced ADR-0038 row vector failures at alpha = 0 happen in all or none of
     the seeds (323 of 324 cells), so they do not respond to the credit draws; where combined cells fail, the
     unsourced funding shock comes with every failure (G114). A referee will say the engine's failure region is a
