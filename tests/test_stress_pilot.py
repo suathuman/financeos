@@ -292,11 +292,14 @@ def test_g114_label_only_for_an_unsourced_funding_drop():
     from financeos.config import load_config
     from financeos.experiments import runner as R
 
-    base = load_config(Path(__file__).resolve().parents[1] / "experiments" / "configs" / "pilot_v2.yaml").model
+    configs = Path(__file__).resolve().parents[1] / "experiments" / "configs"
+    base = load_config(configs / "pilot_v2.yaml").model
+
+    def with_shock(**kw):
+        return dataclasses.replace(base, shock=dataclasses.replace(base.shock, **kw))
+
     for shock in ("rate", "housing"):
-        assert R.caveats_for(dataclasses.replace(base, shock=dataclasses.replace(base.shock, type=shock))) == ""
+        assert R.caveats_for(with_shock(type=shock)) == ""
     for f in R.SOURCED_FUNDING_DROPS:
-        cfg = dataclasses.replace(base, shock=dataclasses.replace(base.shock, type="combined", funding_drop=f))
-        assert R.caveats_for(cfg) == ""
-    old = dataclasses.replace(base, shock=dataclasses.replace(base.shock, type="liquidity", funding_drop=0.2))
-    assert R.caveats_for(old) == R.G114_LABEL
+        assert R.caveats_for(with_shock(type="combined", funding_drop=f)) == ""
+    assert R.caveats_for(with_shock(type="liquidity", funding_drop=0.2)) == R.G114_LABEL

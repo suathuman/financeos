@@ -86,8 +86,8 @@ MIN_FAILED = 3
 SUPPRESSED = ("F_a", "L_deadweight", "mtm_loss", "direct_credit_loss")
 SUPPRESSED_NOTE = "suppressed (G52: fewer than 3 failed banks in some run)"
 # ADR-0048 pt 5 / ADR-0050 pt 8: a cell whose shock contains the funding shock with a funding_drop that is not
-# one of the sourced values of ADR-0044 (base and rows) carries this text in its `caveats` column (and in figure
-# titles and report headers). Before ADR-0044 every such cell had the unsourced 0.20.
+# one of the sourced values of ADR-0044 (base and rows) carries this text in its `caveats` column (and in
+# figure titles and report headers). Before ADR-0044 every such cell had the unsourced 0.20.
 G114_LABEL = "funding_drop unsourced (G114)"
 FUNDING_SHOCKS = ("liquidity", "combined")
 SOURCED_FUNDING_DROPS = (0.06251448845, 0.07503162047, 0.2310682865)  # ADR-0044 pts 1, 3
