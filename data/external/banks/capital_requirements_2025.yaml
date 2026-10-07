@@ -1,0 +1,286 @@
+# Going-concern capital requirements (% of RWA) at 31.12.2025, Swiss sample banks.
+# Every value copied from a cell read with `pdftotext -f N -l N -layout`; page = 1-based PDF page index
+# (NOT the printed page number). Nothing computed. Scope = same as data/external/banks/2025/<bank>.yaml.
+# Decimal separators kept as printed in cell_text; `value` is the same number with a dot.
+# Read 2026-10-07 by a local session; cells spot-checked (zkb p13, bcv p72 and p5, ubs_ch ar p40, raiffeisen p76).
+# Not read by data.build yet (ADR-0058: wiring is an implementation task).
+
+banks:
+  bcv:
+    scope: group (Groupe BCV)
+    document: data/raw/banks/2025/bcv/p3.pdf (Bale III Final - Pilier 3 au 31.12.2025)
+    finma_category: {value: 3, page: 5, table: "text 2.1 Ratios principaux", cell_text: "l'exigence permanente pour une banque de catégorie 3 (12.0%)"}
+    entries:
+      - {field: rwa, value: 19617, unit: CHF mn, page: 72, table: "Tableau 32: Chiffres clés, KM1 (tableau complet)", row_label: "4 RWA", column: "a 31.12.25", cell_text: "19'617"}
+      - {field: rwa_pre_floor, value: 19617, unit: CHF mn, page: 72, table: "Tableau 32 KM1", row_label: "4a RWA avant output floor (art. 45a al.3 OFR)", column: "a 31.12.25", cell_text: "19'617"}
+      - {field: cet1_ratio, value: 18.0, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "5 Ratio CET1", column: "a 31.12.25", cell_text: "18.0%"}
+      - {field: tier1_ratio, value: 18.0, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "6 Ratio de fonds propres de base", column: "a 31.12.25", cell_text: "18.0%"}
+      - {field: total_capital_ratio, value: 18.1, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "7 Ratio de fonds propres totaux", column: "a 31.12.25", cell_text: "18.1%"}
+      - {field: ccb, value: 2.5, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "8 Volant de fonds propres selon les normes minimales de Bâle (2.5%)", column: "a 31.12.25", cell_text: "2.5%"}
+      - {field: ccyb_basel_44a, value: null, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "9 Volant anticyclique selon le standard minimal de Bâle : volant anticyclique étendu selon l'art. 44a OFR", column: "a 31.12.25", cell_text: "-"}
+      - {field: sib_buffer, value: null, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "row 10 not printed", column: "a 31.12.25", cell_text: null}
+      - {field: total_buffer_requirement, value: 2.5, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "11 Ensemble des exigences de volants en qualité CET1", column: "a 31.12.25", cell_text: "2.5%"}
+      - {field: annex8_buffer_12a, value: 4.0, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "12a Volant de fonds propres selon l'annexe 8 de l'OFR", column: "a 31.12.25", cell_text: "4.0%"}
+      - {field: ccyb_44_44a_12b, value: 1.0, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "12b Volants anticycliques (art. 44 et 44a OFR)", column: "a 31.12.25", cell_text: "1.0%"}
+      - {field: cet1_target_12c, value: 8.8, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "12c Ratio-cible en CET1 selon l'annexe 8 de l'OFR majoré par les volants anticycliques selon les art. 44 et 44a OFR", column: "a 31.12.25", cell_text: "8.8%"}
+      - {field: t1_target_12d, value: 10.6, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "12d Ratio-cible en Tier 1 selon l'annexe 8 de l'OFR majoré par les volants anticycliques selon les art. 44 et 44a OFR", column: "a 31.12.25", cell_text: "10.6%"}
+      - {field: total_target_12e, value: 13.0, unit: pct, page: 72, table: "Tableau 32 KM1", row_label: "12e Ratio-cible du capital total selon l'annexe 8 de l'OFR majoré par les volants anticycliques selon les art. 44 et 44a OFR", column: "a 31.12.25", cell_text: "13.0%"}
+      - {field: total_requirement_incl_pillar2_text, value: 14.0, unit: pct, page: 5, table: "text 2.1 Ratios principaux", row_label: "exigence réglementaire pour le ratio de fonds propres", column: "31 décembre 2025", cell_text: "l'exigence réglementaire pour le ratio de fonds propres est de 14.0% au 31 décembre 2025 (total capital). Elle est constituée de l'exigence permanente pour une banque de catégorie 3 (12.0%), du volant anticyclique (1.0%) et des fonds propres supplémentaires (1.0%)"}
+      - {field: cet1_requirement_text, value: 9.8, unit: pct, page: 5, table: "text 2.1 Ratios principaux", row_label: "exigence FINMA CET1", column: "31 décembre 2025", cell_text: "Le ratio de fonds propres de base durs (CET1) est de 18.0%, également au-dessus de l'exigence FINMA de 9.8%"}
+    notes: >-
+      KM1 has no row 10 (non-SIB). 12e = 13.0% excludes the FINMA Pillar 2 add-on (fonds propres
+      supplémentaires 1.0%, interest-rate risk) which BCV's own text (p. 5) adds to reach 14.0%. Ratios printed with one decimal.
+
+  bekb:
+    scope: parent (consolidation parent; no subsidiaries requiring consolidation per existing extract)
+    document: data/raw/banks/2025/bekb/p3.pdf (BEKB Offenlegungsbericht 2025)
+    finma_category: {value: null, note: "No bank category stated; searched all 56 p3 pages for 'Kategorie' (only HQLA Kategorie 1/2a hits)."}
+    entries:
+      - {field: rwa, value: 16159205, unit: CHF thousand, page: 6, table: "Grundlegende aufsichtsrechtliche Kennzahlen (KM1)", row_label: "4 RWA", column: "a 31.12.2025", cell_text: "16 159 205"}
+      - {field: rwa_pre_floor, value: null, unit: CHF thousand, page: 6, table: KM1, row_label: "row 4a not printed", column: "a 31.12.2025", cell_text: null}
+      - {field: cet1_ratio, value: 18.28, unit: pct, page: 6, table: KM1, row_label: "5 CET1-Quote (%)", column: "a 31.12.2025", cell_text: "18,28"}
+      - {field: tier1_ratio, value: 18.28, unit: pct, page: 6, table: KM1, row_label: "6 Kernkapitalquote (%)", column: "a 31.12.2025", cell_text: "18,28"}
+      - {field: total_capital_ratio, value: 20.39, unit: pct, page: 6, table: KM1, row_label: "7 Gesamtkapitalquote (%)", column: "a 31.12.2025", cell_text: "20,39"}
+      - {field: ccb, value: 2.50, unit: pct, page: 6, table: KM1, row_label: "8 Eigenmittelpuffer nach Basler Mindeststandards (2,5%)", column: "a 31.12.2025", cell_text: "2,50"}
+      - {field: ccyb_basel_44a, value: null, unit: pct, page: 6, table: KM1, row_label: "row 9 not printed", column: "a 31.12.2025", cell_text: null}
+      - {field: sib_buffer, value: null, unit: pct, page: 6, table: KM1, row_label: "row 10 not printed", column: "a 31.12.2025", cell_text: null}
+      - {field: total_buffer_requirement, value: 2.50, unit: pct, page: 6, table: KM1, row_label: "11 Gesamte Pufferanforderungen nach Basler Mindeststandards in CET1-Qualität (%)", column: "a 31.12.2025", cell_text: "2,50"}
+      - {field: annex8_buffer_12a, value: 4.00, unit: pct, page: 6, table: KM1, row_label: "12a Eigenmittelpuffer gemäss Anhang 8 ERV (%)", column: "a 31.12.2025", cell_text: "4,00"}
+      - {field: ccyb_44_44a_12b, value: 1.46, unit: pct, page: 6, table: KM1, row_label: "12b Antizyklische Puffer (Art. 44 und 44a ERV) (%)", column: "a 31.12.2025", cell_text: "1,46"}
+      - {field: cet1_target_12c, value: 9.26, unit: pct, page: 6, table: KM1, row_label: "12c CET1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Art. 44 und 44a ERV", column: "a 31.12.2025", cell_text: "9,26"}
+      - {field: t1_target_12d, value: 11.06, unit: pct, page: 6, table: KM1, row_label: "12d Tier-1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Art. 44 und 44a ERV", column: "a 31.12.2025", cell_text: "11,06"}
+      - {field: total_target_12e, value: 13.46, unit: pct, page: 6, table: KM1, row_label: "12e Gesamtkapital-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Art. 44 und 44a ERV", column: "a 31.12.2025", cell_text: "13,46"}
+    notes: "KM1 in CHF 1000. Rows 4a, 9, 10 absent. No Pillar 2 add-on mentioned on the KM1 page."
+
+  bkb:
+    scope: group (Konzern BKB)
+    document: data/raw/banks/2025/bkb/ar.pdf (Geschäftsbericht 2025, chapter 'Offenlegung Eigenmittel und Liquidität', PDF pp. 254-293)
+    finma_category: {value: 3, page: 255, table: "intro text", cell_text: "Als Finanzgruppe und Kategorie-3-Bank unterliegt die Basler Kantonalbank auf Konzernstufe den vollen Offenlegungspflichten"}
+    entries:
+      - {field: rwa, value: 24220852, unit: CHF thousand, page: 258, table: "KM1: Grundlegende regulatorische Kennzahlen", row_label: "4 RWA", column: "a 31.12.2025", cell_text: "24 220 852"}
+      - {field: rwa_pre_floor, value: null, unit: CHF thousand, page: 258, table: KM1, row_label: "row 4a not printed", column: "a 31.12.2025", cell_text: null}
+      - {field: cet1_ratio, value: 18.8, unit: pct, page: 258, table: KM1, row_label: "5 CET1-Quote", column: "a 31.12.2025", cell_text: "18,8"}
+      - {field: tier1_ratio, value: 19.1, unit: pct, page: 258, table: KM1, row_label: "6 Kernkapitalquote", column: "a 31.12.2025", cell_text: "19,1"}
+      - {field: total_capital_ratio, value: 19.4, unit: pct, page: 258, table: KM1, row_label: "7 Gesamtkapitalquote", column: "a 31.12.2025", cell_text: "19,4"}
+      - {field: ccb, value: 2.5, unit: pct, page: 258, table: KM1, row_label: "8 Eigenmittelpuffer nach dem Basler Mindeststandard", column: "a 31.12.2025", cell_text: "2,5"}
+      - {field: ccyb_basel_44a, value: null, unit: pct, page: 258, table: KM1, row_label: "row 9 not printed", column: "a 31.12.2025", cell_text: null}
+      - {field: sib_buffer, value: null, unit: pct, page: 258, table: KM1, row_label: "row 10 not printed", column: "a 31.12.2025", cell_text: null}
+      - {field: total_buffer_requirement, value: 2.5, unit: pct, page: 258, table: KM1, row_label: "11 Gesamte Pufferanforderungen in CET1-Qualität (Zeile 8 + 9 + 10)", column: "a 31.12.2025", cell_text: "2,5"}
+      - {field: annex8_buffer_12a, value: 4.0, unit: pct, page: 258, table: KM1, row_label: "12a Eigenmittelpuffer nach Anhang 8 ERV", column: "a 31.12.2025", cell_text: "4,0"}
+      - {field: ccyb_44_44a_12b, value: 1.1, unit: pct, page: 258, table: KM1, row_label: "12b Antizyklische Puffer (Art. 44 und 44a ERV)2", column: "a 31.12.2025", cell_text: "1,1"}
+      - {field: cet1_target_12c, value: 8.9, unit: pct, page: 258, table: KM1, row_label: "12c CET1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "a 31.12.2025", cell_text: "8,9"}
+      - {field: t1_target_12d, value: 10.7, unit: pct, page: 258, table: KM1, row_label: "12d Tier-1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "a 31.12.2025", cell_text: "10,7"}
+      - {field: total_target_12e, value: 13.1, unit: pct, page: 258, table: KM1, row_label: "12e Gesamtkapital-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "a 31.12.2025", cell_text: "13,1"}
+    notes: >-
+      KM1 in 1000 CHF, ratios one decimal. 12b footnote 2: 2.5% extra capital on RWA secured by Swiss residential
+      property (sectoral CCyB). Text p. 263 (CC1 section c) confirms requirement = 8% minimum + 4% Kategorie-3 buffer
+      (Anhang 8 ERV) + antizyklischer Puffer; no Pillar 2 add-on mentioned there.
+
+  lukb:
+    scope: group (Konzern)
+    document: data/raw/banks/2025/lukb/p3.pdf (LUKB-Offenlegungsbericht 2025)
+    finma_category: {value: null, note: "Not stated; grep of all 50 p3 pages for 'Kategorie' found only HQLA / position-category hits."}
+    entries:
+      - {field: rwa, value: 27904.3, unit: CHF mn, page: 7, table: "KM1: Grundlegende aufsichtsrechtliche Kennzahlen (Konzern)", row_label: "4 RWA", column: "a 31.12.2025", cell_text: "27 904.3"}
+      - {field: rwa_pre_floor, value: null, unit: CHF mn, page: 7, table: KM1, row_label: "row 4a not printed", column: "a 31.12.2025", cell_text: null}
+      - {field: cet1_ratio, value: 14.66, unit: pct, page: 7, table: KM1, row_label: "5 CET1-Quote", column: "a 31.12.2025", cell_text: "14.66 %"}
+      - {field: tier1_ratio, value: 18.10, unit: pct, page: 7, table: KM1, row_label: "6 Kernkapitalquote", column: "a 31.12.2025", cell_text: "18.10 %"}
+      - {field: total_capital_ratio, value: 20.57, unit: pct, page: 7, table: KM1, row_label: "7 Gesamtkapitalquote", column: "a 31.12.2025", cell_text: "20.57 %"}
+      - {field: ccb, value: 2.50, unit: pct, page: 7, table: KM1, row_label: "8 Eigenmittelpuffer nach dem Basler Mindeststandard (2.5 %)", column: "a 31.12.2025", cell_text: "2.50 %"}
+      - {field: ccyb_basel_44a, value: 0.00, unit: pct, page: 7, table: KM1, row_label: "9 Antizyklischer Puffer nach dem Basler Mindeststandard: erweiterter antizyklischer Puffer nach Artikel 44a ERV", column: "a 31.12.2025", cell_text: "0.00 %"}
+      - {field: sib_buffer, value: null, unit: pct, page: 7, table: KM1, row_label: "row 10 not printed", column: "a 31.12.2025", cell_text: null}
+      - {field: total_buffer_requirement, value: 2.50, unit: pct, page: 7, table: KM1, row_label: "11 Gesamte Pufferanforderungen in CET1-Qualität (Zeilen 8 + 9)", column: "a 31.12.2025", cell_text: "2.50 %"}
+      - {field: annex8_buffer_12a, value: 4.00, unit: pct, page: 7, table: KM1, row_label: "12a Eigenmittelpuffer nach Anhang 8 ERV", column: "a 31.12.2025", cell_text: "4.00 %"}
+      - {field: ccyb_44_44a_12b, value: 1.21, unit: pct, page: 7, table: KM1, row_label: "12b Antizyklische Puffer (Art. 44 und 44a ERV)", column: "a 31.12.2025", cell_text: "1.21 %"}
+      - {field: cet1_target_12c, value: 9.01, unit: pct, page: 7, table: KM1, row_label: "12c CET1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "a 31.12.2025", cell_text: "9.01 %"}
+      - {field: t1_target_12d, value: 10.81, unit: pct, page: 7, table: KM1, row_label: "12d T1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "a 31.12.2025", cell_text: "10.81 %"}
+      - {field: total_target_12e, value: 13.21, unit: pct, page: 7, table: KM1, row_label: "12e Gesamtkapital-Zielquote gemäss Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "a 31.12.2025", cell_text: "13.21 %"}
+    notes: "Values in Mio. CHF. Row labels wrap and the row number + value sit on the LAST line of each label (layout check done visually in text)."
+
+  migros:
+    scope: parent (legal entity; no consolidation)
+    document: data/raw/banks/2025/migros/p3.pdf (Migros Bank Offenlegung per 31. Dezember 2025)
+    finma_category: {value: null, note: "Not stated; grep of all 37 p3 pages for 'Kategorie' found only HQLA hits."}
+    entries:
+      - {field: rwa, value: 24812316, unit: CHF thousand, page: 4, table: "KM1: Grundlegende aufsichtsrechtliche Kennzahlen", row_label: "4 RWA", column: "31.12.2025", cell_text: "24’812’316"}
+      - {field: rwa_pre_floor, value: null, unit: CHF thousand, page: 4, table: KM1, row_label: "row 4a not printed", column: "31.12.2025", cell_text: null}
+      - {field: cet1_ratio, value: 21.62, unit: pct, page: 4, table: KM1, row_label: "5 CET1-Quote (%)", column: "31.12.2025", cell_text: "21,62%"}
+      - {field: tier1_ratio, value: 21.62, unit: pct, page: 4, table: KM1, row_label: "6 Kernkapitalquote (%)", column: "31.12.2025", cell_text: "21,62%"}
+      - {field: total_capital_ratio, value: 21.69, unit: pct, page: 4, table: KM1, row_label: "7 Gesamtkapitalquote (%)", column: "31.12.2025", cell_text: "21,69%"}
+      - {field: ccb, value: 2.50, unit: pct, page: 4, table: KM1, row_label: "8 Eigenmittelpuffer nach dem Basler Mindeststandard (2,5 Prozent)", column: "31.12.2025", cell_text: "2,50%"}
+      - {field: ccyb_basel_44a, value: 0.00, unit: pct, page: 4, table: KM1, row_label: "9 Antizyklischer Puffer nach dem Basler Mindeststandard: erweiterter antizyklischer Puffer nach Artikel 44a ERV (%)", column: "31.12.2025", cell_text: "0,00%"}
+      - {field: sib_buffer, value: null, unit: pct, page: 4, table: KM1, row_label: "row 10 not printed", column: "31.12.2025", cell_text: null}
+      - {field: total_buffer_requirement, value: 2.50, unit: pct, page: 4, table: KM1, row_label: "11 Gesamte Pufferanforderungen in CET1-Qualität (%) (Zeilen 8 + 9)", column: "31.12.2025", cell_text: "2,50%"}
+      - {field: annex8_buffer_12a, value: 4.00, unit: pct, page: 4, table: KM1, row_label: "12a Eigenmittelpuffer nach Anhang 8 ERV (%)", column: "31.12.2025", cell_text: "4,00%"}
+      - {field: ccyb_44_44a_12b, value: 1.73, unit: pct, page: 4, table: KM1, row_label: "12b Antizyklische Puffer (Art. 44 und 44a ERV) (%)", column: "31.12.2025", cell_text: "1,73%"}
+      - {field: cet1_target_12c, value: 9.53, unit: pct, page: 4, table: KM1, row_label: "12c CET1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "31.12.2025", cell_text: "9,53%"}
+      - {field: t1_target_12d, value: 11.33, unit: pct, page: 4, table: KM1, row_label: "12d TIer-1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "31.12.2025", cell_text: "11,33%"}
+      - {field: total_target_12e, value: 13.73, unit: pct, page: 4, table: KM1, row_label: "12e Gesamtkapital-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "31.12.2025", cell_text: "13,73%"}
+    notes: "KM1 in CHF 1000; columns not lettered, first column = 31.12.2025 (capital rows only have 31.12/30.06/31.12.2024 values). Label typo 'TIer-1' copied as printed."
+
+  postfinance:
+    scope: parent (PostFinance AG legal entity, statutory single-entity accounts)
+    document: data/raw/banks/2025/postfinance/p3.pdf (PostFinance AG Offenlegung zu den Eigenmittelvorschriften per 31. Dezember 2025)
+    finma_category: {value: null, note: "Not stated in p3. ar.pdf PDF p. 67 text: SNB designated PostFinance 'systemrelevante Finanzgruppe' (29.6.2015), subject to Art. 124-136 ERV."}
+    entries:
+      - {field: rwa, value: 24946, unit: CHF mn, page: 8, table: "KM1: Grundlegende aufsichtsrechtliche Kennzahlen", row_label: "4 RWA", column: "a T 31.12.2025", cell_text: "24 946"}
+      - {field: rwa_pre_floor, value: null, unit: CHF mn, page: 8, table: KM1, row_label: "row 4a not printed (footnote 3: no model approach, no pre-floor rows)", column: "a 31.12.2025", cell_text: null}
+      - {field: cet1_ratio, value: 25.34, unit: pct, page: 8, table: KM1, row_label: "5 CET1-Quote", column: "a 31.12.2025", cell_text: "25,34%"}
+      - {field: cet1_ratio_going_concern, value: 17.64, unit: pct, page: 8, table: KM1, row_label: "davon Going Concern (CET1-Quote)1", column: "a 31.12.2025", cell_text: "17,64%"}
+      - {field: tier1_ratio, value: 28.02, unit: pct, page: 8, table: KM1, row_label: "6 Kernkapitalquote", column: "a 31.12.2025", cell_text: "28,02%"}
+      - {field: tier1_ratio_going_concern, value: 20.32, unit: pct, page: 8, table: KM1, row_label: "davon Going Concern (Tier-1-Quote)1", column: "a 31.12.2025", cell_text: "20,32%"}
+      - {field: total_capital_ratio, value: 28.10, unit: pct, page: 8, table: KM1, row_label: "7 Gesamtkapitalquote", column: "a 31.12.2025", cell_text: "28,10%"}
+      - {field: ccb, value: 2.50, unit: pct, page: 8, table: KM1, row_label: "8 Eigenmittelpuffer nach dem Basler Mindeststandard (2,5 Prozent)", column: "a 31.12.2025", cell_text: "2,50%"}
+      - {field: ccyb_basel_44a, value: 0.00, unit: pct, page: 8, table: KM1, row_label: "9 Antizyklischer Puffer nach dem Basler Mindeststandard: erweiterter antizyklischer Puffer nach Art. 44a ERV8", column: "a 31.12.2025", cell_text: "0,00%"}
+      - {field: sib_buffer, value: null, unit: pct, page: 8, table: KM1, row_label: "10 Zusätzlicher Eigenmittelpuffer wegen internationaler oder nationaler Systemrelevanz", column: "a 31.12.2025", cell_text: "n/a"}
+      - {field: total_buffer_requirement, value: 5.04, unit: pct, page: 8, table: KM1, row_label: "11 Gesamte Pufferanforderungen in CET1-Qualität4", column: "a 31.12.2025", cell_text: "5,04%"}
+      - {field: pillar2_addon_in_row11, value: 2.51, unit: pct, page: 8, table: "KM1 footnote 4", row_label: "4 Beinhaltet eine von der FINMA verfügte Säule-II-Anforderung (Art. 45 Bst. b ERV) für eingegangene Risiken", column: "footnote", cell_text: "im Umfang von 2,51 Prozent der RWA"}
+      - {field: ccyb_44_44a_12b, value: 0.00, unit: pct, page: 8, table: KM1, row_label: "12b Antizyklische Puffer (Art. 44 und 44a ERV)", column: "a 31.12.2025", cell_text: "0,00%"}
+      - {field: annex8_rows_12a_12c_12d_12e, value: null, unit: pct, page: 8, table: KM1, row_label: "not printed; footnote 5: 'systemrelevante Banken können mit Ausnahme der antizyklischen Kapitalpuffer ... auf die Publikation der Kapitalzielquoten nach Anhang 8 verzichten'", column: "a 31.12.2025", cell_text: null}
+      - {field: going_concern_total_requirement, value: null, unit: pct, page: null, table: "Offenlegung aus Systemrelevanz (separate document, not in repo)", row_label: null, column: null, cell_text: null}
+      - {field: going_concern_cet1_requirement, value: null, unit: pct, page: null, table: "Offenlegung aus Systemrelevanz (separate document, not in repo)", row_label: null, column: null, cell_text: null}
+      - {field: sib_capital_ratio_ar_kennzahlen, value: 28.0, unit: pct, page: 38, table: "ar.pdf: PostFinance AG | Kennzahlen nach den Rechnungslegungsvorschriften für Banken", row_label: "Kapitalquote nach Vorgabe systemrelevante Banken", column: "31.12.2025", cell_text: "28,0"}
+    notes: >-
+      The going-concern SRB requirement table is NOT in the local p3 or ar. p3 PDF p. 5 (Einleitung) and ar PDF p. 67
+      say it is published as a separate 'Offenlegung aus Systemrelevanz' (parallel calculation, OffV-FINMA Anhang 3) on
+      postfinance.ch/berichterstattung. Searched all 50 p3 pages and all 98 ar pages for 'going concern',
+      'Gesamtanforderung', 'systemrelevan'. KM1 row 11 (5,04%) is NOT a Basel-only buffer: footnote 4 says it includes a
+      2,51% FINMA Pillar 2 requirement. Row 9 footnote 8: foreign exposure < CHF 25 bn, so Art. 44a buffer not required.
+      Cells in p3 carry a leading soft hyphen (U+00AD) in pdftotext output; stripped in cell_text.
+
+  raiffeisen:
+    scope: group (Raiffeisen Gruppe, consolidated)
+    document: data/raw/banks/2025/raiffeisen/p3.pdf (Raiffeisen - Aufsichtsrechtliche Offenlegung per 31. Dezember 2025)
+    finma_category: {value: null, note: "Not stated; p. 75 text: SNB declared Raiffeisen Gruppe systemrelevant (Verfügung 16. Juni 2014)."}
+    entries:
+      - {field: rwa, value: 101966, unit: CHF mn, page: 10, table: "KM1: Grundlegende aufsichtsrechtliche Kennzahlen", row_label: "4 RWA2", column: "a 31.12.2025", cell_text: "101’966"}
+      - {field: rwa_pre_floor, value: 100117, unit: CHF mn, page: 10, table: KM1, row_label: "4a RWA vor Output Floor (Art. 45a Abs. 3 ERV) 2", column: "a 31.12.2025", cell_text: "100’117"}
+      - {field: cet1_ratio, value: 24.3, unit: pct, page: 10, table: KM1, row_label: "5 CET1-Quote", column: "a 31.12.2025", cell_text: "24,3%"}
+      - {field: cet1_ratio_sib_regime, value: 20.9, unit: pct, page: 10, table: KM1, row_label: "5(1) CET1-Quote Systemrelevanz-Regime", column: "a 31.12.2025", cell_text: "20,9%"}
+      - {field: tier1_ratio, value: 25.2, unit: pct, page: 10, table: KM1, row_label: "6 Kernkapitalquote", column: "a 31.12.2025", cell_text: "25,2%"}
+      - {field: total_capital_ratio, value: 26.7, unit: pct, page: 10, table: KM1, row_label: "7 Gesamtkapitalquote", column: "a 31.12.2025", cell_text: "26,7%"}
+      - {field: ccb, value: 2.5, unit: pct, page: 10, table: KM1, row_label: "8 Eigenmittelpuffer nach dem Basler Mindeststandard (2,5 Prozent)", column: "a 31.12.2025", cell_text: "2,5%"}
+      - {field: ccyb_basel_44a, value: 0.0, unit: pct, page: 10, table: KM1, row_label: "9 Antizyklischer Puffer nach dem Basler Mindeststandard: erweiterter antizyklischer Puffer nach Artikel 44a ERV", column: "a 31.12.2025", cell_text: "0,0%"}
+      - {field: sib_buffer, value: 0.0, unit: pct, page: 10, table: KM1, row_label: "10 Zusätzlicher Eigenmittelpuffer wegen internationaler oder nationaler Systemrelevanz", column: "a 31.12.2025", cell_text: "0,0%"}
+      - {field: total_buffer_requirement, value: 2.5, unit: pct, page: 10, table: KM1, row_label: "11 Gesamte Pufferanforderungen in CET1-Qualität", column: "a 31.12.2025", cell_text: "2,5%"}
+      - {field: ccyb_44_44a_12b, value: 1.4, unit: pct, page: 11, table: "KM1 (continued)", row_label: "12b Antizyklische Puffer (Art. 44 und 44a ERV)", column: "a 31.12.2025", cell_text: "1,4%"}
+      - {field: annex8_rows_12a_12c_12d_12e, value: null, unit: pct, page: 11, table: "KM1 footnote 3", row_label: "3 Systemrelevante Banken können auf die Angaben der Zeilen 12a, 12c, 12d, 12e verzichten (Anhang 8 ERV nicht anwendbar).", column: null, cell_text: null}
+      - {field: going_concern_total_requirement, value: 14.602, unit: pct, page: 76, table: "Risikobasierte Eigenmittelanforderungen auf Basis von Kapitalquoten – Raiffeisen Gruppe (Anhang 3)", row_label: "4 Total (under 3 Risikobasierte Eigenmittelanforderungen auf Basis von Kapitalquoten, Going concern)", column: "Übergangsregeln, in % der RWA, 31.12.2025", cell_text: "14,602%"}
+      - {field: going_concern_total_requirement_chf, value: 14889, unit: CHF mn, page: 76, table: "Anhang 3 Going concern", row_label: "4 Total", column: "Übergangsregeln, Mio. CHF", cell_text: "14’889"}
+      - {field: going_concern_total_requirement_final_rules, value: 14.602, unit: pct, page: 76, table: "Anhang 3 Going concern", row_label: "4 Total", column: "Endgültige Regeln, in % der RWA", cell_text: "14,602%"}
+      - {field: gc_cet1_minimum, value: 4.500, unit: pct, page: 76, table: "Anhang 3 Going concern", row_label: "5 Davon hartes Kernkapital (CET1): Mindesteigenmittel", column: "Übergangsregeln, in % der RWA", cell_text: "4,500%"}
+      - {field: gc_cet1_buffer, value: 4.420, unit: pct, page: 76, table: "Anhang 3 Going concern", row_label: "6 Davon CET1: Eigenmittelpuffer", column: "Übergangsregeln, in % der RWA", cell_text: "4,420%"}
+      - {field: gc_cet1_ccyb, value: 1.382, unit: pct, page: 76, table: "Anhang 3 Going concern", row_label: "7 Davon CET1: antizyklischer Puffer", column: "Übergangsregeln, in % der RWA", cell_text: "1,382%"}
+      - {field: gc_at1_minimum, value: 3.500, unit: pct, page: 76, table: "Anhang 3 Going concern", row_label: "8 Davon zusätzliches Kernkapital (AT1): Mindesteigenmittel", column: "Übergangsregeln, in % der RWA", cell_text: "3,500%"}
+      - {field: gc_at1_buffer, value: 0.800, unit: pct, page: 76, table: "Anhang 3 Going concern", row_label: "9 Davon AT1: Eigenmittelpuffer", column: "Übergangsregeln, in % der RWA", cell_text: "0,800%"}
+      - {field: gc_eligible_tier1_ratio, value: 20.865, unit: pct, page: 76, table: "Anhang 3 Anrechenbare Eigenmittel, Going concern", row_label: "11 Kernkapital (Tier1) und wie AT1-Wandlungskapital mit hohem Trigger anrechenbares Wandlungskapital", column: "Übergangsregeln, in % der RWA", cell_text: "20,865%"}
+      - {field: gone_concern_requirement_gross, value: 4.572, unit: pct, page: 76, table: "Anhang 3 Gone concern", row_label: "16 Total gemäss Grösse und Marktanteil3", column: "Übergangsregeln, in % der RWA", cell_text: "4,572%"}
+      - {field: gone_concern_rebate, value: -1.524, unit: pct, page: 76, table: "Anhang 3 Gone concern", row_label: "18 Reduktion aufgrund des Haltens von zusätzlichen Mitteln in Form von CET1 oder Wandlungskapital nach Artikel 132 Absatz 4 ERV4", column: "Übergangsregeln, in % der RWA", cell_text: "–1,524%"}
+      - {field: gone_concern_requirement_net, value: 3.048, unit: pct, page: 76, table: "Anhang 3 Gone concern", row_label: "19 Total (netto)", column: "Übergangsregeln, in % der RWA", cell_text: "3,048%"}
+      - {field: gone_concern_requirement_net_final, value: 5.673, unit: pct, page: 76, table: "Anhang 3 Gone concern", row_label: "19 Total (netto)", column: "Endgültige Regeln, in % der RWA", cell_text: "5,673%"}
+    notes: >-
+      KM1 row numbers with superscript footnote 1 print as '11', '51' etc. (e.g. '51 CET1-Quote Systemrelevanz-Regime' =
+      row 5 + footnote 1); recorded as 5(1). Output floor: voluntary 80% (footnote 2). No rebate on the going-concern
+      requirement (no reduction row in the going-concern block); the only reduction (Art. 132 Abs. 4 ERV) applies to the
+      gone-concern requirement. Going-concern total identical under transitional and final rules. Raiffeisen Schweiz
+      tables (pp. 81-82) not used.
+
+  sgkb:
+    scope: group (SGKB AG + St.Galler Kantonalbank Deutschland AG)
+    document: data/raw/banks/2025/sgkb/p3.pdf (St. Galler Kantonalbank Aufsichtsrechtliche Offenlegung 2025)
+    finma_category: {value: null, note: "Not stated; grep of all 25 p3 pages for 'Kategorie' found nothing relevant."}
+    entries:
+      - {field: rwa, value: 18953722, unit: CHF thousand, page: 2, table: "Grundlegende regulatorische Kennzahlen (KM1)", row_label: "4 RWA", column: "a 31.12.2025", cell_text: "18 953 722"}
+      - {field: rwa_pre_floor, value: null, unit: CHF thousand, page: 2, table: KM1, row_label: "row 4a not printed", column: "a 31.12.2025", cell_text: null}
+      - {field: cet1_ratio, value: 15.8, unit: pct, page: 2, table: KM1, row_label: "5 CET1-Quote (%)", column: "a 31.12.2025", cell_text: "15.8 %"}
+      - {field: tier1_ratio, value: 15.8, unit: pct, page: 2, table: KM1, row_label: "6 Kernkapitalquote (%)", column: "a 31.12.2025", cell_text: "15.8 %"}
+      - {field: total_capital_ratio, value: 18.8, unit: pct, page: 2, table: KM1, row_label: "7 Gesamtkapitalquote (%)", column: "a 31.12.2025", cell_text: "18.8 %"}
+      - {field: ccb, value: 2.5, unit: pct, page: 2, table: KM1, row_label: "8 Eigenmittelpuffer nach Basler Mindeststandards (2.5 % Prozent)", column: "a 31.12.2025", cell_text: "2.5 %"}
+      - {field: ccyb_basel_44a, value: 0.0, unit: pct, page: 2, table: KM1, row_label: "9 Antizyklischer Puffer nach dem Basler Mindeststandard: erweiterter antizyklischer Puffer nach Art. 44a ERV (%)", column: "a 31.12.2025", cell_text: "0.0 %"}
+      - {field: sib_buffer, value: null, unit: pct, page: 2, table: KM1, row_label: "10 Zusätzlicher Eigenmittelpuffer wegen internationaler oder nationaler Systemrelevanz (%)", column: "a 31.12.2025", cell_text: "(blank)"}
+      - {field: total_buffer_requirement, value: 2.5, unit: pct, page: 2, table: KM1, row_label: "11 Gesamte Pufferanforderungen in CET1-Qualität (%) (Zeilen 8 + 9 + 10)", column: "a 31.12.2025", cell_text: "2.5 %"}
+      - {field: annex8_buffer_12a, value: 4.0, unit: pct, page: 2, table: KM1, row_label: "12a Eigenmittelpuffer nach Anhang 8 ERV (%)", column: "a 31.12.2025", cell_text: "4.0 %"}
+      - {field: ccyb_44_44a_12b, value: 1.3, unit: pct, page: 2, table: KM1, row_label: "12b Antizyklische Puffer (Art. 44 und 44a ERV) (%)", column: "a 31.12.2025", cell_text: "1.3 %"}
+      - {field: cet1_target_12c, value: 9.1, unit: pct, page: 2, table: KM1, row_label: "12c CET1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artikeln 44 und 44a ERV", column: "a 31.12.2025", cell_text: "9.1 %"}
+      - {field: t1_target_12d, value: 10.9, unit: pct, page: 2, table: KM1, row_label: "12d Tier-1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer nach den Artiklen 44 und 44a ERV", column: "a 31.12.2025", cell_text: "10.9 %"}
+      - {field: total_target_12e, value: 13.3, unit: pct, page: 2, table: KM1, row_label: "12e Gesamtkapital-Zielquote (in %) gemäss Anhang 8 ERV zzgl. antizyklischer Puffer nach Art. 44 und 44a ERV", column: "a 31.12.2025", cell_text: "13.3 %"}
+    notes: "KM1 in 1000 CHF, ratios one decimal. Row 10 printed with an empty value cell. 12d/12e row numbers sit on the last line of a wrapped label."
+
+  ubs_ch:
+    scope: parent (UBS Switzerland AG standalone)
+    document: data/raw/banks/2025/ubs_ch/ar.pdf (UBS Switzerland AG Standalone financial statements and regulatory information 2025); UBS Group Pillar 3 book 2 is NOT in the repo
+    finma_category: {value: null, note: "Not stated; text p. 40: 'UBS Switzerland AG is considered an SRB under Swiss banking law'."}
+    entries:
+      - {field: rwa, value: 164062, unit: CHF mn, page: 39, table: "KM1: Key metrics", row_label: "4 Total risk-weighted assets (RWA)", column: "31.12.25", cell_text: "164,062"}
+      - {field: rwa_pre_floor, value: 152624, unit: CHF mn, page: 39, table: KM1, row_label: "4a Total risk-weighted assets (pre-floor)", column: "31.12.25", cell_text: "152,624"}
+      - {field: cet1_ratio, value: 12.91, unit: pct, page: 39, table: KM1, row_label: "5 Common equity tier 1 ratio (%)", column: "31.12.25", cell_text: "12.91"}
+      - {field: tier1_ratio, value: 17.79, unit: pct, page: 39, table: KM1, row_label: "6 Tier 1 ratio (%)", column: "31.12.25", cell_text: "17.79"}
+      - {field: total_capital_ratio, value: 17.79, unit: pct, page: 39, table: KM1, row_label: "7 Total capital ratio (%)", column: "31.12.25", cell_text: "17.79"}
+      - {field: ccb, value: 2.50, unit: pct, page: 39, table: KM1, row_label: "8 Capital conservation buffer requirement (%)", column: "31.12.25", cell_text: "2.50"}
+      - {field: ccyb_basel, value: 0.05, unit: pct, page: 39, table: KM1, row_label: "9 Countercyclical buffer requirement (%)", column: "31.12.25", cell_text: "0.05"}
+      - {field: ccyb_swiss_mortgage, value: 0.91, unit: pct, page: 39, table: KM1, row_label: "9a Additional countercyclical buffer for Swiss mortgage loans (%)", column: "31.12.25", cell_text: "0.91"}
+      - {field: sib_buffer, value: null, unit: pct, page: 39, table: KM1, row_label: "10 Bank G-SIB and / or D-SIB additional requirements (%)", column: "31.12.25", cell_text: "(blank)"}
+      - {field: total_buffer_requirement, value: 2.55, unit: pct, page: 39, table: KM1, row_label: "11 Total of bank CET1 specific buffer requirements (%)2", column: "31.12.25", cell_text: "2.55"}
+      - {field: annex8_rows_12a_12e, value: null, unit: pct, page: 39, table: KM1, row_label: "not printed", column: "31.12.25", cell_text: null}
+      - {field: going_concern_total_requirement, value: 15.26, unit: pct, page: 40, table: "Swiss SRB going and gone concern requirements and information", row_label: "Required going concern capital / Total going concern capital", column: "RWA in %, as of 31.12.25", cell_text: "15.261 (= 15.26 + footnote 1)"}
+      - {field: going_concern_total_requirement_chf, value: 25042, unit: CHF mn, page: 40, table: "Swiss SRB going and gone concern requirements and information", row_label: "Total going concern capital", column: "RWA CHF m", cell_text: "25,042"}
+      - {field: going_concern_addon_footnote, value: 1.44, unit: pct, page: 40, table: "SRB table footnote 1", row_label: "1 Includes applicable add-ons of 1.44% for risk-weighted assets (RWA)", column: footnote, cell_text: "1.44%"}
+      - {field: going_concern_requirement_text, value: 15.26, unit: pct, page: 40, table: "intro text", row_label: "going concern capital ... requirements", column: "31 December 2025", cell_text: "the going concern capital and leverage ratio requirements for UBS Switzerland AG standalone were 15.26% (including a countercyclical buffer of 0.96%) and 5.00%"}
+      - {field: gc_cet1_requirement, value: 10.96, unit: pct, page: 40, table: "SRB table", row_label: "Common equity tier 1 capital (under Required going concern capital)", column: "RWA in %", cell_text: "10.96"}
+      - {field: gc_cet1_minimum, value: 4.50, unit: pct, page: 40, table: "SRB table", row_label: "of which: minimum capital", column: "RWA in %", cell_text: "4.50"}
+      - {field: gc_cet1_buffer, value: 5.50, unit: pct, page: 40, table: "SRB table", row_label: "of which: buffer capital", column: "RWA in %", cell_text: "5.50"}
+      - {field: gc_cet1_ccyb, value: 0.96, unit: pct, page: 40, table: "SRB table", row_label: "of which: countercyclical buffer", column: "RWA in %", cell_text: "0.96"}
+      - {field: gc_max_at1, value: 4.30, unit: pct, page: 40, table: "SRB table", row_label: "Maximum additional tier 1 capital", column: "RWA in %", cell_text: "4.30"}
+      - {field: gc_eligible_total, value: 17.79, unit: pct, page: 40, table: "SRB table", row_label: "Eligible going concern capital / Total going concern capital", column: "RWA in %", cell_text: "17.79"}
+      - {field: gone_concern_requirement, value: 8.87, unit: pct, page: 40, table: "SRB table", row_label: "Required gone concern capital2 / Total gone concern loss-absorbing capacity", column: "RWA in %", cell_text: "8.87"}
+    notes: >-
+      The SRB table on ar PDF p. 40 (printed p. 38) is the local source; UBS Group Pillar 3 book 2 (pp. 104-107) is not in
+      the repo. The percentage cell '15.261' is 15.26 with superscript footnote 1 (add-ons of 1.44% RWA); confirmed by
+      intro text '15.26%'. No rebate row in the table and no rebate mentioned (grep 'rebate' = 0 hits). CET1 sub-items
+      4.50 + 5.50 + 0.96 printed separately; the 10.96 CET1 line is printed. RWA used is post-floor 164,062.
+
+  zkb:
+    scope: group (Konzern)
+    document: data/raw/banks/2025/zkb/p3.pdf (Zürcher Kantonalbank Quantitative und qualitative Offenlegung per 31. Dezember 2025)
+    finma_category: {value: null, note: "Not stated as a number; p. 13: 'gilt seit November 2013 als national systemrelevantes Institut'."}
+    entries:
+      - {field: rwa, value: 72359, unit: CHF mn, page: 33, table: "5.1 KM1: Grundlegende aufsichtsrechtliche Kennzahlen (Konzern)", row_label: "4 RWA", column: "a 31.12.2025", cell_text: "72’359"}
+      - {field: rwa_pre_floor, value: 72359, unit: CHF mn, page: 33, table: KM1, row_label: "4a RWA vor Output Floor (Art. 45a Abs. 3 ERV)", column: "a 31.12.2025", cell_text: "72’359"}
+      - {field: cet1_ratio, value: 21.2, unit: pct, page: 33, table: KM1, row_label: "5 CET1-Quote 1", column: "a 31.12.2025", cell_text: "21,2 %"}
+      - {field: tier1_ratio, value: 22.7, unit: pct, page: 33, table: KM1, row_label: "6 Kernkapitalquote (Tier-1-Quote) 1", column: "a 31.12.2025", cell_text: "22,7 %"}
+      - {field: total_capital_ratio, value: 23.3, unit: pct, page: 33, table: KM1, row_label: "7 Gesamtkapitalquote 1", column: "a 31.12.2025", cell_text: "23,3 %"}
+      - {field: ccb, value: 2.5, unit: pct, page: 33, table: KM1, row_label: "8 Eigenmittelpuffer nach dem Basler Mindeststandard (2,5 Prozent)", column: "a 31.12.2025", cell_text: "2,5 %"}
+      - {field: ccyb_basel_44a, value: 0.0, unit: pct, page: 33, table: KM1, row_label: "9 Antizyklischer Puffer nach dem Basler Mindeststandard: erweiterter antizyklischer Puffer nach Artikel 44a ERV", column: "a 31.12.2025", cell_text: "0,0 %"}
+      - {field: sib_buffer, value: null, unit: pct, page: 33, table: KM1, row_label: "10 Zusätzlicher Eigenmittelpuffer wegen internationaler oder nationaler Systemrelevanz", column: "a 31.12.2025", cell_text: "–"}
+      - {field: total_buffer_requirement, value: 2.5, unit: pct, page: 33, table: KM1, row_label: "11 Gesamte Pufferanforderungen in CET1-Qualität (Zeilen 8+9+10)", column: "a 31.12.2025", cell_text: "2,5 %"}
+      - {field: ccyb_44, value: 0.9, unit: pct, page: 33, table: "KM1, block 'Kapitalzielquoten nach Anhang 8 der ERV (in % der RWA) 3'", row_label: "(unnumbered) Antizyklischer Puffer (Art. 44 ERV)", column: "a 31.12.2025", cell_text: "0,9 %"}
+      - {field: annex8_rows_12a_12e, value: null, unit: pct, page: 34, table: "KM1 footnote 3", row_label: "3 Systemrelevante Banken können auf die Angaben der Zeilen 12a bis 12e verzichten, da der Anhang 8 der ERV für sie nicht anwendbar ist.", column: null, cell_text: null}
+      - {field: going_concern_total_requirement, value: 13.8, unit: pct, page: 13, table: "4.1 Risikobasierte Eigenmittelanforderungen auf Basis von Kapitalquoten (Konzern und Stammhaus), 31.12.2025 Konzern", row_label: "4 Total 1 (under 3 Risikobasierte Eigenmittelanforderungen auf Basis von Kapitalquoten, Going concern)", column: "Aktuelle Regeln, in % RWA", cell_text: "13,8 %"}
+      - {field: going_concern_total_requirement_footnote, value: 13.84, unit: pct, page: 13, table: "4.1 footnote 1", row_label: "1 ... Per 31.12.2025 resultiert somit eine risikobasierte Totalanforderung, Going concern von", column: footnote, cell_text: "13,84 %"}
+      - {field: going_concern_base_requirement_art129, value: 12.86, unit: pct, page: 13, table: "4.1 footnote 1", row_label: "Abgeleitet aus Art. 129 ERV beträgt die risikobasierte Gesamtanforderung für die Zürcher Kantonalbank", column: footnote, cell_text: "12,86 % (+ AZP Art. 44 0,93 % + eAZP Art. 44a 0,05 %)"}
+      - {field: going_concern_total_requirement_chf, value: 10011, unit: CHF mn, page: 13, table: "4.1 Konzern", row_label: "4 Total 1", column: "Aktuelle Regeln, in Mio. CHF", cell_text: "10’011"}
+      - {field: gc_cet1_minimum, value: 4.5, unit: pct, page: 13, table: "4.1 Konzern", row_label: "5 – davon hartes Kernkapital (CET1): Mindesteigenmittel", column: "Aktuelle Regeln, in % RWA", cell_text: "4,5 %"}
+      - {field: gc_cet1_buffer, value: 4.1, unit: pct, page: 13, table: "4.1 Konzern", row_label: "6 – davon CET1: Eigenmittelpuffer", column: "Aktuelle Regeln, in % RWA", cell_text: "4,1 %"}
+      - {field: gc_cet1_ccyb, value: 1.0, unit: pct, page: 13, table: "4.1 Konzern", row_label: "7 – davon CET1: antizyklischer Puffer", column: "Aktuelle Regeln, in % RWA", cell_text: "1,0 %"}
+      - {field: gc_at1_minimum, value: 3.5, unit: pct, page: 13, table: "4.1 Konzern", row_label: "8 – davon zusätzliches Kernkapital (AT1): Mindesteigenmittel", column: "Aktuelle Regeln, in % RWA", cell_text: "3,5 %"}
+      - {field: gc_at1_buffer, value: 0.8, unit: pct, page: 13, table: "4.1 Konzern", row_label: "9 – davon AT1: Eigenmittelpuffer", column: "Aktuelle Regeln, in % RWA", cell_text: "0,8 %"}
+      - {field: gc_eligible_tier1_ratio, value: 22.7, unit: pct, page: 13, table: "4.1 Konzern", row_label: "11 Kernkapital (Tier 1) und wie AT1-Wandlungskapital mit hohem Trigger anrechenbares Wandlungskapital", column: "Aktuelle Regeln, in % RWA", cell_text: "22,7 %"}
+      - {field: gone_concern_requirement_net, value: 6.9, unit: pct, page: 13, table: "4.1 Konzern", row_label: "19 Total (netto)", column: "Aktuelle Regeln, in % RWA", cell_text: "6,9 %"}
+      - {field: gone_concern_rebate, value: null, unit: pct, page: 13, table: "4.1 Konzern", row_label: "18 Reduktion aufgrund des Haltens von zusätzlichen Mitteln in Form von CET1 oder Wandlungskapital nach Art. 132 Abs. 4 ERV", column: "Aktuelle Regeln, in % RWA", cell_text: "–"}
+    notes: >-
+      KM1 ratios (rows 5-7) carry footnote 1 'Gemäss Bestimmungen der ERV für nicht systemrelevante Banken' (p. 34).
+      Going-concern total identical under 'Aktuelle Regeln' and 'Endgültige Regeln ab 2026' (13,8 %). No rebate on
+      going concern; gone-concern reduction row shows '–'. Stammhaus table (p. 15) shows 13,8 % / footnote 13,83 %, not used.
+
+summary:
+  # total requirement = KM1 12e for non-SIB; SRB going-concern total for SIB. total_capital_ratio = KM1 row 7.
+  - {bank: bcv,         total_requirement_pct: 13.0,   req_page: 72, req_source: "KM1 12e", total_capital_ratio_pct: 18.1,  tcr_page: 72}
+  - {bank: bekb,        total_requirement_pct: 13.46,  req_page: 6,  req_source: "KM1 12e", total_capital_ratio_pct: 20.39, tcr_page: 6}
+  - {bank: bkb,         total_requirement_pct: 13.1,   req_page: 258, req_source: "KM1 12e (ar.pdf)", total_capital_ratio_pct: 19.4, tcr_page: 258}
+  - {bank: lukb,        total_requirement_pct: 13.21,  req_page: 7,  req_source: "KM1 12e", total_capital_ratio_pct: 20.57, tcr_page: 7}
+  - {bank: migros,      total_requirement_pct: 13.73,  req_page: 4,  req_source: "KM1 12e", total_capital_ratio_pct: 21.69, tcr_page: 4}
+  - {bank: postfinance, total_requirement_pct: null,   req_page: null, req_source: "SRB going-concern table not in repo (separate 'Offenlegung aus Systemrelevanz')", total_capital_ratio_pct: 28.10, tcr_page: 8}
+  - {bank: raiffeisen,  total_requirement_pct: 14.602, req_page: 76, req_source: "Anhang 3 going concern row 4 Total", total_capital_ratio_pct: 26.7, tcr_page: 10}
+  - {bank: sgkb,        total_requirement_pct: 13.3,   req_page: 2,  req_source: "KM1 12e", total_capital_ratio_pct: 18.8, tcr_page: 2}
+  - {bank: ubs_ch,      total_requirement_pct: 15.26,  req_page: 40, req_source: "ar.pdf Swiss SRB going/gone concern table, Total going concern capital (RWA %)", total_capital_ratio_pct: 17.79, tcr_page: 39}
+  - {bank: zkb,         total_requirement_pct: 13.8,   req_page: 13, req_source: "4.1 Konzern going concern row 4 Total (footnote: 13,84 %)", total_capital_ratio_pct: 23.3, tcr_page: 33}

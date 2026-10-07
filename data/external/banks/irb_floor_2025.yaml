@@ -1,0 +1,38 @@
+# IRB vs standardised RWA per book and the Swiss sectoral mortgage floor, 31.12.2025, the three IRB banks of
+# irb_coverage_2025.yaml (ADR-0057). Source: each bank's Pillar 3 disclosure (the `p3` document of <bank>.yaml,
+# sha256 checked there); page = PDF page index. Read by a local session on 2026-10-07 with pdftotext -layout and
+# copied cell by cell. Not read by data.build yet (ADR-0057 pt 4: wiring is an implementation task).
+# CMS2 columns: a = RWA calculated under IRB; b = RWA of column a recalculated under SA-BIZ; d = RWA fully under
+# SA-BIZ for the output floor (CAO Art. 45a para 3). OV1 line 5a = adjustment for the sectoral floor of IRB banks on
+# mortgage-backed exposures in Switzerland (CAO Art. 77 para 2: 72.5% of SA-BIZ; Art. 148e phase-in 60% from
+# 1.1.2025, 65% from 2026, 70% in 2027).
+banks:
+  zkb:
+    ov1_sectoral_floor_adjustment: {value: 10153, table: OV1, row: "5a Anpassung aufgrund des sektoriellen Floors ... grundpfandgesicherte Positionen in der Schweiz", column: "a 31.12.2025", page: 53}
+    ov1_output_floor_applied: {value: 0.725, table: OV1, row: "26 Angewendeter Output Floor (%)", page: 53}
+    ov1_output_floor_adjustment: {value: 0, table: OV1, row: "28 Floor-Anpassung nach Anwendung der vorübergehenden Obergrenze", cell: "–", page: 53}
+    cr6_rwa_mortgage: {value: 11006, table: CR6, row: "9 Retail: grundpfandgesicherte Positionen, Subtotal", column: RWA, page: 95}
+    cr6_rwa_corporate_other: {value: 7613, table: CR6, row: "übrige Finanzierungen F-IRB, Subtotal", column: RWA, page: 95}
+    cr6_rwa_specialised: {value: 11003, table: CR6, row: "Spezialfinanzierungen F-IRB, Subtotal", column: RWA, page: 95}
+    cms2_mortgage: {a: 15702, b: 25992, table: CMS2, row: "14 davon: Retail: grundpfandgesicherte Positionen", page: 56}
+    cms2_corporate_other: {a: 8772, b: 13980, table: CMS2, row: "11 davon: Unternehmen: übrige Finanzierungen, nach F-IRB", page: 56}
+    cms2_specialised: {a: 15301, b: 16708, table: CMS2, row: "8 davon: Unternehmen: Spezialfinanzierungen, nach F-IRB", page: 56}
+    cms2_total: {a: 41271, b: 59211, c: 51912, d: 69851, table: CMS2, row: "19 Total", page: 56}
+    note: "CMS2 column a includes the sectoral floor adjustment spread over the classes: a - CR6 RWA = 4,696 (mortgage) + 4,298 (specialised) + 1,159 (other corporate) = 10,153 = OV1 line 5a; CMS2 total a 41,271 = OV1 lines 3 + 5 + 5a (20,113 + 11,006 + 10,153, rounding 1)."
+  raiffeisen:
+    ov1_sectoral_floor_adjustment: {value: 28516, table: OV1, row: "5a Davon: Anpassung aufgrund des sektoriellen Floors ... grundpfandgesicherte Positionen in der Schweiz", column: "31.12.2025", page: 16}
+    ov1_output_floor_applied: {value: 0.80, table: OV1, row: "26 Angewandter Output-Floor (footnote 7: voluntary)", page: 16}
+    ov1_output_floor_adjustment: {value: 1842, table: OV1, row: "28 Floor-Anpassung nach Anwendung der vorübergehenden Obergrenze", page: 16}
+    cms2_mortgage: {a: 24411, b: 75622, table: CMS2, row: "14 Davon Retail: grundpfandgesicherte Positionen", page: 18}
+    cms2_corporate_other: {a: 6066, b: 9167, table: CMS2, row: "11 Davon Unternehmen: übrige Finanzierungen nach F-IRB", page: 18}
+    cms2_specialised: {a: 14115, b: 15767, table: CMS2, row: "8 Davon Unternehmen: Spezialfinanzierungen, nach F-IRB", page: 18}
+    cms2_total: {a: 73811, b: 101144, c: 87954, d: 115288, table: CMS2, row: "19 Total", page: 18}
+    note: "Class rows of CMS2 column a are before the sectoral floor (rows 6 + 10 + 13 = 45,295 = OV1 lines 3 + 5); the total row a 73,811 = 45,295 + 28,516 (OV1 line 5a)."
+  bcv:
+    ov1_sectoral_floor_adjustment: {value: 1685, table: OV1, row: "5a Floor sectoriel pour les banques qui appliquent l'IRB en lien avec les positions ...", column: "31.12.2025", page: 9}
+    cms2_mortgage: {a: 1885, b: 7270, table: CMS2, row: "14 Dont retail: positions garanties par un gage immobilier", page: 83}
+    cms2_corporate_other: {a: 2217, b: 4215, table: CMS2, row: "11 Dont entreprises: autres financements, selon F-IRB", page: 83}
+    cms2_specialised_slotting: {a: 6776, b: 6362, table: CMS2, row: "7 Dont entreprises: financements spécialisés, selon l'approche supervisory slotting", page: 83}
+    cms2_other_floor: {a: 1685, b: 0, table: CMS2, row: "18 Autres", cell_b: "-", page: 83, note: "the text below the table: class 'Autres' contains the effect of the FINMA sectoral floor on Swiss mortgage-backed credits"}
+    cms2_total: {a: 13533, b: 19072, c: 16151, d: 21690, table: CMS2, row: "19 Total", page: 83}
+    note: "Table 40 (CMS2), Groupe BCV. Slotting is not IRB for the channel (ADR-0053 pt 2)."

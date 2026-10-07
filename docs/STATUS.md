@@ -464,9 +464,23 @@
   bank, so kept, but the 3-bank system aggregate is the floor of what may be shown; (g) LGDs 0.21 / 0.309 are one
   bank's CR6 averages used for all IRB banks (caveat, with G128). New: G129, G130 (requirement view beyond 8%).
 
+- 2026-10-07 local (no credit): **the Swiss sectoral mortgage floor binds at all three IRB banks** (ADR-0057). Each
+  bank's Pillar 3 CMS2 table gives the SA-BIZ recalculation of its IRB books and OV1 line 5a the floor adjustment
+  (ZKB 10,153; Raiffeisen 28,516; BCV 1,685 CHF mn; `irb_floor_2025.yaml`). Mortgage IRB RWA are 0.42 / 0.32 / 0.26 of
+  SA-BIZ against a floor of 0.60 (CAO Art. 77 para 2, Art. 148e, 2025), so an IRB mortgage risk weight would have to
+  rise 1.4-2.3 times before the floor stops binding. Decision: floors in both views (regulatory true requirement);
+  unfloored kept as the `economic` diagnostic; `pd_pilot_v1`'s RG is economic and its no-breach result unchanged.
+  Q3 gets a data answer without an engine run: at these banks the floor already neutralises the mortgage part of a
+  shared PD model's capital channel; the channel runs through the corporate books (IRB / SA 0.53-0.66). G127 SA part
+  closed for the IRB banks. Also G130 data (ADR-0058): each bank's disclosed going-concern requirement, 13.0-15.26%
+  of RWA (9 of 10 banks; IRB banks zkb 13.84, raiffeisen 14.602, bcv 14.0 incl. Pillar 2 add-on), as a diagnostic
+  threshold next to the 8% failure rule.
+
 ## Next
-- Local (no credit): G130 (each IRB bank's total requirement from KM1 / CAO, for a buffer-level diagnostic view)
-  and the UBS CH approach (largest domestic book, KM1 shows an output-floor add-on, approach not disclosed).
+- Cloud: implement ADR-0057 (floors in both views from CMS2) and ADR-0058 (requirement view), then re-run the PD
+  pilot with the stress rows (ADR-0038 pt 14) and the rows not yet run (systematic_shift, irb_source all).
+- Local: UBS CH approach (largest domestic book, output-floor add-on in KM1, approach not disclosed); postfinance
+  systemic-relevance disclosure (G130); per-bank provision basis (G127).
 - Local (no credit): G127 (SA-BIZ risk weights of the two books from the CAO annexes; per-bank provision basis from
   the provisioning notes) to make Q3 (output floor) and the provisions use computable; G121 (Behn Table V buckets).
 - Next PD-channel step (cloud, ADR first): a severity / sample where the channel can bind: the stress scenario rows
