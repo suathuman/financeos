@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from financeos.data import build as B
@@ -59,6 +59,7 @@ def test_handmade_pro_rata_ext_payment():
 @pytest.mark.invariant
 @settings(max_examples=150, deadline=None)
 @given(seed=st.integers(0, 2**32 - 1))
+@example(seed=4096)  # HiGHS "Solve error" with presolve on (found 2026-10-06); the reference retries without
 def test_random_networks_agree(seed):
     _assert_agree(compare(random_case(np.random.default_rng(seed), f"seed_{seed}")))
 

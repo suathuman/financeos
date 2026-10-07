@@ -1,0 +1,43 @@
+# Exploratory pilot of the PD-bias channel (ADR-0056; spec 2.2; docs/06_PRODUCTS.md section 7). Runs with
+# `make pd-pilot` / `python -m financeos.experiments pd-pilot run <this file>`. Exploratory: registered seed block
+# pd_pilot_v1 (never reused in a confirmatory run); never a P2 decision.
+# Model: base.yaml (main failure rule regulatory_minimum, ADR-0038 / ADR-0039 / ADR-0044 / ADR-0053 values) with
+#   n_banks 10 (verified 2025 table, G43), the AI-signal channel OFF (tau_AI has no source, G83), the combined
+#   scenario (ADR-0038 pt 14, sourced funding shock ADR-0044) and the pilot band (20 ensemble draws, network seed
+#   1000000 as pilot_v1). Technology set A of ADR-0045 pt 8 (base.yaml): accuracy_gain 0.3, rho_A 0.8,
+#   beta_spread 0.1; assignment by_size.
+# Sweep in every row: alpha x providers {1, 2, 3} x theta {0, 0.037, 0.2}. theta 0.037 = the RSV reading R-a root
+#   at q = 0.999 (0.03704, ADR-0055 C1), the severity convention of ADR-0038 pt 14 (ADR-0056 pt 3).
+# Rows (variants): main (reported data, reported trigger, no capital response); off_check (channel off, theta 0.2:
+#   the stated-in-advance identity); trigger_true (ADR-0052 pt 7 row); reference_none / reference_partial /
+#   reference_constant (ADR-0052 pt 6 anchoring with the ADR-0053 pt 6 capital rows; floors null because the
+#   SA-BIZ weights are not read, G127: labelled upper bounds, ADR-0054 pt 4).
+extends: base.yaml
+n_banks: 10
+channels: {ai_signal: false}
+network: {method: ensemble, draws: 20}
+shock: {type: combined}
+seeds: 50
+variants:
+  - {name: main, sweep: {alpha: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], providers: [1, 2, 3], theta: [0.0, 0.037, 0.2]}}
+  - {name: off_check, channels: {pd_bias: false},
+     sweep: {alpha: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], providers: [1, 2, 3], theta: [0.2]}}
+  - {name: trigger_true, pd_bias: {trigger_view: "true"},
+     sweep: {alpha: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], providers: [1, 2, 3], theta: [0.0, 0.037, 0.2]}}
+  - {name: reference_none, pd_bias: {anchor: reference_data, output_floor: null, mortgage_floor: null},
+     sweep: {alpha: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], providers: [1, 2, 3], theta: [0.0, 0.037, 0.2]}}
+  - {name: reference_partial, pd_bias: {anchor: reference_data, capital_response: partial_ratio, output_floor: null,
+                                        mortgage_floor: null},
+     sweep: {alpha: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], providers: [1, 2, 3], theta: [0.0, 0.037, 0.2]}}
+  - {name: reference_constant, pd_bias: {anchor: reference_data, capital_response: constant_ratio,
+                                         output_floor: null, mortgage_floor: null},
+     sweep: {alpha: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], providers: [1, 2, 3], theta: [0.0, 0.037, 0.2]}}
+experiment:
+  run_id: pd_pilot_v1
+  role: exploratory
+  label: pd_bias
+  seed_start: 4000000          # registered block pd_pilot_v1 (experiments/seed_registry.yaml); never reused
+  network_seed: 1000000        # the pilot band of pilot_v1
+  bootstrap: {resamples: 999, seed: 4000000}
+  mc_applicants: {m: 10000, seed: 1000000}   # not used by the PD pilot (no MC index); required section key
+  unsourced: []

@@ -28,7 +28,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
 
@@ -73,6 +73,9 @@ from financeos.engine.state import STATE_RTOL, SystemState, apply_credit_losses
 from financeos.network.reconstruct import acvp_sparse, band_networks, maximum_entropy, minimum_density
 from financeos.provenance import digest, git_hash
 
+if TYPE_CHECKING:  # credit.pdbias imports credit.decisions, which imports this module
+    from financeos.credit.pdbias import CapitalViews, IRBCoverage, PDBiasParams
+
 FUNDING_SHOCK_TYPES = ("liquidity", "combined")  # funding outflow at step 1 (ADR-0029 pt 2)
 FUNDING_SHOCK_STEP = 1
 
@@ -97,6 +100,7 @@ class EngineParams:
     (ADR-0035 pt 1); public_run / public_run_threshold: runs triggered by the public distress signal
     S_{t-1} > s_run (robustness row, ADR-0036; public_run False = main specification).
     housing: housing-channel parameters incl. the scenario's house-price fall (None = channel off, ADR-0040).
+    pd_bias: PD-bias channel parameters (None = channel off; spec 2.2, ADR-0052, ADR-0054).
     """
 
     shock_type: str
@@ -118,6 +122,7 @@ class EngineParams:
     public_run: bool
     public_run_threshold: float | None
     housing: HousingParams | None
+    pd_bias: PDBiasParams | None
 
     @classmethod
     def from_config(cls, config: ModelConfig) -> EngineParams:
@@ -168,6 +173,13 @@ class EngineParams:
             f_e = resolve_solvency_threshold(fl.solvency_threshold)
         except ValueError as exc:
             raise EngineConfigError(str(exc)) from None
+        pd_params = None
+        if ch.pd_bias:
+            from financeos.credit.pdbias import PDBiasConfigError, PDBiasParams
+            try:
+                pd_params = PDBiasParams.from_config(config, f_e)
+            except PDBiasConfigError as exc:
+                raise EngineConfigError(str(exc)) from None
         return cls(shock_type=config.shock.type, funding_drop=config.shock.funding_drop, clearing=ch.clearing,
                    firesale_on=ch.firesale, firesale_impact=fs.impact, firesale_depth=fs.depth,
                    run_on=ch.run, run_threshold=dr.capital_threshold, run_share=dr.outflow_share,
@@ -175,7 +187,8 @@ class EngineParams:
                    solvency_threshold=f_e, steps=config.time.steps,
                    convergence_tol=config.time.convergence_tol, ai_signal=ai_params,
                    observable=config.public_signal.observable, public_run=public_run,
-                   public_run_threshold=dr.signal_threshold if public_run else None, housing=housing)
+                   public_run_threshold=dr.signal_threshold if public_run else None, housing=housing,
+                   pd_bias=pd_params)
 
     def firesale(self, n_classes: int) -> FireSaleParams:
         """Fire-sale parameters for `n_classes` classes. Channel off without values: theta 0, depth 1 (not
@@ -202,6 +215,10 @@ class EngineParams:
     @property
     def housing_on(self) -> bool:
         return self.housing is not None
+
+    @property
+    def pd_bias_on(self) -> bool:
+        return self.pd_bias is not None
 
     def as_dict(self) -> dict[str, Any]:
         return dataclasses.asdict(self)
@@ -344,6 +361,37 @@ class StepRecord:
     credit_growth: float
 
 
+@dataclass(frozen=True)
+class PDBiasResult:
+    """PD-bias channel record of one run (spec 2.2.10, ADR-0052 pt 14, ADR-0054). Per node (sample banks; rest
+    nodes carry no value): views = `credit.pdbias.CapitalViews` (PDs, coverage, EAD, RWA^rep / RWA^true,
+    equity change, provisions); net_worth_0 = NW of the t = 0 clearing (after any capital response);
+    breach_rep / breach_true[t - 1, i]: NW_i(t) <= f_E RWA^v_i after the step-t clearing (diagnostic flags,
+    on the path the trigger view produced); f_e: f_E; trigger_view: which view set the failure and run flags.
+    """
+
+    views: CapitalViews
+    net_worth_0: np.ndarray
+    breach_rep: np.ndarray
+    breach_true: np.ndarray
+    f_e: float
+    trigger_view: str
+
+
+PD_OUTCOMES = ("RG", "RG_share", "TS_rep_0", "TS_true_0", "TS_rep_T", "TS_true_T", "HS", "F_n_true",
+               "F_a_true", "HF", "F_n_rep_view", "DL_true_breaches", "DL_never_reported", "DL_lag_sum", "PG",
+               "Req_true", "Req_uncovered", "dE", "n_irb", "RG_A", "RG_H", "HS_A", "HS_H", "n_irb_A",
+               "n_irb_H", "n_rwa_true_nonpos", "n_gap_bound")
+
+
+def _first_step(flags: np.ndarray) -> np.ndarray:
+    """First step (1-based) with a True flag per node, -1 if none; flags (steps, n)."""
+    if flags.shape[0] == 0:
+        return np.full(flags.shape[1], -1)
+    hit = flags.any(axis=0)
+    return np.where(hit, np.argmax(flags, axis=0) + 1, -1)
+
+
 SCALAR_OUTCOMES = ("L_sys", "L_shareholders_banks", "L_shareholders_rest", "L_ext", "L_senior",
                    "L_deadweight", "direct_credit_loss", "mtm_loss", "F_n", "F_a", "F_solvency",
                    "F_liquidity", "TTF", "LiqShort", "clearing_shortfall", "ros_insolvent", "steps",
@@ -397,6 +445,7 @@ class RunResult:
     d_credit: float
     hpi_path: np.ndarray
     hpi_horizon: float
+    pd_bias: PDBiasResult | None = None
 
     @property
     def failed(self) -> np.ndarray:
@@ -449,6 +498,63 @@ class RunResult:
             out[f"price_{name}"] = float(self.price_path[-1, k])
         return out
 
+    def pd_outcomes(self) -> dict[str, float]:
+        """PD-bias outcomes (spec 2.2.10, names in PD_OUTCOMES; ADR-0054), {} with the channel off. RG = sum
+        f_E (RWA^true - RWA^rep) (CHF mn), RG_share = sum (RWA^true - RWA^rep) / sum RWA^rep; TS^v at t = 0
+        and T = sum max(0, f_E RWA^v - NW); HS = TS^true(T) - TS^rep(T); F_n_true / F_a_true: banks failed in
+        the run or breaching the true minimum at some step; HF = F_n_true - F_n; F_n_rep_view: the same for
+        the reported view; DL_*: true breaches, those never breached in the reported view, and the summed lag
+        (first reported - first true step) over the others; PG = sum (P^true - P^rep) (0 with the use off);
+        Req_true / Req_uncovered: sum over IRB banks of f_E RWA^true and of max(0, f_E RWA^true - f_E RWA^rep)
+        (requirement coverage CR = 1 - Req_uncovered / Req_true; add-on 0, Q3 policies later); dE: total
+        capital-response equity change; n_irb: banks with IRB coverage. Group values (A = adopters, H =
+        in-house) with the number of IRB banks behind them: suppressed below 3 when reported (G52)."""
+        pb = self.pd_bias
+        if pb is None:
+            return {}
+        v, f = pb.views, pb.f_e
+        bank = np.asarray(self.is_bank, bool)
+        rep = np.where(bank, v.rwa_rep, 0.0)
+        tru = np.where(bank, v.rwa_true, 0.0)
+
+        def ts(rwa: np.ndarray, nw: np.ndarray) -> np.ndarray:
+            return np.where(bank, np.maximum(0.0, f * rwa - nw), 0.0)
+
+        ts_rep_t, ts_true_t = ts(rep, self.net_worth), ts(tru, self.net_worth)
+        first_rep, first_true = _first_step(pb.breach_rep), _first_step(pb.breach_true)
+        failed = self.failed & bank
+        true_set = failed | (first_true > 0)
+        rep_set = failed | (first_rep > 0)
+        a = self.initial_total_assets
+        both = (first_true > 0) & (first_rep > 0)
+        irb = v.irb_bank & bank
+        req_t = f * tru
+        unc = np.where(irb, np.maximum(0.0, req_t - f * rep), 0.0)
+        pg = 0.0
+        if not np.all(np.isnan(v.provision_true)):
+            pg = float(np.nansum(v.provision_true - v.provision_rep))
+        adopt = np.asarray(v.adopter, bool) & bank
+        house = bank & ~adopt
+        rg_i = f * (tru - rep)
+        hs_i = ts_true_t - ts_rep_t
+        return {"RG": float(rg_i.sum()), "RG_share": float((tru - rep).sum() / rep.sum()),
+                "TS_rep_0": float(ts(rep, pb.net_worth_0).sum()),
+                "TS_true_0": float(ts(tru, pb.net_worth_0).sum()),
+                "TS_rep_T": float(ts_rep_t.sum()), "TS_true_T": float(ts_true_t.sum()),
+                "HS": float(ts_true_t.sum() - ts_rep_t.sum()),
+                "F_n_true": float(true_set.sum()), "F_a_true": float(a[true_set].sum() / a[bank].sum()),
+                "HF": float(true_set.sum() - self.n_failed), "F_n_rep_view": float(rep_set.sum()),
+                "DL_true_breaches": float((first_true > 0).sum()),
+                "DL_never_reported": float(((first_true > 0) & (first_rep < 0)).sum()),
+                "DL_lag_sum": float((first_rep - first_true)[both].sum()),
+                "PG": pg, "Req_true": float(req_t[irb].sum()), "Req_uncovered": float(unc.sum()),
+                "dE": float(v.equity_change.sum()), "n_irb": float(irb.sum()),
+                "RG_A": float(rg_i[adopt].sum()), "RG_H": float(rg_i[house].sum()),
+                "HS_A": float(hs_i[adopt].sum()), "HS_H": float(hs_i[house].sum()),
+                "n_irb_A": float((irb & adopt).sum()), "n_irb_H": float((irb & house).sum()),
+                "n_rwa_true_nonpos": float((bank & ~(tru > 0)).sum()),
+                "n_gap_bound": float((np.asarray(v.gap_bound) & bank).sum())}
+
 
 # --- the loop ----------------------------------------------------------------------------------------------
 
@@ -500,13 +606,14 @@ def _seed(seed: Any) -> int:
 
 
 def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput, seed: int, *,
-        data_hashes: Mapping[str, str] | None = None) -> RunResult:
+        data_hashes: Mapping[str, str] | None = None, irb: IRBCoverage | None = None) -> RunResult:
     """One deterministic run (spec 6.1, ADR-0029). See the module docstring for the order of a step.
 
     config: one ModelConfig (grid cell); state: t = 0 SystemState; network: X (i lends to j), CHF mn, with the
     state's marginals; shock: ShockInput (DirectLossShock or CreditShock); seed: non-negative int (generator
     for the shock input); data_hashes: provenance of the inputs (bank-table digest, snapshot), copied to the
-    manifest.
+    manifest; irb: the bank table's IRB coverage and provision basis (`credit.pdbias.IRBCoverage`), required
+    with the PD-bias channel on (spec 2.2.4).
     Raises EngineConfigError if the config cannot be run, ValueError on inconsistent inputs.
     """
     params = EngineParams.from_config(config)
@@ -530,10 +637,44 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
             hp.check_anchor(lgd_m)
         except HousingConfigError as exc:
             raise EngineConfigError(str(exc)) from None
+    pdp = params.pd_bias
+    if pdp is not None:
+        from financeos.credit.decisions import CreditShock
+        if not isinstance(shock, CreditShock):
+            raise EngineConfigError("channels.pd_bias is on but the shock input has no model draws "
+                                    f"({type(shock).__name__}): the PD-bias channel needs the credit layer "
+                                    "(credit.decisions.CreditShock), spec 2.2")
+        if irb is None:
+            raise EngineConfigError("channels.pd_bias is on but no IRB coverage was given (run(..., "
+                                    "irb=...), credit.pdbias.IRBCoverage.from_table of the bank table, "
+                                    "ADR-0052 pt 9)")
     s0 = with_network(state, network)
     n, k = s0.n, len(s0.asset_classes)
     fs_params, run_params = params.firesale(k), params.run
     rng = np.random.default_rng(seed)
+    pre_losses: tuple[np.ndarray, np.ndarray] | None = None
+    views: CapitalViews | None = None
+    if pdp is not None:
+        # The realization is drawn before the t = 0 clearing (the capital response changes t = 0 equity). It
+        # is the same first use of the same generator as step 1 of the loop, on the same state, so the 2.1
+        # draws, the lending record and the losses are unchanged (ADR-0054 pt 2).
+        from financeos.credit.pdbias import PDBiasConfigError, capital_views
+        assert irb is not None
+        pre_losses = shock.credit_losses(1, s0, rng)
+        realization = shock.realization  # type: ignore[attr-defined]  # CreditShock, checked above
+        try:
+            views = capital_views(pdp, shock.params, realization, s0, irb, seed)  # type: ignore[attr-defined]
+        except PDBiasConfigError as exc:
+            raise EngineConfigError(str(exc)) from None
+        if not pdp.main_view:  # main specification: the t = 0 state is untouched (ADR-0052 pt 7)
+            if pdp.capital_response != "none":  # equity <-> other liabilities, assets unchanged (pt 8)
+                s0 = s0.replace(other_liabilities=s0.other_liabilities - views.equity_change)
+            trigger_rwa = views.rwa_rep if pdp.trigger_view == "reported" else views.rwa_true
+            if np.any(s0.is_bank & ~(trigger_rwa > 0)):  # ADR-0054 pt 5, G128
+                raise ValueError(f"pd_bias trigger view {pdp.trigger_view!r}: RWA <= 0 for a sample bank "
+                                 "(the pool-PD IRB gap exceeds its RWA; G128); the run cannot set flags "
+                                 "on it")
+            s0 = s0.replace(rwa=np.where(s0.is_bank, trigger_rwa, s0.rwa))
     base = clear(s0, enabled=params.clearing)
     a0 = s0.total_assets
     if a0[s0.is_bank].sum() <= 0:
@@ -564,10 +705,13 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
     failure_step = np.full(n, -1, dtype=int)
     deadweight_total = 0.0
     stationary = False
+    breach_rep: list[np.ndarray] = []
+    breach_true: list[np.ndarray] = []
     for t in range(1, params.steps + 1):
         lend = s.is_bank & ~s.failed  # lending set: not failed at the start of the step (ADR-0034)
         # (a) direct credit losses of this step
-        m, c = (np.asarray(x, dtype=float) for x in shock.credit_losses(t, s, rng))
+        step_losses = pre_losses if (t == 1 and pre_losses is not None) else shock.credit_losses(t, s, rng)
+        m, c = (np.asarray(x, dtype=float) for x in step_losses)
         if m.shape != (n,) or c.shape != (n,):
             raise ValueError("shock credit losses must have one value per node")
         if params.shock_type == "liquidity" and (np.any(m != 0) or np.any(c != 0)):
@@ -615,6 +759,11 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
         dw = deadweight_costs(a0, chk.newly_failed, params.deadweight_rate or 0.0,
                               enabled=params.default_costs)
         s = apply_failures(s, chk)
+        if views is not None:  # diagnostic breach flags of both views (spec 2.2.10)
+            nw = post.net_worth
+            bank = s.is_bank
+            breach_rep.append(bank & (nw <= params.solvency_threshold * np.where(bank, views.rwa_rep, 0.0)))
+            breach_true.append(bank & (nw <= params.solvency_threshold * np.where(bank, views.rwa_true, 0.0)))
         failure_step = np.where(chk.newly_failed, t, failure_step)
         deadweight_total += float(dw.sum())
         prices.append(s.prices.copy())
@@ -665,6 +814,17 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
                    "ai_misreading_sha256": None if misread is None else digest(misread)},
         "data": dict(data_hashes or {}),
     }
+    pd_record = None
+    if views is not None:
+        assert pdp is not None
+        assert irb is not None
+        inputs = manifest["inputs"]
+        assert isinstance(inputs, dict)
+        inputs["irb_coverage_sha256"] = digest(irb.share, irb.rwa_irb, str(irb.provision_basis))
+        pd_record = PDBiasResult(views=views, net_worth_0=_ro(base.net_worth),
+                                 breach_rep=_ro(np.array(breach_rep).reshape(len(records), n), bool),
+                                 breach_true=_ro(np.array(breach_true).reshape(len(records), n), bool),
+                                 f_e=params.solvency_threshold, trigger_view=pdp.trigger_view)
     return RunResult(
         labels=s.labels, node_type=s.node_type, asset_classes=s.asset_classes, is_bank=_ro(s.is_bank, bool),
         loss=loss, direct_credit_loss=float(s.cum_credit_loss.sum()), mtm_loss=float(s.cum_mtm_loss.sum()),
@@ -675,7 +835,8 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
         stationary=stationary, records=tuple(records), final_state=s, manifest=manifest,
         public_signal=_ro(np.array(signal)), lending=_ro(np.array(lend_rows), bool),
         ai_reacted=_ro(np.array(react_rows), bool), ai_misreading=misread,
-        d_credit=d_credit(capacities, params.steps), hpi_path=_ro(np.array(hpi)), hpi_horizon=hpi_horizon)
+        d_credit=d_credit(capacities, params.steps), hpi_path=_ro(np.array(hpi)), hpi_horizon=hpi_horizon,
+        pd_bias=pd_record)
 
 
 # --- network band ------------------------------------------------------------------------------------------
@@ -723,11 +884,12 @@ class BandResult:
 
 
 def run_band(config: ModelConfig, state: SystemState, networks: Mapping[str, Any], shock: ShockInput,
-             seed: int, *, data_hashes: Mapping[str, str] | None = None) -> BandResult:
+             seed: int, *, data_hashes: Mapping[str, str] | None = None,
+             irb: IRBCoverage | None = None) -> BandResult:
     """`run` over every network of the band (same config, shock, seed); outcomes reported as ranges."""
     if not networks:
         raise ValueError("the band needs at least one network")
-    results = {name: run(config, state, X, shock, seed, data_hashes=data_hashes)
+    results = {name: run(config, state, X, shock, seed, data_hashes=data_hashes, irb=irb)
                for name, X in networks.items()}
     names = list(results)
     table = {name: r.outcomes() for name, r in results.items()}

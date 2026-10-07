@@ -324,3 +324,76 @@ def test_bank_table_feeds_network_reconstruction(built: B.BankBuild) -> None:
     # zero-volume rest node (ROS-G25, G50) stays isolated
     empty = [i for i, lab in enumerate(m.labels) if m.assets[i] == 0 and m.liabilities[i] == 0]
     assert all(np.all(lo[i] == 0) and np.all(lo[:, i] == 0) for i in empty)
+
+
+# ---------- IRB coverage (PD-bias channel; ADR-0052 pt 9, ADR-0053 pt 2, ADR-0054) ----------
+
+IRB_FILE = ROOT / "data" / "external" / "banks" / "irb_coverage_2025.yaml"
+
+
+def test_irb_fields_from_the_coverage_file(built: B.BankBuild) -> None:
+    """irb: share = clip(CR6 IRB EAD / book, 0, 1) derived, rwa_irb observed; sa_only: 0 derived; unknown: 0
+    assumption (standardised); rest nodes missing; provision basis incurred (G127)."""
+    cov = yaml.safe_load(IRB_FILE.read_text())["banks"]
+    t = built.table
+    for _, r in t.iterrows():
+        st = r.field_status
+        if r.node_type != "bank":
+            assert pd.isna(r.irb_approach) and pd.isna(r.provision_basis)
+            assert all(st[f] == "missing" for f in B.IRB_FIELDS)
+            assert math.isnan(r.irb_share_mortgage) and math.isnan(r.rwa_irb)
+            continue
+        e = cov[r.bank_id]
+        assert r.irb_approach == e["approach"]
+        assert r.provision_basis == "incurred" and st["provision_basis"] == "assumption"
+        if e["approach"] == "irb":
+            for seg, book in (("mortgage", r.mortgages), ("corporate", r.corporate_loans)):
+                want = min(max(e[f"irb_ead_{seg}"]["value"] / book, 0.0), 1.0)
+                assert r[f"irb_share_{seg}"] == want and st[f"irb_share_{seg}"] == "derived"
+            assert r.rwa_irb == e["rwa_irb"]["value"] and st["rwa_irb"] == "observed"
+            assert 0 < r.rwa_irb < r.rwa
+        else:
+            assert r.irb_share_mortgage == r.irb_share_corporate == 0.0
+            kind = "derived" if e["approach"] == "sa_only" else "assumption"
+            assert st["irb_share_mortgage"] == st["irb_share_corporate"] == kind
+            assert (r.rwa_irb == 0.0) if kind == "derived" else math.isnan(r.rwa_irb)
+    approaches = t.loc[t.node_type == "bank", "irb_approach"].value_counts().to_dict()
+    assert approaches == {"sa_only": 6, "irb": 3, "unknown": 1}  # ADR-0053 pt 2
+    assert set(built.irb_coverage.label) == set(t.loc[t.irb_approach == "irb", "label_public"])
+    assert any(built.irb_coverage.clipped_corporate)  # CR6 corporate EAD > corporate proxy book (reported)
+    assert f"banks/{IRB_FILE.name}" in built.inputs
+    assert "## 7. IRB coverage" in B.render_report(built, {"snapshot_date": "2025-12-31", "git_hash": "x",
+                                                           "table_digest": "0" * 16,
+                                                           "reconciliation_a30": {}})
+
+
+def test_irb_file_is_checked(tmp_path: Path, banks_dir: Path) -> None:
+    """A stated total RWA that differs from the extract, a missing approach, an IRB bank without EAD or an
+    explicit missing file are refused."""
+    data = yaml.safe_load(IRB_FILE.read_text())
+    bad = json.loads(json.dumps(data))
+    bad["banks"]["bcv"]["rwa_total"]["value"] = 1.0
+    (tmp_path / "a.yaml").write_text(yaml.safe_dump(bad))
+    with pytest.raises(B.BuildError, match="rwa_total"):
+        B.build(banks_dir, SNB, SNB_LIST, irb_coverage=tmp_path / "a.yaml")
+    bad = json.loads(json.dumps(data))
+    del bad["banks"]["lukb"]
+    (tmp_path / "b.yaml").write_text(yaml.safe_dump(bad))
+    with pytest.raises(B.BuildError, match="lukb"):
+        B.build(banks_dir, SNB, SNB_LIST, irb_coverage=tmp_path / "b.yaml")
+    bad = json.loads(json.dumps(data))
+    del bad["banks"]["zkb"]["irb_ead_corporate"]
+    (tmp_path / "c.yaml").write_text(yaml.safe_dump(bad))
+    with pytest.raises(B.BuildError, match="irb_ead_corporate"):
+        B.build(banks_dir, SNB, SNB_LIST, irb_coverage=tmp_path / "c.yaml")
+    with pytest.raises(B.BuildError, match="not found"):
+        B.build(banks_dir, SNB, SNB_LIST, irb_coverage=tmp_path / "missing.yaml")
+
+
+def test_without_coverage_file_every_bank_is_standardised(tmp_path: Path, banks_dir: Path) -> None:
+    banks = tmp_path / "2025"
+    shutil.copytree(banks_dir, banks)
+    t = B.build(banks, SNB, SNB_LIST).table
+    b = t[t.node_type == "bank"]
+    assert (b.irb_approach == "unknown").all() and (b.irb_share_mortgage == 0.0).all()
+    assert all(r["irb_share_corporate"] == "assumption" for r in b.field_status)

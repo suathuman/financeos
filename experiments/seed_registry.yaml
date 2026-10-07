@@ -6,3 +6,4 @@ blocks:
   - {name: pilot_v1_exploratory, role: exploratory, start: 1000000, count: 20}   # pilot_ai_unsourced.yaml (ADR-0046)
   - {name: g99_size_v1, role: size_check, start: 2000000, count: 4000}   # P2 test size pool (ADR-0047)
   - {name: pilot_v2, role: pilot, start: 3000000, count: 50}          # pilot_v2.yaml stress rows, alpha 0 (ADR-0050)
+  - {name: pd_pilot_v1, role: exploratory, start: 4000000, count: 50}     # pd_pilot_v1.yaml, PD-bias channel (ADR-0056)

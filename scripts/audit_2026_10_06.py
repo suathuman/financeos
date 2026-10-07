@@ -29,7 +29,9 @@ FACTORS = (2.33, 3.09, 3.4, 3.72, 4.0, 4.5, 5.0)
 
 def model(overrides: dict[str, Any]) -> ModelConfig:
     cfg = load_config("experiments/configs/pilot_v2.yaml")
-    return build(ModelConfig, deep_merge(cfg.model_raw, overrides))
+    # the audit predates the PD-bias channel; its main specification changes no output here (ADR-0054 pt 10)
+    raw = deep_merge(cfg.model_raw, {"channels": {"pd_bias": False}})
+    return build(ModelConfig, deep_merge(raw, overrides))
 
 
 def headroom() -> None:

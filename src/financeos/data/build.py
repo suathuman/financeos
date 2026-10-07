@@ -85,12 +85,19 @@ VALUE_FIELDS = ("total_assets", "equity", "cet1_ratio", "rwa", "hqla", "lcr", "n
                 "corporate_loans", "securities", "interbank_assets", "interbank_liabilities",
                 "deposits_retail", "deposits_wholesale", "customer_deposits", "liquid_assets",
                 "cet1_capital", "leverage_ratio")
-STATUS_FIELDS = VALUE_FIELDS + ("mortgage_by_region",)
+# PD-bias channel fields (spec 2.2.4, 2.2.6; ADR-0052 pts 9-10, ADR-0053 pts 2, 5; ADR-0054)
+IRB_FIELDS = ("irb_share_mortgage", "irb_share_corporate", "rwa_irb", "provision_basis")
+STATUS_FIELDS = VALUE_FIELDS + ("mortgage_by_region",) + IRB_FIELDS
 COLUMNS = ("node_type", "bank_id", "label_public", "group", "snb_category", "scope", "snapshot_date",
            "total_assets", "equity", "cet1_ratio", "rwa", "hqla", "lcr", "nsfr", "mortgages",
            "mortgage_by_region", "corporate_loans", "securities", "interbank_assets", "interbank_liabilities",
            "deposits_retail", "deposits_wholesale", "customer_deposits", "liquid_assets", "cet1_capital",
-           "leverage_ratio", "field_status", "imputed_fields")
+           "leverage_ratio", "irb_approach", "irb_share_mortgage", "irb_share_corporate", "rwa_irb",
+           "provision_basis", "field_status", "imputed_fields")
+IRB_APPROACHES = ("irb", "sa_only", "unknown")  # ADR-0053 pt 2; unknown -> standardised (ADR-0052 pt 9)
+# G127: per-bank provision basis not read yet; RelV-FINMA Art. 25 mapping in ADR-0053 pt 5. Until read, every
+# sample bank is `incurred` (no model provisions; the provisions use is a diagnostic, off in the main spec).
+DEFAULT_PROVISION_BASIS = "incurred"
 STATUSES = ("observed", "proxy", "assumption", "derived", "missing")
 
 
@@ -120,6 +127,9 @@ class BankBuild:
     # (b). A row that cannot be built is absent and its reason is in ``interbank_variant_errors``.
     interbank_variants: dict[str, InterbankMarginals]
     interbank_variant_errors: dict[str, str]
+    # IRB coverage per sample bank (ADR-0052 pt 9, ADR-0053 pt 2): label, approach, IRB EAD, book, share
+    # before and after clipping to [0, 1], clipped flag. Empty if the coverage file is absent.
+    irb_coverage: pd.DataFrame
 
 
 def label_public(bank_id: str) -> str:
@@ -252,12 +262,80 @@ def _intragroup_positions(
     return modes, pd.DataFrame(rows), missing
 
 
+def load_irb_coverage(path: Path, extracts: dict[str, BankExtract],
+                      verified: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Read `irb_coverage_<year>.yaml` (ADR-0053 pt 2). Every sample bank must have an entry with an approach
+    in IRB_APPROACHES; IRB banks need rwa_irb and both IRB EAD values; every stated total RWA must equal the
+    verified extract's RWA (rtol RECONCILE_RTOL), so the file belongs to the same snapshot."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    banks = data.get("banks") if isinstance(data, dict) else None
+    if not isinstance(banks, dict):
+        raise BuildError(f"{path.name}: no `banks` mapping")
+    out: dict[str, dict[str, Any]] = {}
+    for b in extracts:
+        e = banks.get(b)
+        if not isinstance(e, dict) or e.get("approach") not in IRB_APPROACHES:
+            raise BuildError(f"{path.name}: {b} needs an approach in {IRB_APPROACHES}")
+        total = e.get("rwa_total")
+        if total is not None:
+            rwa = verified[b]["rwa"]
+            if rwa is None or not math.isclose(float(total["value"]), float(rwa), rel_tol=RECONCILE_RTOL):
+                raise BuildError(f"{path.name}: {b} rwa_total {total['value']} != extract rwa {rwa}")
+        if e["approach"] == "irb":
+            for k in ("rwa_irb", "irb_ead_mortgage", "irb_ead_corporate"):
+                v = e.get(k)
+                if not isinstance(v, dict) or not isinstance(v.get("value"), int | float) or v["value"] < 0:
+                    raise BuildError(f"{path.name}: IRB bank {b} needs a non-negative {k}.value")
+        out[b] = e
+    extra = sorted(set(banks) - set(extracts))
+    if extra:
+        raise BuildError(f"{path.name}: entries for banks not in the sample: {extra}")
+    return out
+
+
+def _irb_row(entry: dict[str, Any] | None, mortgages: float, corporate: float,
+             label: str) -> tuple[dict[str, Any], dict[str, str], dict[str, Any] | None]:
+    """IRB fields, their status and a coverage record of one sample bank (ADR-0052 pt 9, ADR-0053 pt 2).
+
+    irb: share = clip(IRB EAD / book, 0, 1) `derived`, rwa_irb `observed`; sa_only: 0 `derived` (stated in
+    the disclosure); unknown or no file: 0 `assumption` (standardised, ADR-0052 pt 9), rwa_irb missing.
+    provision_basis `incurred` / `assumption` for every bank (G127)."""
+    approach = "unknown" if entry is None else entry["approach"]
+    vals: dict[str, Any] = {"irb_approach": approach, "provision_basis": DEFAULT_PROVISION_BASIS}
+    st: dict[str, str] = {"provision_basis": "assumption"}
+    rec = None
+    if approach == "irb":
+        assert entry is not None
+        rec = {"label": label, "approach": approach}
+        for seg, book in (("mortgage", mortgages), ("corporate", corporate)):
+            ead = float(entry[f"irb_ead_{seg}"]["value"])
+            raw = ead / book if book > 0 else (math.inf if ead > 0 else 0.0)
+            vals[f"irb_share_{seg}"] = float(min(max(raw, 0.0), 1.0))
+            st[f"irb_share_{seg}"] = "derived"
+            rec.update({f"ead_{seg}": ead, f"book_{seg}": book, f"raw_share_{seg}": raw,
+                        f"clipped_{seg}": raw > 1.0})
+        vals["rwa_irb"], st["rwa_irb"] = float(entry["rwa_irb"]["value"]), "observed"
+    elif approach == "sa_only":
+        for seg in ("mortgage", "corporate"):
+            vals[f"irb_share_{seg}"], st[f"irb_share_{seg}"] = 0.0, "derived"
+        vals["rwa_irb"], st["rwa_irb"] = 0.0, "derived"
+    else:
+        for seg in ("mortgage", "corporate"):
+            vals[f"irb_share_{seg}"], st[f"irb_share_{seg}"] = 0.0, "assumption"
+        vals["rwa_irb"], st["rwa_irb"] = math.nan, "missing"
+    return vals, st, rec
+
+
 def build(
     banks_dir: str | Path,
     snb_dir: str | Path,
     snb_list: str | Path,
+    irb_coverage: str | Path | None = None,
 ) -> BankBuild:
-    """Build the bank table, reconciliation report and cross-category list from committed inputs."""
+    """Build the bank table, reconciliation report and cross-category list from committed inputs.
+
+    irb_coverage: the IRB coverage file (ADR-0053 pt 2); None = `<banks_dir>/../irb_coverage_<year>.yaml` if
+    it exists, otherwise every sample bank is `unknown` (standardised, status `assumption`)."""
     banks_dir, snb_dir, snb_list = Path(banks_dir), Path(snb_dir), Path(snb_list)
     inputs = {f"snb/{k}": v for k, v in verify_snapshot(snb_dir).items()}
     verified = load_verified(banks_dir)  # raises if any YAML changed since verification
@@ -275,6 +353,14 @@ def build(
         raise BuildError(f"extracts have different snapshot dates: {sorted(dates)}")
     snapshot: date = dates.pop()
     year = str(snapshot.year)
+    irb_path = banks_dir.parent / f"irb_coverage_{year}.yaml" if irb_coverage is None else Path(irb_coverage)
+    coverage: dict[str, dict[str, Any]] = {}
+    if irb_path.exists():
+        coverage = load_irb_coverage(irb_path, extracts, verified)
+        inputs[f"banks/{irb_path.name}"] = hashlib.sha256(irb_path.read_bytes()).hexdigest()
+    elif irb_coverage is not None:
+        raise BuildError(f"IRB coverage file {irb_path} not found")
+    irb_records: list[dict[str, Any]] = []
 
     # SNB bank list: UID, name and category must match each sample bank (identifiers only).
     match = yaml.safe_load(snb_list.read_text(encoding="utf-8"))
@@ -364,6 +450,12 @@ def build(
             region = None
         row["mortgage_by_region"] = region
         status["mortgage_by_region"] = "missing" if region is None else "assumption"
+        irb_vals, irb_st, rec = _irb_row(coverage.get(b), row["mortgages"], row["corporate_loans"],
+                                         row["label_public"])
+        row.update(irb_vals)
+        status.update(irb_st)
+        if rec is not None:
+            irb_records.append(rec)
         row["field_status"] = status
         rows.append(row)
 
@@ -407,6 +499,9 @@ def build(
                 entry["issues"] = ",".join(x for x in (entry["issues"], "negative_region") if x)
         row["mortgage_by_region"] = region
         status["mortgage_by_region"] = "missing" if region is None else "assumption"
+        row.update({"irb_approach": None, "irb_share_mortgage": math.nan, "irb_share_corporate": math.nan,
+                    "rwa_irb": math.nan, "provision_basis": None})
+        status.update({f: "missing" for f in IRB_FIELDS})  # rest nodes: no RWA, no capital use (spec 2.2.4)
         row["field_status"] = status
         rows.append(row)
 
@@ -456,7 +551,8 @@ def build(
         except ValueError as err:
             variant_errors[name] = str(err)
     return BankBuild(table, pd.DataFrame(recon), cross_df, share_year, home_df, dict(sorted(inputs.items())),
-                     interbank, interbank_error, intragroup, ig_check, ig_missing, variants, variant_errors)
+                     interbank, interbank_error, intragroup, ig_check, ig_missing, variants, variant_errors,
+                     pd.DataFrame(irb_records))
 
 
 def build_bank_table(
@@ -561,7 +657,34 @@ def render_report(bb: BankBuild, manifest: dict[str, Any]) -> str:
     for f, d in manifest["reconciliation_a30"].items():
         lines.append(f"| {f} | {_fmt(d['nodes'])} | {d['rel_diff']:.1e} |")
     lines += _interbank_section(bb)
+    lines += _irb_section(bb)
     return "\n".join(lines) + "\n"
+
+
+def _irb_section(bb: BankBuild) -> list[str]:
+    """Report section 7: IRB coverage (ADR-0052 pt 9, ADR-0053 pt 2). Anonymous labels only."""
+    t = bb.table[bb.table.node_type == "bank"].sort_values("label_public")
+    lines = ["", "## 7. IRB coverage and provision basis (PD-bias channel, ADR-0052 pt 9, ADR-0053, "
+             "ADR-0054)", "",
+             "irb_share_<s> = IRB EAD (Pillar 3 CR6, after CRM and CCF) / on-balance book, clipped to [0, 1] "
+             "[ASSUMPTION: EAD includes converted off-balance exposures, the book is on-balance]. "
+             "`unknown` = no entity-level evidence, treated as standardised (share 0, status assumption). "
+             "Provision basis `incurred` for every bank until the provisioning notes are read (G127).", "",
+             "| label | approach | irb_share_mortgage | irb_share_corporate | rwa_irb | provision basis |",
+             "| --- | --- | ---: | ---: | ---: | --- |"]
+    for _, r in t.iterrows():
+        lines.append(f"| {r.label_public} | {r.irb_approach} | {r.irb_share_mortgage:.4f} | "
+                     f"{r.irb_share_corporate:.4f} | {_fmt(r.rwa_irb)} | {r.provision_basis} |")
+    cov = bb.irb_coverage
+    if not cov.empty:
+        lines += ["", "Raw shares before clipping (IRB banks):", ""]
+        for _, r in cov.sort_values("label").iterrows():
+            lines.append(f"- {r.label}: mortgage {r.raw_share_mortgage:.4f}, "
+                         f"corporate {r.raw_share_corporate:.4f}"
+                         + (" (corporate clipped to 1: CR6 corporate EAD exceeds the corporate proxy book)"
+                            if r.clipped_corporate else "")
+                         + (" (mortgage clipped to 1)" if r.clipped_mortgage else ""))
+    return lines
 
 
 def _intragroup_lines(bb: BankBuild, m: InterbankMarginals) -> list[str]:

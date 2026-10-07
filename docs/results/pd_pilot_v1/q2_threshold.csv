@@ -1,0 +1,4 @@
+theta,p99 HS (main),E[TS_true(T)] (main),E[L_sys] (trigger_view true),E[L_sys] (constant_ratio),E[L_sys] (partial_ratio),"E[L_sys] (reference, no response)"
+0.0,none,none,none,none,none,none
+0.037,none,none,none,none,none,none
+0.2,none,none,none,none,none,none

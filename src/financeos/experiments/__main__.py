@@ -23,6 +23,7 @@ import pandas as pd
 from financeos.config import ExperimentConfig, deep_merge, load_config
 from financeos.config.experiment import expand_cells, expand_grid
 from financeos.config.schema import ModelConfig, build
+from financeos.experiments import pdpilot as PD
 from financeos.experiments import pilot as P
 from financeos.experiments import report as R
 from financeos.experiments import runner as X
@@ -505,6 +506,35 @@ def cmd_archive(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_pd_pilot(args: argparse.Namespace) -> int:
+    """PD-bias exploratory pilot (ADR-0056): `run` -> results/<run_id>/ (raw, git-ignored); `report` ->
+    docs/results/<run_id>/ (tables, figures, report.md, manifest.json; committed)."""
+    if args.action == "run":
+        started = _now()
+        git = git_hash()  # read at the start: the manifest names the commit the run started from
+        path = Path(args.config).resolve()
+        cfg = load_config(path)
+        st = X.settings_of(cfg)
+        todo = PD.cells_of(cfg)
+        seeds = st.seeds(todo[0][1].config.seeds)
+        check_seeds(st.role, seeds, load_registry())
+        out_dir = Path(args.out or X.RESULTS_DIR) / st.run_id
+        if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
+            print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
+            return 2
+        print(f"{st.run_id}: {len(todo)} cells x {len(seeds)} seeds, {args.workers} workers", flush=True)
+        cells, networks, seeds_, wall, hashes = PD.execute(cfg, workers=args.workers)
+        PD.write_raw(out_dir, cfg, path, cells, networks, seeds_, wall, args.workers, hashes, git, started)
+        print(f"wrote {_rel(out_dir)} ({wall:.0f} s)")
+        return 0
+    run_dir = Path(args.config).resolve()
+    manifest = __import__("json").loads((run_dir / "manifest.json").read_text())
+    dest = ARCHIVE_DIR / run_dir.name
+    PD.report(run_dir, dest, resamples=manifest["bootstrap"]["resamples"], seed=manifest["bootstrap"]["seed"])
+    print(f"wrote {_rel(dest)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m financeos.experiments")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -529,6 +559,12 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--force", action="store_true")
     ar = sub.add_parser("archive")
     ar.add_argument("run_dir")
+    pdp = sub.add_parser("pd-pilot")
+    pdp.add_argument("action", choices=["run", "report"])
+    pdp.add_argument("config", help="run: experiment config; report: results/<run_id> directory")
+    pdp.add_argument("--workers", type=int, default=default_workers())
+    pdp.add_argument("--force", action="store_true")
+    pdp.add_argument("--out", default=None, help="results root (default results/)")
     a = ap.parse_args(argv)
     fn: dict[str, Any] = {
         "run": cmd_run,
@@ -537,6 +573,7 @@ def main(argv: list[str] | None = None) -> int:
         "timing": cmd_timing,
         "size-check": cmd_size,
         "archive": cmd_archive,
+        "pd-pilot": cmd_pd_pilot,
     }
     return int(fn[a.cmd](a))
 

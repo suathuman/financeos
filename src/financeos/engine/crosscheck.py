@@ -134,6 +134,10 @@ def lp_clearing(liabilities: np.ndarray, external_assets: np.ndarray,
     res = milp(c, constraints=cons, integrality=np.concatenate([np.zeros(n), np.ones(k)]),
                bounds=Bounds(np.zeros(n + k), np.concatenate([pb, np.ones(k)])),
                options={"mip_rel_gap": 0.0})  # milp exposes no feasibility tolerance: HiGHS default
+    if res.status == 4:  # HiGHS "Solve error" on some random cases (seed 4096): same problem without presolve
+        res = milp(c, constraints=cons, integrality=np.concatenate([np.zeros(n), np.ones(k)]),
+                   bounds=Bounds(np.zeros(n + k), np.concatenate([pb, np.ones(k)])),
+                   options={"mip_rel_gap": 0.0, "presolve": False})
     if res.status != 0:
         raise RuntimeError(f"milp failed: {res.message}")
     # Refine: with the zero-payers fixed by the MILP, the rest is the LP above at tolerance `tol`.
