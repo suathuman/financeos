@@ -449,9 +449,24 @@
   models in general (ADR-0056 pt 9.5). Also: cross-check MILP reference made robust to a HiGHS solve error
   (pre-existing, seed 4096). G128 opened. `make check` green (876 tests).
 
+- 2026-10-07 local review of PR #26 (no credit): ADR-0054..0056, `credit.pdbias`, the `engine.run` diff and the
+  report read; independent adversarial code review; `make check` green locally (876). Design followed; IRB formula,
+  Annex 5 golden values (atol 0.006 pp), theta = 0 nesting, golden file (committed alone on c60facb, overwrite
+  refused) and the main-view code path (state untouched, same first generator use) confirmed; ADR-0056 committed
+  before the run (git times). Five report numbers spot-checked against the CSVs. Notes, no result changed:
+  (a) the pilot has no discriminating power for Q2: no breach in either view in any run, so PC* "none" says that
+  nothing breaches 8%, not that concentration does not matter; (b) "p99" over 50 seeds is the sample maximum (one
+  run); (c) the golden comparison against the pre-change engine is allclose 1e-12 (as specified), bit for bit only
+  on vs off; (d) the gap bound is one-sided and raises the most negative RG values: biased toward the null, and
+  report check 4 counts it; (e) stream-key collision bootstrap (k,) vs level draws (2,) at seed 4,000,000 (G129);
+  (f) G52: system RG is a sum over exactly 3 IRB banks and neighbouring alpha cells differ by one bank's switch, so
+  differencing approximates one bank's simulated adopter effect; it is a latent model draw, not a statement about the
+  bank, so kept, but the 3-bank system aggregate is the floor of what may be shown; (g) LGDs 0.21 / 0.309 are one
+  bank's CR6 averages used for all IRB banks (caveat, with G128). New: G129, G130 (requirement view beyond 8%).
+
 ## Next
-- Local review of PR m4-pd-channel (Suat / local session): ADR-0054 (implementation choices, esp. pt 4 floors only
-  under reference_data, pt 5 gap bound), ADR-0055 (re-run tables), ADR-0056 and `docs/results/pd_pilot_v1/report.md`.
+- Local (no credit): G130 (each IRB bank's total requirement from KM1 / CAO, for a buffer-level diagnostic view)
+  and the UBS CH approach (largest domestic book, KM1 shows an output-floor add-on, approach not disclosed).
 - Local (no credit): G127 (SA-BIZ risk weights of the two books from the CAO annexes; per-bank provision basis from
   the provisioning notes) to make Q3 (output floor) and the provisions use computable; G121 (Behn Table V buckets).
 - Next PD-channel step (cloud, ADR first): a severity / sample where the channel can bind: the stress scenario rows
@@ -474,8 +489,8 @@ Ranked by impact on the questions of banks and supervisors (ADR-0051 pt 2f) and 
 1. (Done 2026-10-06: channel implemented, `pd_pilot_v1`.) Next: run the PD channel where it can bind: stress rows of
    ADR-0038 pt 14 and a larger bank table (G43); `systematic_shift` rows (Behn) and `irb_source: all` (one unknown
    bank shows model use in KM1) as the pre-specified rows not yet run.
-2. Source for banks' capital response to RWA (capital targeting): the only route by which a PD understatement
-   becomes thinner capital in the main specification; today the `constant_ratio` row is unsourced (ADR-0052 pt 8).
+2. Capital response to RWA: rows sourced as bounds (ADR-0053 pt 6, `partial_ratio` 0.36, `constant_ratio`); a
+   causal Swiss estimate would let one row become the main specification.
 3. G78 provision-netted loss basis: the gross basis books the provisioned expected loss again; it is also the
    prerequisite for the provisions use to move net worth (ADR-0052 pt 10).
 4. Small banks in the table (G43): the SNB expects losses below the minima at "a few smaller banks"; small banks
@@ -494,6 +509,15 @@ Ranked by impact on the questions of banks and supervisors (ADR-0051 pt 2f) and 
     channel of the theory (spec 2.1).
 11. Net interest income and banking-book interest-rate risk (present in the SNB stress tests, absent here).
 12. Product: a stress-test report per scenario and provider concentration (docs/06_PRODUCTS.md section 7).
+13. (Review PR #26) Requirement view beyond the 8% minimum (G130): banks and FINMA act on the total requirement incl.
+    buffers; the channel's tail (RG p99 up to 2'346.5 CHF mn at theta 0.2, one provider) is reported in CHF but
+    never compared with the buffer a bank actually holds. A diagnostic, not a failure-rule change.
+14. (Review PR #26) The largest domestic book (UBS CH) is `unknown` and so standardised: the IRB count of 3 is a
+    lower bound of the channel's reach; the `irb_source: all` row and a sourced proxy (group-level IRB shares, ADR
+    first) bound it from above.
+15. (Review PR #26) A finding in its own right for supervisors: in Switzerland the IRB capital channel reaches few
+    banks (6 of 10 sample banks SA only) and is capped by the 72.5% output floor; quantifying how much of system RWA
+    a shared PD model can move at all is a Q3-type answer that does not need a breach.
 
 ## Working rule (G39)
 Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
