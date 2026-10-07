@@ -1,0 +1,154 @@
+bank_id: regiobank_so
+name: Regiobank Solothurn AG
+category: regional
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "Regiobank Solothurn Geschäftsbericht 2025 (incl. Offenlegungspflichten OffV-FINMA)"
+    url: "https://www.regiobank.ch/hubfs/00_HubDB/Downloads/Finanzberichterstattung/regiobank-geschaeftsbericht-2025.pdf"
+    sha256: 31608ed154a568706bc2c10d7c2d3ffc34e4fd43d2e056c5e5124956763a1efe
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 3669.814
+    doc: ar
+    page: 11
+    label: "Total Aktiven"
+    cell: "3 669 814"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 301.113
+    doc: ar
+    page: 12
+    label: "Eigenkapital am Ende der Berichtsperiode"
+    cell: "301 113"
+    cell_unit: CHF 1000
+    note: "Darstellung des Eigenkapitalnachweises, column Total (last column of the row); the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (109 810) and Jahresgewinn."
+  liquid_assets:
+    value: 517.968
+    doc: ar
+    page: 11
+    label: "Flüssige Mittel"
+    cell: "517 968"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 29.888
+    doc: ar
+    page: 11
+    label: "Forderungen gegenüber Banken"
+    cell: "29 888"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 195.893
+    doc: ar
+    page: 11
+    label: "Forderungen gegenüber Kunden"
+    cell: "195 893"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 2792.295
+    doc: ar
+    page: 11
+    label: "Hypothekarforderungen"
+    cell: "2 792 295"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 62.980
+    doc: ar
+    page: 11
+    label: "Finanzanlagen"
+    cell: "62 980"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 2.800
+    doc: ar
+    page: 11
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "2 800"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 2399.822
+    doc: ar
+    page: 11
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "2 399 822"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 680.400
+    doc: ar
+    page: 11
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "680 400"
+    cell_unit: CHF 1000
+    note: "Kassenobligationen (256 888) are a separate line and not included."
+  cet1_capital:
+    value: 292.135
+    doc: ar
+    page: 26
+    label: "Hartes Kernkapital (CET1)"
+    cell: "292 135"
+    cell_unit: CHF 1000
+    note: "KM1 row 1, column 2025 (in 1 000 CHF)"
+  rwa:
+    value: 1759.716
+    doc: ar
+    page: 26
+    label: "RWA"
+    cell: "1 759 716"
+    cell_unit: CHF 1000
+    note: "KM1 row 4; equals OV1 row 27 Total on the same page"
+  cet1_ratio:
+    value: 0.1660
+    doc: ar
+    page: 26
+    label: "CET1-Quote"
+    cell: "16,60 %"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0785
+    doc: ar
+    page: 26
+    label: "Leverage Ratio, ausgedrückt als Tier 1 in Prozent des LRD"
+    cell: "7,85 %"
+    cell_unit: "%"
+    note: "KM1 row 14; the bank prints no row 14b (with/without the temporary central-bank exemption)."
+  hqla:
+    value: 475.610
+    doc: ar
+    page: 26
+    label: "Zähler der LCR"
+    cell: "475 610"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, column 'Ø 4. Quartal 2025' (Q4 2025 average)"
+    manual_check: "Row 15 label 'Zähler der LCR: Total der qualitativ hochwertigen, liquiden Aktiven' wraps over two lines and the numbers sit on the line between them; 475 610 is the first number (column Ø 4. Quartal 2025) on that line, confirmed by eye on PDF page 26 (printed p. 50)."
+  lcr:
+    value: 1.6531
+    doc: ar
+    page: 26
+    label: "Liquiditätsquote (LCR)"
+    cell: "165,31 %"
+    cell_unit: "%"
+    note: "KM1 row 17, column 'Ø 4. Quartal 2025' (Q4 2025 average)"
+  nsfr:
+    value: 1.2988
+    doc: ar
+    page: 26
+    label: "Finanzierungsquote, NSFR (in %)"
+    cell: "129,88 %"
+    cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023). SNB list 2025: Regiobank Solothurn AG is its own highest group entity.
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Parent (Einzelabschluss) scope; the bank prepares no group accounts. The Pillar 3 disclosure ('Offenlegungspflichten
+  im Zusammenhang mit den Eigenmitteln und der Liquidität', partielle Offenlegung Art. 6 OffV-FINMA, SA-BIZ, FINMA
+  category 4) is part of the Geschäftsbericht 2025, so all fields use doc 'ar'. The PDF holds two printed pages per
+  PDF page (landscape spreads): balance sheet PDF p. 11 (printed 20), equity statement PDF p. 12 (printed 23), KM1
+  PDF p. 26 (printed 50). Column 31.12.2025, in 1 000 CHF; numbers are grouped with spaces, so the column was
+  reviewed by eye (2025 column first, change column = 2025 minus 2024).

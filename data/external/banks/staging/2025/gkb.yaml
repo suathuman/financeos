@@ -1,0 +1,155 @@
+bank_id: gkb
+name: Graubündner Kantonalbank (Konzern)
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: "GKB Geschäftsbericht 2025"
+    url: "https://report.gkb.ch/2025/app/uploads/GKB_2025_Geschaeftsbericht-DE.pdf"
+    sha256: 325a5cf013e395ae9e58380e38bb62e7b0d49a94f0892680f89d165ff6b3aff4
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "GKB Offenlegungsbericht 2025"
+    url: "https://report.gkb.ch/2025/app/uploads/GKB_2025_Offenlegung-DE.pdf"
+    sha256: e40caff97f02576934ea1fd462ba9bbb8d13c8ca0ce3176fc3768c41beaa2f60
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 36307.387
+    doc: ar
+    page: 23
+    label: "Total Aktiven"
+    cell: "36'307'387"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 3011.776
+    doc: ar
+    page: 25
+    label: "am 31.12.2025"
+    cell: "3'011'776"
+    cell_unit: CHF 1000
+    note: "Konsolidierter Eigenkapitalnachweis, row 'Eigenkapital am 31.12.2025' (label wraps), Total column; the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (1'147'965) and Minderheitsanteile (31'782)."
+  liquid_assets:
+    value: 8213.384
+    doc: ar
+    page: 23
+    label: "Flüssige Mittel"
+    cell: "8'213'384"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 99.255
+    doc: ar
+    page: 23
+    label: "Forderungen gegenüber Banken"
+    cell: "99'255"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 2936.778
+    doc: ar
+    page: 23
+    label: "Forderungen gegenüber Kunden"
+    cell: "2'936'778"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 22121.375
+    doc: ar
+    page: 23
+    label: "Hypothekarforderungen"
+    cell: "22'121'375"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 2676.716
+    doc: ar
+    page: 23
+    label: "Finanzanlagen"
+    cell: "2'676'716"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 2374.535
+    doc: ar
+    page: 23
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "2'374'535"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 21203.216
+    doc: ar
+    page: 23
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "21'203'216"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 7144.000
+    doc: ar
+    page: 23
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "7'144'000"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 2840.407
+    doc: p3
+    page: 3
+    label: "Hartes Kernkapital (CET1)"
+    cell: "2’840’407"
+    cell_unit: CHF 1000
+    note: "KM1 Konzern row 1, column a 31.12.2025"
+  rwa:
+    value: 14197.687
+    doc: p3
+    page: 3
+    label: "RWA"
+    cell: "14’197’687"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.2
+    doc: p3
+    page: 3
+    label: "CET1-Quote"
+    cell: "20.0%"
+    cell_unit: "%"
+    note: "Rounded to one decimal in KM1 (2'840'407 / 14'197'687 = 20.01 %)."
+  leverage_ratio:
+    value: 0.076
+    doc: p3
+    page: 3
+    label: "Leverage Ratio, ausgedrückt als Tier 1 in % des LRD"
+    cell: "7.6%"
+    cell_unit: "%"
+    note: "KM1 Konzern row 14 (incl. the temporary exemption); row 14b (without it) also prints 7.6%."
+  hqla:
+    value: 7462.535
+    doc: p3
+    page: 3
+    label: "Zähler der LCR"
+    cell: "7’462’535"
+    cell_unit: CHF 1000
+    note: "KM1 Konzern row 15, Q4 2025 simple average of the three monthly values (footnote 1)"
+  lcr:
+    value: 1.554
+    doc: p3
+    page: 3
+    label: "LCR 4"
+    cell: "155.4%"
+    cell_unit: "%"
+    note: "KM1 Konzern row 17 (label 'LCR' with footnote 4), Q4 2025 average (footnote 1)"
+  nsfr:
+    value: 1.305
+    doc: p3
+    page: 3
+    label: "NSFR"
+    cell: "130.5%"
+    cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Group (Konzern) scope: the Offenlegungsbericht publishes KM1 for Konzern (PDF p. 3) and Stammhaus (p. 17);
+  Konzern KM1 and the Konsolidierte Bilanz (Geschäftsbericht 2025, PDF p. 23, columns 31.12.2025 | 31.12.2024,
+  CHF 1'000) are used, as for LUKB/ZKB. KM1 column a = 31.12.2025. Supervisory category 3 (AR PDF p. 85).

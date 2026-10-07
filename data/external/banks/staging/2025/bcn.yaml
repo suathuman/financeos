@@ -1,0 +1,158 @@
+bank_id: bcn
+name: Banque Cantonale Neuchâteloise
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "BCN Rapport de gestion 2025"
+    url: "https://www.bcn.ch/sites/default/files/brochures_institutionnelles/bcn-rapport-de-gestion-2025.pdf"
+    sha256: c92f1f03ba8a802a3d6a9264047f20c9e818982551121b5ed5e0b0466d6e9d30
+    retrieved: 2026-10-07
+    language: fr
+  p3:
+    title: "BCN Exigences prudentielles de publication, situation au 31.12.2025"
+    url: "https://www.bcn.ch/sites/default/files/brochures_institutionnelles/bcn-exigences-prudentielles-2025.pdf"
+    sha256: 5ad2a054e1888e3edd588dce5409e054669654097dbbfc81f8c74981b1f1fcd5
+    retrieved: 2026-10-07
+    language: fr
+fields:
+  total_assets:
+    value: 12425.460
+    doc: ar
+    page: 46
+    label: "Total des actifs"
+    cell: "12’425’460"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 1082.895
+    doc: ar
+    page: 50
+    label: "de référence"
+    cell: "1’082’895"
+    cell_unit: CHF 1000
+    note: "État des capitaux propres, row 'Capitaux propres à la fin de la période de référence' (label wraps; the number is on the second line 'de référence'), Total column; incl. Réserves pour risques bancaires généraux 609 874. The balance sheet has no equity subtotal."
+  liquid_assets:
+    value: 2124.768
+    doc: ar
+    page: 46
+    label: "Liquidités"
+    cell: "2’124’768"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 64.365
+    doc: ar
+    page: 46
+    label: "Créances sur les banques"
+    cell: "64’365"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 836.546
+    doc: ar
+    page: 46
+    label: "Créances sur la clientèle"
+    cell: "836’546"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 8746.502
+    doc: ar
+    page: 46
+    label: "Créances hypothécaires"
+    cell: "8’746’502"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 579.224
+    doc: ar
+    page: 46
+    label: "Immobilisations financières"
+    cell: "579’224"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 542.343
+    doc: ar
+    page: 46
+    label: "Engagements envers les banques"
+    cell: "542’343"
+    cell_unit: CHF 1000
+    note: "Excludes Engagements résultant d'opérations de financement de titres (475 000 TCHF, separate line)."
+  customer_deposits:
+    value: 7041.071
+    doc: ar
+    page: 46
+    label: "Engagements résultant des dépôts de la clientèle"
+    cell: "7’041’071"
+    cell_unit: CHF 1000
+    note: "Excludes Obligations de caisse (168 102 TCHF, separate line)."
+  bonds_and_mortgage_bond_loans:
+    value: 3070.000
+    doc: ar
+    page: 46
+    label: "Emprunts et prêts des centrales d’émission des lettres de gage"
+    cell: "3’070’000"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 1047.895
+    doc: p3
+    page: 3
+    label: "Fonds propres de base durs (CET1)"
+    cell: "1’047’895"
+    cell_unit: CHF 1000
+    note: "KM1 row 1, column a 31.12.2025 (en milliers de CHF)."
+  rwa:
+    value: 5321.208
+    doc: p3
+    page: 3
+    label: "4 RWA"
+    cell: "5’321’208"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.1969
+    doc: p3
+    page: 3
+    label: "Ratio CET1 (%)"
+    cell: "19,69%"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0818
+    doc: p3
+    page: 3
+    label: "14"
+    cell: "8,18%"
+    cell_unit: "%"
+    note: "KM1 row 14 'Ratio de levier, exprimé en Tier 1, en % du LRD, y compris les répercussions d'une exception provisoire des avoirs de banques centrales'; the label wraps around the number, so only the row number 14 is on the cell line (row 14b, also 8,18 %, is on its own line)."
+  hqla:
+    value: 1847.867
+    doc: p3
+    page: 3
+    label: "Numérateur du LCR"
+    cell: "1’847’867"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, column '4e trim. 2025'."
+  lcr:
+    value: 1.75
+    doc: p3
+    page: 3
+    label: "17 LCR (%)"
+    cell: "175%"
+    cell_unit: "%"
+    note: "KM1 row 17, column '4e trim. 2025'; printed as whole percent only."
+  nsfr:
+    value: 1.25
+    doc: p3
+    page: 3
+    label: "20 NSFR (%)"
+    cell: "125%"
+    cell_unit: "%"
+    note: "KM1 row 20, 31.12.2025; printed as whole percent only."
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Single-entity (Stammhaus) scope: BCN does not prepare consolidated accounts ("la banque n'établit pas de
+  comptes consolidés") and its KM1 is on the same basis. Balance sheet: Rapport de gestion 2025, PDF p. 46
+  (Bilan au 31 décembre 2025, en milliers CHF, column 31.12.2025). KM1: Exigences prudentielles de
+  publication, PDF p. 3. Supervisory category 4 (stated in the Rapport de gestion).

@@ -1,0 +1,157 @@
+bank_id: alpha_rheintal
+name: Alpha RHEINTAL Bank AG
+category: regional
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "Alpha RHEINTAL Bank Geschäftsbericht 2025"
+    url: "https://www.alpharheintalbank.ch/fileadmin/Uploads/Publikationen___Geschaeftsbericht/Gesch%C3%A4ftsbericht_2025.pdf"
+    sha256: 3fc7d78ff95eff8c32d4521966999dd8ecf66ed67720baa62394fe6bd5db7c9b
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "Alpha RHEINTAL Bank Offenlegungsbericht 2025"
+    url: "https://www.alpharheintalbank.ch/fileadmin/Uploads/Publikationen___Geschaeftsbericht/ARB_Offenlegungsbericht_2025.pdf"
+    sha256: ca1a098f25354b8ba614c9b83d41bec236df881d12c18e41905371c756c67fed
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 2971.514
+    doc: ar
+    page: 20
+    label: "Total Aktiven"
+    cell: "2’971’514"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 294.622
+    doc: ar
+    page: 22
+    label: "Eigenkapital am 31. Dezember 2025"
+    cell: "294’622"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis, column Total; the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (55 915) and the period result."
+  liquid_assets:
+    value: 318.749
+    doc: ar
+    page: 20
+    label: "Flüssige Mittel"
+    cell: "318’749"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 29.469
+    doc: ar
+    page: 20
+    label: "Forderungen gegenüber Banken"
+    cell: "29’469"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 210.156
+    doc: ar
+    page: 20
+    label: "Forderungen gegenüber Kunden"
+    cell: "210’156"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 2330.987
+    doc: ar
+    page: 20
+    label: "Hypothekarforderungen"
+    cell: "2’330’987"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 52.608
+    doc: ar
+    page: 20
+    label: "Finanzanlagen"
+    cell: "52’608"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 17.443
+    doc: ar
+    page: 20
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "17’443"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 1815.584
+    doc: ar
+    page: 20
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "1’815’584"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 593.200
+    doc: ar
+    page: 20
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "593’200"
+    cell_unit: CHF 1000
+    note: "Kassenobligationen (226 797) are a separate line and not included."
+  cet1_capital:
+    value: 283.968
+    doc: p3
+    page: 2
+    label: "Hartes Kernkapital (CET1)"
+    cell: "283’968"
+    cell_unit: CHF 1000
+    note: "KM1 column 31.12.2025. The KM1 header says '(CHF)' but the figures are CHF thousands (cf. Eigenkapital 294 622 TCHF in the GB; OV1 RWA 1'644'927 with Mindesteigenmittel 131'594 = 8 %)."
+  rwa:
+    value: 1644.927
+    doc: p3
+    page: 2
+    label: "RWA"
+    cell: "1’644’927"
+    cell_unit: CHF 1000
+    note: "KM1 'RWA', column 31.12.2025 (unit as cet1_capital); equals OV1 TOTAL p. 3"
+  cet1_ratio:
+    value: 0.1726
+    doc: p3
+    page: 2
+    label: "CET1 -Quote (%)"
+    cell: "17.26%"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.093
+    doc: p3
+    page: 3
+    label: "vorübergehenden Ausnahme von"
+    cell: "9.3%"
+    cell_unit: "%"
+    note: "KM1 row 14b 'Leverage Ratio (%), ohne die Auswirkung einer vorübergehenden Ausnahme von Zentralbankguthaben' (label wraps over three lines; the number is on the middle line). Row 14 (with the exemption) prints the same 9.3 %, its number on a line with no label text."
+  hqla:
+    value: 277.568
+    doc: p3
+    page: 3
+    label: "Zähler der LCR: Total der qualitativ"
+    cell: "277’568"
+    cell_unit: CHF 1000
+    note: "KM1 first LCR column (31.12.2025 quarter, i.e. Q4 2025); KM1 under OffV-FINMA reports quarterly averages of monthly values; the bank prints no footnote and no LIQ1."
+  lcr:
+    value: 1.3318
+    doc: p3
+    page: 3
+    label: "Liquiditätsquote, LCR (in %)"
+    cell: "133.18%"
+    cell_unit: "%"
+    note: "KM1 Q4 2025 column (see hqla note)"
+  nsfr:
+    value: 1.1824
+    doc: p3
+    page: 3
+    label: "Finanzeriungsquote, NSRF (in %)"
+    cell: "118.24%"
+    cell_unit: "%"
+    note: "Label printed with typos ('Finanzeriungsquote, NSRF') in the source."
+  # ADR-0022 intragroup fields (ADR-0023). SNB list 2025: Alpha RHEINTAL Bank AG is its own highest group entity.
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Parent (Einzelabschluss) scope; no group accounts. Balance sheet GB 2025 PDF p. 20 (printed 20), column 31.12.2025,
+  in 1'000 CHF. Pillar 3 in the separate Offenlegungsbericht 2025 (FINMA category 4, international standardised
+  approach); KM1 on PDF pp. 2-3, column 31.12.2025 (quarterly columns 30.09/30.06/31.03 printed '-').

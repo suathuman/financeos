@@ -1,0 +1,156 @@
+bank_id: tkb
+name: Thurgauer Kantonalbank
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "TKB-Geschäftsbericht 2025"
+    url: "https://www.tkb.ch/.dam/17d65eae-773f-48a8-b498-976c415773f6/TKB_Geschaefts_NH_Bericht_2025.pdf?DB3812"
+    sha256: 139250c984e2cd80dfaa141fc7c1a52a348c5922bf7aa601fe16885718456bbf
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "Thurgauer Kantonalbank Offenlegung 2025"
+    url: "https://www.tkb.ch/.dam/a34934af-254e-48fd-b4b1-7f9412f1e709/TKB_Offenlegung_2025.pdf?2EC7CC"
+    sha256: 7f2650c119432a9249fd9499cb4d6f5cf63d2355fd902fc45941c3b115c984f0
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 36039.976
+    doc: ar
+    page: 79
+    label: "Total Aktiven"
+    cell: "36 039 976"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 2970.324
+    doc: ar
+    page: 85
+    label: "Eigenkapital am 31.12.2025"
+    cell: "2 970 324"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis 2025, Total column; the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (1 201 476) and Jahresgewinn."
+  liquid_assets:
+    value: 6185.190
+    doc: ar
+    page: 79
+    label: "Flüssige Mittel"
+    cell: "6 185 190"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 114.283
+    doc: ar
+    page: 79
+    label: "Forderungen gegenüber Banken"
+    cell: "114 283"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 1523.861
+    doc: ar
+    page: 79
+    label: "Forderungen gegenüber Kunden"
+    cell: "1 523 861"
+    cell_unit: CHF 1000
+    note: "Sub-line of Total Kundenausleihungen (27 328 239), excludes mortgages"
+  mortgage_loans:
+    value: 25804.377
+    doc: ar
+    page: 79
+    label: "Hypothekarforderungen"
+    cell: "25 804 377"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 2155.643
+    doc: ar
+    page: 79
+    label: "Finanzanlagen"
+    cell: "2 155 643"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 1387.251
+    doc: ar
+    page: 79
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "1 387 251"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 19390.675
+    doc: ar
+    page: 79
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "19 390 675"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 9630.000
+    doc: ar
+    page: 79
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "9 630 000"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 2886.540
+    doc: p3
+    page: 4
+    label: "Hartes Kernkapital (CET1)"
+    cell: "2'886'540"
+    cell_unit: CHF 1000
+    note: "KM1 row 1, column a 31.12.2025"
+  rwa:
+    value: 13996.802
+    doc: p3
+    page: 4
+    label: "RWA"
+    cell: "13'996'802"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.2062
+    doc: p3
+    page: 4
+    label: "CET1-Quote (%)"
+    cell: "20.62%"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0781
+    doc: p3
+    page: 4
+    label: "Leverage Ratio, ausgedrückt als Tier 1 in Prozent des LRD"
+    cell: "7.81%"
+    cell_unit: "%"
+    manual_check: "KM1 row 14 label wraps over two lines with the numbers printed between them (line '14  7.81%  7.74%  7.61%'); 7.81% is column a 31.12.2025. Row 14b (without the exemption) also prints 7.81%."
+  hqla:
+    value: 5788.407
+    doc: p3
+    page: 4
+    label: "Zähler der LCR"
+    cell: "5'788'407"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, Q4 2025 simple average of monthly values (LIQ1 p. 30, Quartal 4 2025 weighted Total der HQLA 5'788'407; text p. 30)"
+  lcr:
+    value: 1.3724
+    doc: p3
+    page: 4
+    label: "LCR (%)"
+    cell: "137.24%"
+    cell_unit: "%"
+    note: "KM1 row 17, Q4 2025 average (LIQ1 p. 30 row 23, 137.24%)"
+  nsfr:
+    value: 1.325
+    doc: p3
+    page: 4
+    label: "Finanzierungsquote, NSFR (in %)"
+    cell: "132.50%"
+    cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Single-entity scope (Einzelinstitut, Offenlegung p. 3; no consolidated accounts): Bilanz per 31. Dezember 2025
+  (Geschäftsbericht 2025, PDF p. 79, printed p. 80, columns 2025 | 2024, in 1000 Franken) and KM1 (Offenlegung
+  2025, PDF p. 4, column a 31.12.2025, in 1000 Franken). Supervisory category 3 (AR PDF p. 87). pdftotext prints
+  an optional-content syntax warning for the Geschäftsbericht; text extracts fine.

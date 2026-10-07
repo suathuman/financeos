@@ -1,0 +1,152 @@
+bank_id: glkb
+name: Glarner Kantonalbank
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "Glarner Kantonalbank Geschäftsbericht 2025 (incl. Offenlegung gemäss OffV-FINMA)"
+    url: "https://glkb.ch/.dam/0743960e-3270-4bea-afac-3a861387b384/berichterstattung-geschaeftsbericht-2025-glkb.pdf?C350FA"
+    sha256: 9b051850c39016cd0368576fa909c6c54fa8c00568918c724a138bfdfec6e196
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 9156.897
+    doc: ar
+    page: 44
+    label: "Total Aktiven"
+    cell: "9’156’897"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 445.008
+    doc: ar
+    page: 49
+    label: "31. Dezember 2025"
+    cell: "445’008"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis, row 'Eigenkapital am 31. Dezember 2025' (label wraps; number on the second line), Total column; incl. Reserven für allgemeine Bankrisiken 82 000 and Periodenerfolg. The balance sheet has no equity subtotal."
+  liquid_assets:
+    value: 1629.894
+    doc: ar
+    page: 44
+    label: "Flüssige Mittel"
+    cell: "1’629’894"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 62.924
+    doc: ar
+    page: 44
+    label: "Forderungen gegenüber Banken"
+    cell: "62’924"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 757.435
+    doc: ar
+    page: 44
+    label: "Forderungen gegenüber Kunden"
+    cell: "757’435"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 6175.027
+    doc: ar
+    page: 44
+    label: "Hypothekarforderungen"
+    cell: "6’175’027"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 471.279
+    doc: ar
+    page: 44
+    label: "Finanzanlagen"
+    cell: "471’279"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 776.267
+    doc: ar
+    page: 44
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "776’267"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 4822.425
+    doc: ar
+    page: 44
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "4’822’425"
+    cell_unit: CHF 1000
+    note: "Excludes Kassenobligationen (142 044 TCHF, separate line)."
+  bonds_and_mortgage_bond_loans:
+    value: 2903.298
+    doc: ar
+    page: 44
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "2’903’298"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 431.508
+    doc: ar
+    page: 88
+    label: "Hartes Kernkapital (CET1)"
+    cell: "431’508"
+    cell_unit: CHF 1000
+    note: "KM1 row 1, column a 31.12.2025."
+  rwa:
+    value: 3603.344
+    doc: ar
+    page: 88
+    label: "4 RWA"
+    cell: "3’603’344"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.1198
+    doc: ar
+    page: 88
+    label: "CET1-Quote (%)"
+    cell: "11,98"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0572
+    doc: ar
+    page: 88
+    label: "Zentralbankguthaben"
+    cell: "5,72"
+    cell_unit: "%"
+    note: "KM1 row 14 'Leverage Ratio, ausgedrückt als Tier 1 in Prozent des LRD, einschliesslich der Auswirkung einer vorübergehenden Ausnahme von Zentralbankguthaben'; label wraps over three lines, number on the third."
+  hqla:
+    value: 1896.668
+    doc: ar
+    page: 89
+    label: "liquiden Aktiven (CHF)"
+    cell: "1’896’668"
+    cell_unit: CHF 1000
+    note: "KM1 row 15 'Zähler der LCR: Total der qualitativ hochwertigen, liquiden Aktiven (CHF)', label wraps; column a 31.12.2025 (Q4 2025; quarterly columns b-d also printed)."
+  lcr:
+    value: 1.7861
+    doc: ar
+    page: 89
+    label: "LCR (in %)"
+    cell: "178,61"
+    cell_unit: "%"
+    note: "KM1 row 17, column a 31.12.2025."
+  nsfr:
+    value: 1.2752
+    doc: ar
+    page: 89
+    label: "NSFR (in %)"
+    cell: "127,52"
+    cell_unit: "%"
+    note: "KM1 row 20, column a 31.12.2025."
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Single-entity (Stammhaus) scope: GLKB prepares no group accounts ("wegen Unwesentlichkeit"); KM1 (partial
+  disclosure under Art. 6 OffV-FINMA) is a section of the Geschäftsbericht 2025 (PDF pp. 88-89), so all
+  fields use doc 'ar'. Balance sheet: PDF p. 44 (Bilanz, in CHF 1'000, column 31.12.2025). Supervisory
+  category 4 (stated, GB p. 51). The related-party note (PDF p. 72) lists 'Gruppengesellschaften' with
+  liabilities of 535 TCHF; not extracted (the note does not split them into due from / to banks).

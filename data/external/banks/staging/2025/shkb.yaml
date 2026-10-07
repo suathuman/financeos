@@ -1,0 +1,158 @@
+bank_id: shkb
+name: Schaffhauser Kantonalbank
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "Schaffhauser Kantonalbank Geschäftsbericht 2025"
+    url: "https://image.shkb.ch/dynamic/noop/917dd356fd296aa60f6c223711f679d27ac03f17/geschaeftsbericht-shkb-2025-web.pdf"
+    sha256: c4c8f93efec17aebec61ce95db3c2a74fcb29a46a96f6190c26deeb6e92856cb
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "Schaffhauser Kantonalbank Offenlegung 2025"
+    url: "https://image.shkb.ch/dynamic/noop/906304b3849c8cab12fbe84a3de81a4934a992f2/offenlegung-2025-web.pdf"
+    sha256: f81d65dcdf5b44bb67ee3d85d79e8794a3252a16c45e8756e472199899b1163a
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 10636.605
+    doc: ar
+    page: 27
+    label: "Total Aktiven"
+    cell: "10'636'605"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 1252.505
+    doc: ar
+    page: 29
+    label: "Eigenkapital am 31.12.2025"
+    cell: "1'252'505"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis, column 'Total Eigenkapital' (incl. Reserven für allgemeine Bankrisiken 790 415 and Jahresgewinn); the balance sheet has no equity subtotal."
+  liquid_assets:
+    value: 1359.003
+    doc: ar
+    page: 27
+    label: "Flüssige Mittel"
+    cell: "1'359'003"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 41.693
+    doc: ar
+    page: 27
+    label: "Forderungen gegenüber Banken"
+    cell: "41'693"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 428.120
+    doc: ar
+    page: 27
+    label: "Forderungen gegenüber Kunden"
+    cell: "428'120"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 8191.923
+    doc: ar
+    page: 27
+    label: "Hypothekarforderungen"
+    cell: "8'191'923"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 552.323
+    doc: ar
+    page: 27
+    label: "Finanzanlagen"
+    cell: "552'323"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 126.117
+    doc: ar
+    page: 27
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "126'117"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 6189.658
+    doc: ar
+    page: 27
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "6'189'658"
+    cell_unit: CHF 1000
+    note: "Excludes Kassenobligationen (27 038 TCHF, separate line)."
+  bonds_and_mortgage_bond_loans:
+    value: 2934.000
+    doc: ar
+    page: 27
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "2'934'000"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 1211.121
+    doc: p3
+    page: 3
+    label: "Hartes Kernkapital (CET1)"
+    cell: "1'211'121"
+    cell_unit: CHF 1000
+    note: "KM1 row 1, column 31.12.2025 (in CHF 1'000)."
+  rwa:
+    value: 5473.273
+    doc: p3
+    page: 3
+    label: "4 RWA"
+    cell: "5'473'273"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.221
+    doc: p3
+    page: 3
+    label: "CET1-Quote"
+    cell: "22.1%"
+    cell_unit: "%"
+    note: "Printed with one decimal only."
+  leverage_ratio:
+    value: 0.111
+    doc: p3
+    page: 3
+    label: "Leverage Ratio (Kernkapital in % des Gesamtengagements)"
+    cell: "11.1%"
+    cell_unit: "%"
+    note: "KM1 row 14; printed with one decimal only."
+  hqla:
+    value: 1489.696
+    doc: p3
+    page: 3
+    label: "Zähler der LCR"
+    cell: "1'489'696"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, column 31.12.2025 (Q4 2025 value; quarterly columns 30.09/30.06/31.03.2025 also printed)."
+  lcr:
+    value: 1.307
+    doc: p3
+    page: 3
+    label: "LCR (in %)"
+    cell: "130.7%"
+    cell_unit: "%"
+    note: "KM1 row 17, column 31.12.2025."
+  nsfr:
+    value: 1.298
+    doc: p3
+    page: 3
+    label: "NSFR (in %)"
+    cell: "129.8%"
+    cell_unit: "%"
+    note: "KM1 row 20, column 31.12.2025."
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Single-entity scope: SHKB does not form a group ("Die Bank stellt weder einen Konzern dar ...", GB p. 17);
+  KM1 in the Offenlegung 2025 (PDF p. 3) is on the same basis. Balance sheet: Geschäftsbericht 2025, PDF
+  p. 27 (Bilanz, in CHF 1'000, column 31.12.2025). Supervisory category is not stated (inferred 4 from KM1
+  row 12a = 3.2 %).
