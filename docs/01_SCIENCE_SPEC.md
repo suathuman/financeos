@@ -118,7 +118,7 @@ fractions of a loan book; M in units of the systematic factor (sd 1).
   of the AI signal (5.5.1). `CreditShock.technology_profile()` gives the AI-signal channel each node's
   (sigma_i, rho_i, provider) after the realization (ADR-0035 pt 10).
 
-### 2.2 PD-bias channel (`credit.pdbias`, ADR-0052; implemented, ADR-0053, ADR-0054)
+### 2.2 PD-bias channel (`credit.pdbias`, ADR-0052; implemented, ADR-0053, ADR-0054; floors and requirement view ADR-0057, ADR-0058, ADR-0060)
 
 Status: design of 2026-10-06 (ADR-0052, scope ADR-0051 pt 2); constants and readings verified (ADR-0053);
 implemented 2026-10-06 (`credit.pdbias`, `engine.run`, ADR-0054; tests of ADR-0052 pt 13 pass: closed forms vs
@@ -210,29 +210,51 @@ bank, a what-if row). Rest-of-system nodes have no RWA (4.1) and no capital use.
   data are the bank's state under a calibrated model of its own technology (b = y = 0): RWA^v_i = rwa_i + sum_s
   EAD^IRB_is [RW_s(PD^v_is) - RW_s(PD^0_is)] for v in {rep, true}, PD^0_is = PD^rep_is at b = y = 0. In both
   anchorings RWA^true_i - RWA^rep_i = GAP_i.
-- Output floor (reported side only; truth has no floor): RWA^rep_i <- max(RWA^rep_i, f_OF RWA^SA_i), RWA^SA_i =
-  rwa_i - rwa_irb_i + sum_s sa_rw_s EAD^IRB_is; f_OF = `pd_bias.output_floor` = 0.725 (CAO Art. 45a), mortgage floor
-  `pd_bias.mortgage_floor` = 0.725 on the IRB mortgage risk weight (max(RW, f_m sa_rw_m), CAO Art. 77 para 2),
-  sa_rw_s = `pd_bias.sa_risk_weight.<s>` null until read (G127), rwa_irb_i = bank field `rwa_irb` (Pillar 3 OV1).
-  Applied only where RWA^rep is computed (`reference_data`; the reference PD floored alike so theta = 0 nests);
-  under `reported_data` the data already contain the floors binding at the reporting date and none is applied
-  again (ADR-0054 pt 4). A set floor with a null SA weight is refused.
-- Gap bound (ADR-0054 pt 5): risk weights are >= 0, so each view's gap against the data is bounded below by
-  -rwa_irb_i (the IRB part of the reported RWA; all of RWA under `irb_source: all`); flagged per run (G128).
+- Floors in both views (ADR-0057, implemented by ADR-0060 pts 3-6). The requirement a bank and its supervisor face
+  is floored whatever the PD. Book changes against the data: `reported_data` D^rep_is = 0, D^true_is = GAP part of
+  book s; `reference_data` D^v_is = EAD^IRB_is [RW_s(PD^v_is) - RW_s(PD^0_is)]. With the bank's book anchors
+  (P_is = pre-floor IRB RWA of the book, CR6 / CMS2 a; S_is = its SA-BIZ recalculation, CMS2 b; X_0i = RWA before
+  the output floor, KM1 4a; A_i = X_0i + CMS2 (d - c), the output-floor base):
+
+      B_m(D) = max(max(P_m + D, 0), f_m S_m),   B_c(D) = max(P_c + D, 0),
+      X_i(D) = X_0i + sum_s [B_s(D_s) - B_s(0)],   F_i(D) = max(X_i(D), f_OF,i A_i),
+      RWA^v_i (regulatory) = rwa_i + F_i(D^v_i) - F_i(0),   v in {rep, true}.
+
+  f_m = `pd_bias.mortgage_floor` (main 0.60, CAO Art. 148e let. a at 31.12.2025; rows 0.65 / 0.70 / 0.725 = Art. 77
+  para 2 final; null = off); f_OF,i = `pd_bias.output_floor`: `bank` (main: the bank's applied value, OV1 line 26;
+  banks without one `pd_bias.output_floor_default` = 0.725, CAO Art. 45a para 3 let. b), a number for every bank,
+  or null. So the reported view under `reported_data` is the data bit for bit, theta = 0 nests exactly, and a
+  mortgage increase reaches the requirement only above f_m S_m. Other IRB classes, floor adjustments booked on
+  corporate classes and SA lines are held at the data (ADR-0060 pt 3, G134). Banks without book anchors (SA banks
+  under `irb_source: all`): one book anchored at rwa with the total bound below, no sectoral floor, the output
+  floor with A_i = rwa where the bank is SA only. The theta = 0 reconstruction max(X_0 - OV1 5a + max(0, f_m S_m -
+  P_m), f_OF A) is compared with rwa in `data.build` (reported, never substituted; ADR-0060 pt 4).
+- Economic measure (diagnostic, ADR-0057 pt 4): RWA^v_i (economic) = rwa_i + sum_s D^v_is, no floor, gap bounded
+  below by -rwa_irb_i (all of RWA under `irb_source: all`; ADR-0054 pt 5): the `pd_pilot_v1` definition.
 - Ex-ante capital (ADR-0051 pt 2e, ADR-0053 pt 6), `pd_bias.capital_response`: `none` (main: t = 0 equity from
   the data); rows, only with `reference_data`: `constant_ratio` (sourced upper-bound behaviour: full adjustment)
   E_i <- E_i + E_i (RWA^rep_i - rwa_i) / rwa_i, and `partial_ratio` E_i <- E_i + k E_i (RWA^rep_i - rwa_i) / rwa_i
   with k = `pd_bias.partial_ratio` = 0.36 (Berrospide & Edge: one year of adjustment); the change moved to other
   liabilities (total assets and every asset line unchanged) [ASSUMPTION]; coded additively (a zero change returns
-  E_i exactly). The `concentration_addon` add-on is not implemented yet (add-on 0; policies task).
+  E_i exactly); RWA^rep is the regulatory reported RWA. The `concentration_addon` add-on is not implemented yet
+  (add-on 0; policies task).
 - RWA^rep_i and RWA^true_i are fixed over the horizon (as rwa, 4.1).
 - Triggers (ADR-0051 pt 2d), `pd_bias.trigger_view`: `reported` (main): solvency failure NW_i <= f_E RWA^rep_i
-  (4.2) and run trigger NW_i / RWA^rep_i < tau_run (5.4); `true` (row): RWA^true_i in both. The other view is
-  computed in every step as a diagnostic and never sets a flag.
+  (4.2) and run trigger NW_i / RWA^rep_i < tau_run (5.4); `true` (row): the regulatory RWA^true_i in both. The
+  other views are computed in every step as diagnostics and never set a flag.
 - Policy levers (Q3). `concentration_addon` (existing policy type, `cet1_addon_per_hhi`): adopter i's add-on
   addon_i = cet1_addon_per_hhi x PC (8.2), in-house banks 0; it is a buffer, not a minimum: it enters the
   requirement coverage (2.2.10) and the `constant_ratio` equity, never the failure rule. Output floor: f_OF swept.
   Provider diversity and adoption caps: `credit.providers`, alpha, `adoption_cap`.
+
+**2.2.5a Requirement view (diagnostic; ADR-0058, ADR-0060 pt 7).** r_i = bank field `capital_requirement`: the
+bank's disclosed total going-concern requirement (decimal of RWA; KM1 12e where only that is disclosed, flagged
+`capital_requirement_lower_bound`; missing -> the bank is left out and counted). `pd_bias.requirement_view`:
+`total_requirement` (main) or `minimum` (r_i = f_E for every bank; the Q-C row "requirement element off").
+TS^v_req(t) = sum_i max(0, r_i RWA^v_i - NW_i(t)) for v in {rep, true (regulatory)}; breach flags NW_i(t) <= r_i
+RWA^v_i after each step's clearing. Never a failure, run or loss input (the failure rule stays f_E, ADR-0051 pt 1).
+NW is model book equity, not regulatory total capital (ADR-0038 pt 6): distances to r_i are approximate; the
+disclosed headroom (`total_capital_ratio` - r_i) is reported next to them as a data fact.
 
 **2.2.6 Provisions (use `provisions`; off in the main specification; G119, G78).** Bank field `provision_basis`
 in {`expected_loss`, `incurred`}; missing -> `incurred` (the model PD moves no provision). For an expected-loss
@@ -272,6 +294,11 @@ draws (default_rng(seed)) and the 5.5.1 draws (spawn_key (1,)) are unchanged.
 - PG (provisions use on).
 - Requirement coverage CR = sum_i min(Req^pol_i, Req^true_i) / sum_i Req^true_i, Req^pol_i = (f_E + addon_i)
   RWA^rep_i (after the floor), Req^true_i = f_E RWA^true_i (sample banks with IRB coverage; undefined if none).
+- Every quantity above in the regulatory measure (main) and, with suffix `_econ`, in the economic measure (2.2.5).
+- Requirement view (2.2.5a): TS^v_req at t = 0 and T, HS_req = TS^true_req(T) - TS^rep_req(T), F_n_req_rep /
+  F_n_req_true (banks breaching r_i in that view at some step), DL_req_* (true r_i breaches, those never breached
+  in the reported view, summed lag), HB_min_undetected (banks breaching the true minimum with no reported breach of
+  r_i at or before that step), n_req_missing.
 No per-bank value is an output (Hard Rule 6, G52); group aggregates (adopters / in-house) only with >= 3 banks.
 
 **2.2.11 Invariants (tests, ADR-0052 pt 13).** Channel off -> every existing output bit for bit; main
@@ -280,7 +307,10 @@ specification on (`reported_data`, `reported` trigger, `none` capital response, 
 hidden quantity exactly 0; ADR-0007 (alpha = 0 -> rho_A irrelevant; sigma_A = sigma_H, rho_A = 0 -> alpha
 irrelevant) for every new outcome with the add-on at 0; RW_s nondecreasing in PD on [pd_floor, 0.2] [VERIFY
 the bound]; with all amplification channels and default costs off, L_sys = sum of direct credit losses also
-under `constant_ratio`.
+under `constant_ratio`. Floors (ADR-0060): a floor that does not bind is a no-op in both views; per floored book
+the regulatory true RWA <= max(economic, reported) (ADR-0057 pt 5; at the bank total only when the books' changes
+share a sign, else RWA^true_reg <= rwa + max(0, max(D_m, 0) + max(D_c, -P_c)), ADR-0060 pt 9); the economic measure equals
+the 2d3b9ac definition (golden file).
 
 ## 3. Adoption decision (P1) and social optimum
 
@@ -775,10 +805,12 @@ Experiment configs live in `experiments/configs/*.yaml`; the loader is the only 
   {reported_data, reference_data}, `trigger_view` {reported, true}, `capital_response` {none, partial_ratio,
   constant_ratio} (the last two only with reference_data, a config error otherwise), `partial_ratio` in (0, 1],
   `level_link` {independent, same, opposite}, `irb_source` {data, none, all}, `systematic_shift` in [0, 1),
-  `output_floor` and `mortgage_floor` in [0, 1] or null, `sa_risk_weight` {mortgage, corporate} > 0 or null, `irb`
+  `output_floor` (`bank`, a number in [0, 1], or null), `output_floor_default` in [0, 1], `mortgage_floor` in
+  [0, 1] or null, `requirement_view` {total_requirement, minimum} (ADR-0060), `irb`
   {confidence, mortgage_correlation in (0, 1); scaling_factor, corporate_maturity > 0; pd_floor in [0, 1)}, `limits`
-  {ccf, pd_cut}. All keys required; values pinned to assumptions.yml. Null keys (SA weights G127, limits G122) are
-  refused when a switched-on use needs them; `engine.run(..., irb=IRBCoverage)` needs the bank table's coverage.
+  {ccf, pd_cut}. All keys required; values pinned to assumptions.yml. Null keys (limits G122) are refused when a
+  switched-on use needs them; `engine.run(..., irb=IRBCoverage)` needs the bank table's coverage, book anchors and
+  requirements (`IRBCoverage.from_table`).
 - **Grids.** `grid:` maps parameter keys to non-empty lists of scalars. A key is a dotted path
   (`shock.type`) or a bare name: a bare name that is a top-level field refers to it, otherwise it must match
   exactly one nested scalar field (`rho_A` -> `credit.rho_A`); ambiguous or unknown keys are errors. Grid

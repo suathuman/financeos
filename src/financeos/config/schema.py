@@ -333,23 +333,6 @@ class PDBiasUses:
 
 
 @dataclass(frozen=True)
-class SARiskWeights:
-    """Standardised (SA-BIZ) risk weights of the two books, decimals; null = not read yet (G127). Needed only
-    where an output / mortgage floor is computed (ADR-0053 pt 3)."""
-
-    mortgage: float | None
-    corporate: float | None
-
-    _required_nullable = ("mortgage", "corporate")
-
-    def __post_init__(self) -> None:
-        for name in ("mortgage", "corporate"):
-            v = getattr(self, name)
-            if v is not None:
-                _check(v > 0, f"sa_risk_weight.{name} must be > 0, got {v}")
-
-
-@dataclass(frozen=True)
 class IRBConstants:
     """IRB risk-weight constants (spec 2.2.3; BCBS 2005, Basel III final as applied in Switzerland, ADR-0053
     pt 1): confidence 0.999, mortgage asset correlation 0.15, scaling factor 1.0 (Basel II row 1.06),
@@ -397,9 +380,12 @@ class PDBiasConfig:
     """PD-bias channel (spec 2.2, ADR-0052 pt 16, ADR-0053, ADR-0054). Main specification: anchor
     `reported_data`, trigger_view `reported`, capital_response `none`, level_link `independent`, irb_source
     `data`, systematic_shift 0 (rows 0.135 / 0.498, ADR-0053 pt 4). partial_ratio = share of the capital-ratio
-    gap closed in the `partial_ratio` row (0.36, Berrospide & Edge, ADR-0053 pt 6). output_floor /
-    mortgage_floor: 0.725 (CAO Art. 45a, 77; ADR-0053 pt 3), null = no floor; applied only where the reported
-    RWA is computed (`reference_data`, ADR-0054)."""
+    gap closed in the `partial_ratio` row (0.36, Berrospide & Edge, ADR-0053 pt 6). Floors in both views
+    (ADR-0057, ADR-0060): output_floor `bank` (each bank's applied value, OV1 line 26) / a number / null
+    (off), output_floor_default 0.725 (CAO Art. 45a; banks without an applied value), mortgage_floor 0.60 (CAO
+    Art. 148e let. a, 31.12.2025; rows 0.65 / 0.70 / 0.725) / null (off); SA equivalents come from the bank
+    table (CMS2). requirement_view: `total_requirement` (the bank's disclosed requirement, ADR-0058) or
+    `minimum` (f_E); diagnostic only."""
 
     uses: PDBiasUses
     anchor: Literal["reported_data", "reference_data"]
@@ -409,9 +395,10 @@ class PDBiasConfig:
     level_link: Literal["independent", "same", "opposite"]
     irb_source: Literal["data", "none", "all"]
     systematic_shift: float
-    output_floor: float | None
+    output_floor: float | Literal["bank"] | None
+    output_floor_default: float
     mortgage_floor: float | None
-    sa_risk_weight: SARiskWeights
+    requirement_view: Literal["total_requirement", "minimum"]
     irb: IRBConstants
     limits: PDLimits
 
@@ -420,9 +407,10 @@ class PDBiasConfig:
     def __post_init__(self) -> None:
         _unit("partial_ratio", self.partial_ratio, lo_open=True)
         _unit("systematic_shift", self.systematic_shift, hi_open=True)
+        _unit("output_floor_default", self.output_floor_default)
         for name in ("output_floor", "mortgage_floor"):
             v = getattr(self, name)
-            if v is not None:
+            if v is not None and v != "bank":
                 _unit(name, v)
         _check(self.capital_response == "none" or self.anchor == "reference_data",
                f"capital_response {self.capital_response!r} needs anchor reference_data (ADR-0052 pt 8)")

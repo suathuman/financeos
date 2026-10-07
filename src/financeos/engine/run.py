@@ -378,10 +378,26 @@ class PDBiasResult:
     trigger_view: str
 
 
-PD_OUTCOMES = ("RG", "RG_share", "TS_rep_0", "TS_true_0", "TS_rep_T", "TS_true_T", "HS", "F_n_true",
-               "F_a_true", "HF", "F_n_rep_view", "DL_true_breaches", "DL_never_reported", "DL_lag_sum", "PG",
-               "Req_true", "Req_uncovered", "dE", "n_irb", "RG_A", "RG_H", "HS_A", "HS_H", "n_irb_A",
-               "n_irb_H", "n_rwa_true_nonpos", "n_gap_bound")
+PD_BASE = ("RG", "RG_share", "TS_rep_0", "TS_true_0", "TS_rep_T", "TS_true_T", "HS", "F_n_true", "F_a_true",
+           "HF", "F_n_rep_view", "DL_true_breaches", "DL_never_reported", "DL_lag_sum", "Req_true",
+           "Req_uncovered", "RG_A", "RG_H", "HS_A", "HS_H", "n_rwa_true_nonpos", "n_gap_bound")
+PD_SHARED = ("PG", "dE", "n_irb", "n_irb_A", "n_irb_H")
+PD_REQUIREMENT = ("TS_req_rep_0", "TS_req_true_0", "TS_req_rep_T", "TS_req_true_T", "HS_req", "F_n_req_rep",
+                  "F_n_req_true", "DL_req_true_breaches", "DL_req_never_reported", "DL_req_lag_sum",
+                  "HB_min_undetected", "n_req", "n_req_missing")
+ECON = "_econ"
+# regulatory measure under the existing names (ADR-0057 pt 4), economic with suffix _econ, requirement view
+PD_OUTCOMES = (*PD_BASE, *PD_SHARED, *(f"{k}{ECON}" for k in PD_BASE), *PD_REQUIREMENT)
+
+
+def breach_flags(nw_path: np.ndarray, bank: np.ndarray, threshold: np.ndarray) -> np.ndarray:
+    """(steps, n): sample bank i breaches NW_i(t) <= threshold_i after the step-t clearing (NaN threshold ->
+    no breach)."""
+    return np.asarray(bank & (nw_path <= threshold))
+
+
+def _nw_path(records: tuple[StepRecord, ...], n: int) -> np.ndarray:
+    return np.array([r.net_worth for r in records]).reshape(len(records), n)
 
 
 def _first_step(flags: np.ndarray) -> np.ndarray:
@@ -498,62 +514,102 @@ class RunResult:
             out[f"price_{name}"] = float(self.price_path[-1, k])
         return out
 
-    def pd_outcomes(self) -> dict[str, float]:
-        """PD-bias outcomes (spec 2.2.10, names in PD_OUTCOMES; ADR-0054), {} with the channel off. RG = sum
-        f_E (RWA^true - RWA^rep) (CHF mn), RG_share = sum (RWA^true - RWA^rep) / sum RWA^rep; TS^v at t = 0
-        and T = sum max(0, f_E RWA^v - NW); HS = TS^true(T) - TS^rep(T); F_n_true / F_a_true: banks failed in
-        the run or breaching the true minimum at some step; HF = F_n_true - F_n; F_n_rep_view: the same for
-        the reported view; DL_*: true breaches, those never breached in the reported view, and the summed lag
-        (first reported - first true step) over the others; PG = sum (P^true - P^rep) (0 with the use off);
-        Req_true / Req_uncovered: sum over IRB banks of f_E RWA^true and of max(0, f_E RWA^true - f_E RWA^rep)
-        (requirement coverage CR = 1 - Req_uncovered / Req_true; add-on 0, Q3 policies later); dE: total
-        capital-response equity change; n_irb: banks with IRB coverage. Group values (A = adopters, H =
-        in-house) with the number of IRB banks behind them: suppressed below 3 when reported (G52)."""
+    def pd_outcomes(self, views: CapitalViews | None = None) -> dict[str, float]:
+        """PD-bias outcomes (spec 2.2.10, names in PD_OUTCOMES; ADR-0054, ADR-0060), {} with the channel off.
+
+        views: the run's own views (default) or another configuration's views of the same run, valid when the
+        run's state is untouched by the channel (a main view; ADR-0060 pt 10). Breach flags come from the
+        recorded net-worth path. Regulatory measure (floors in both views, ADR-0057) under the plain names,
+        economic measure with suffix `_econ`. RG = sum f_E (RWA^true - RWA^rep) (CHF mn), RG_share = sum
+        (RWA^true - RWA^rep) / sum RWA^rep; TS^v at t = 0 and T = sum max(0, f_E RWA^v - NW); HS = TS^true(T)
+        - TS^rep(T); F_n_true / F_a_true: banks failed in the run or breaching the true minimum at some step;
+        HF = F_n_true - F_n; F_n_rep_view: the same for the reported view; DL_*: true breaches, those never
+        breached in the reported view, and the summed lag (first reported - first true step) over the others;
+        PG = sum (P^true - P^rep) (0 with the use off); Req_true / Req_uncovered: sum over IRB banks of f_E
+        RWA^true and of max(0, f_E RWA^true - f_E RWA^rep); dE: total capital-response equity change; n_irb:
+        banks with IRB coverage. Group values (A = adopters, H = in-house) with the number of IRB banks behind
+        them: suppressed below 3 when reported (G52). Requirement view (ADR-0058, regulatory views, banks with
+        r_i): TS_req at t = 0 and T, HS_req, F_n_req_* (banks breaching r_i in that view), DL_req_*,
+        HB_min_undetected (banks with r_i: true breach of f_E without a reported breach of r_i at or before
+        that step), n_req / n_req_missing."""
         pb = self.pd_bias
         if pb is None:
             return {}
-        v, f = pb.views, pb.f_e
+        v = pb.views if views is None else views
+        f = pb.f_e
         bank = np.asarray(self.is_bank, bool)
-        rep = np.where(bank, v.rwa_rep, 0.0)
-        tru = np.where(bank, v.rwa_true, 0.0)
-
-        def ts(rwa: np.ndarray, nw: np.ndarray) -> np.ndarray:
-            return np.where(bank, np.maximum(0.0, f * rwa - nw), 0.0)
-
-        ts_rep_t, ts_true_t = ts(rep, self.net_worth), ts(tru, self.net_worth)
-        first_rep, first_true = _first_step(pb.breach_rep), _first_step(pb.breach_true)
+        nw_path = _nw_path(self.records, len(bank))
         failed = self.failed & bank
-        true_set = failed | (first_true > 0)
-        rep_set = failed | (first_rep > 0)
         a = self.initial_total_assets
-        both = (first_true > 0) & (first_rep > 0)
         irb = v.irb_bank & bank
-        req_t = f * tru
-        unc = np.where(irb, np.maximum(0.0, req_t - f * rep), 0.0)
+        adopt = np.asarray(v.adopter, bool) & bank
+        house = bank & ~adopt
+
+        def ts(rwa: np.ndarray, nw: np.ndarray, r: Any = f) -> np.ndarray:
+            return np.where(bank, np.maximum(0.0, r * rwa - nw), 0.0)
+
+        def measure(rep_v: np.ndarray, tru_v: np.ndarray, bound: np.ndarray
+                    ) -> tuple[dict[str, float], np.ndarray]:
+            rep = np.where(bank, rep_v, 0.0)
+            tru = np.where(bank, tru_v, 0.0)
+            ts_rep_t, ts_true_t = ts(rep, self.net_worth), ts(tru, self.net_worth)
+            first_rep = _first_step(breach_flags(nw_path, bank, f * rep))
+            first_true = _first_step(breach_flags(nw_path, bank, f * tru))
+            true_set = failed | (first_true > 0)
+            rep_set = failed | (first_rep > 0)
+            both = (first_true > 0) & (first_rep > 0)
+            req_t = f * tru
+            unc = np.where(irb, np.maximum(0.0, req_t - f * rep), 0.0)
+            rg_i = f * (tru - rep)
+            hs_i = ts_true_t - ts_rep_t
+            return {"RG": float(rg_i.sum()), "RG_share": float((tru - rep).sum() / rep.sum()),
+                    "TS_rep_0": float(ts(rep, pb.net_worth_0).sum()),
+                    "TS_true_0": float(ts(tru, pb.net_worth_0).sum()),
+                    "TS_rep_T": float(ts_rep_t.sum()), "TS_true_T": float(ts_true_t.sum()),
+                    "HS": float(ts_true_t.sum() - ts_rep_t.sum()),
+                    "F_n_true": float(true_set.sum()), "F_a_true": float(a[true_set].sum() / a[bank].sum()),
+                    "HF": float(true_set.sum() - self.n_failed), "F_n_rep_view": float(rep_set.sum()),
+                    "DL_true_breaches": float((first_true > 0).sum()),
+                    "DL_never_reported": float(((first_true > 0) & (first_rep < 0)).sum()),
+                    "DL_lag_sum": float((first_rep - first_true)[both].sum()),
+                    "Req_true": float(req_t[irb].sum()), "Req_uncovered": float(unc.sum()),
+                    "RG_A": float(rg_i[adopt].sum()), "RG_H": float(rg_i[house].sum()),
+                    "HS_A": float(hs_i[adopt].sum()), "HS_H": float(hs_i[house].sum()),
+                    "n_rwa_true_nonpos": float((bank & ~(tru > 0)).sum()),
+                    "n_gap_bound": float((np.asarray(bound) & bank).sum())}, first_true
+
+        reg, first_true = measure(v.rwa_rep, v.rwa_true, v.gap_bound)
+        econ, _ = measure(v.rwa_rep_econ, v.rwa_true_econ, v.gap_bound_econ)
         pg = 0.0
         if not np.all(np.isnan(v.provision_true)):
             pg = float(np.nansum(v.provision_true - v.provision_rep))
-        adopt = np.asarray(v.adopter, bool) & bank
-        house = bank & ~adopt
-        rg_i = f * (tru - rep)
-        hs_i = ts_true_t - ts_rep_t
-        return {"RG": float(rg_i.sum()), "RG_share": float((tru - rep).sum() / rep.sum()),
-                "TS_rep_0": float(ts(rep, pb.net_worth_0).sum()),
-                "TS_true_0": float(ts(tru, pb.net_worth_0).sum()),
-                "TS_rep_T": float(ts_rep_t.sum()), "TS_true_T": float(ts_true_t.sum()),
-                "HS": float(ts_true_t.sum() - ts_rep_t.sum()),
-                "F_n_true": float(true_set.sum()), "F_a_true": float(a[true_set].sum() / a[bank].sum()),
-                "HF": float(true_set.sum() - self.n_failed), "F_n_rep_view": float(rep_set.sum()),
-                "DL_true_breaches": float((first_true > 0).sum()),
-                "DL_never_reported": float(((first_true > 0) & (first_rep < 0)).sum()),
-                "DL_lag_sum": float((first_rep - first_true)[both].sum()),
-                "PG": pg, "Req_true": float(req_t[irb].sum()), "Req_uncovered": float(unc.sum()),
-                "dE": float(v.equity_change.sum()), "n_irb": float(irb.sum()),
-                "RG_A": float(rg_i[adopt].sum()), "RG_H": float(rg_i[house].sum()),
-                "HS_A": float(hs_i[adopt].sum()), "HS_H": float(hs_i[house].sum()),
-                "n_irb_A": float((irb & adopt).sum()), "n_irb_H": float((irb & house).sum()),
-                "n_rwa_true_nonpos": float((bank & ~(tru > 0)).sum()),
-                "n_gap_bound": float((np.asarray(v.gap_bound) & bank).sum())}
+        shared = {"PG": pg, "dE": float(v.equity_change.sum()), "n_irb": float(irb.sum()),
+                  "n_irb_A": float((irb & adopt).sum()), "n_irb_H": float((irb & house).sum())}
+        # requirement view (ADR-0058; diagnostic thresholds r_i on the regulatory views)
+        r = np.asarray(v.requirement, dtype=float)
+        has_r = bank & np.isfinite(r)
+        rr = np.where(has_r, r, np.nan)
+        rep = np.where(bank, v.rwa_rep, 0.0)
+        tru = np.where(bank, v.rwa_true, 0.0)
+
+        def ts_req(rwa: np.ndarray, nw: np.ndarray) -> float:
+            return float(np.where(has_r, np.maximum(0.0, np.nan_to_num(rr) * rwa - nw), 0.0).sum())
+
+        fr_rep = _first_step(breach_flags(nw_path, has_r, rr * rep))
+        fr_true = _first_step(breach_flags(nw_path, has_r, rr * tru))
+        both = (fr_true > 0) & (fr_rep > 0)
+        undetected = has_r & (first_true > 0) & ((fr_rep < 0) | (fr_rep > first_true))
+        req = {"TS_req_rep_0": ts_req(rep, pb.net_worth_0), "TS_req_true_0": ts_req(tru, pb.net_worth_0),
+               "TS_req_rep_T": ts_req(rep, self.net_worth), "TS_req_true_T": ts_req(tru, self.net_worth)}
+        req["HS_req"] = req["TS_req_true_T"] - req["TS_req_rep_T"]
+        req.update({"F_n_req_rep": float((fr_rep > 0).sum()), "F_n_req_true": float((fr_true > 0).sum()),
+                    "DL_req_true_breaches": float((fr_true > 0).sum()),
+                    "DL_req_never_reported": float(((fr_true > 0) & (fr_rep < 0)).sum()),
+                    "DL_req_lag_sum": float((fr_rep - fr_true)[both].sum()),
+                    "HB_min_undetected": float(undetected.sum()), "n_req": float(has_r.sum()),
+                    "n_req_missing": float((bank & ~np.isfinite(r)).sum())})
+        out = {**reg, **shared, **{f"{k}{ECON}": x for k, x in econ.items()}, **req}
+        return {k: out[k] for k in PD_OUTCOMES}
 
 
 # --- the loop ----------------------------------------------------------------------------------------------
@@ -705,8 +761,6 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
     failure_step = np.full(n, -1, dtype=int)
     deadweight_total = 0.0
     stationary = False
-    breach_rep: list[np.ndarray] = []
-    breach_true: list[np.ndarray] = []
     for t in range(1, params.steps + 1):
         lend = s.is_bank & ~s.failed  # lending set: not failed at the start of the step (ADR-0034)
         # (a) direct credit losses of this step
@@ -759,11 +813,6 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
         dw = deadweight_costs(a0, chk.newly_failed, params.deadweight_rate or 0.0,
                               enabled=params.default_costs)
         s = apply_failures(s, chk)
-        if views is not None:  # diagnostic breach flags of both views (spec 2.2.10)
-            nw = post.net_worth
-            bank = s.is_bank
-            breach_rep.append(bank & (nw <= params.solvency_threshold * np.where(bank, views.rwa_rep, 0.0)))
-            breach_true.append(bank & (nw <= params.solvency_threshold * np.where(bank, views.rwa_true, 0.0)))
         failure_step = np.where(chk.newly_failed, t, failure_step)
         deadweight_total += float(dw.sum())
         prices.append(s.prices.copy())
@@ -821,10 +870,15 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
         inputs = manifest["inputs"]
         assert isinstance(inputs, dict)
         inputs["irb_coverage_sha256"] = digest(irb.share, irb.rwa_irb, str(irb.provision_basis))
-        pd_record = PDBiasResult(views=views, net_worth_0=_ro(base.net_worth),
-                                 breach_rep=_ro(np.array(breach_rep).reshape(len(records), n), bool),
-                                 breach_true=_ro(np.array(breach_true).reshape(len(records), n), bool),
-                                 f_e=params.solvency_threshold, trigger_view=pdp.trigger_view)
+        # diagnostic breach flags (spec 2.2.10) after each step's clearing, from the recorded net worth (the
+        # same arrays and comparison as in the loop; ADR-0060 pt 11)
+        nw_path = _nw_path(tuple(records), n)
+        bank = s0.is_bank
+        f = params.solvency_threshold
+        b_rep = breach_flags(nw_path, bank, f * np.where(bank, views.rwa_rep, 0.0))
+        b_true = breach_flags(nw_path, bank, f * np.where(bank, views.rwa_true, 0.0))
+        pd_record = PDBiasResult(views=views, net_worth_0=_ro(base.net_worth), breach_rep=_ro(b_rep, bool),
+                                 breach_true=_ro(b_true, bool), f_e=f, trigger_view=pdp.trigger_view)
     return RunResult(
         labels=s.labels, node_type=s.node_type, asset_classes=s.asset_classes, is_bank=_ro(s.is_bank, bool),
         loss=loss, direct_credit_loss=float(s.cum_credit_loss.sum()), mtm_loss=float(s.cum_mtm_loss.sum()),

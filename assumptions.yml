@@ -69,9 +69,12 @@ pd_bias:                                # spec 2.2, ADR-0052 pt 16, ADR-0053; ea
     scaling_factor: 1.0                 # d424 p. 2 fn 3: the 1.06 "will no longer apply" (ADR-0053 pt 1); row 1.06
     corporate_maturity: 2.5             # F-IRB effective maturity, Basel II para 318
     pd_floor: 0.0005                    # d424 paras 68, 121 (CRE32.4, CRE32.58); Basel II row 0.0003
-  output_floor: 0.725                   # CAO Art. 45a para 3 let. b; phase-in 0.60 / 0.65 / 0.70 (Art. 148e)
-  mortgage_floor: 0.725                 # CAO Art. 77 para 2 (72.5% of SA-BIZ on IRB Swiss mortgages)
-  sa_risk_weight: {mortgage: null, corporate: null}   # CAO annexes not read yet (G127)
+  output_floor: bank                    # each IRB bank's applied value, OV1 line 26 (ADR-0057 pt 3, ADR-0060)
+  output_floor_rows: [0.725]            # CAO Art. 45a para 3 let. b (final value for every bank)
+  output_floor_default: 0.725           # CAO Art. 45a para 3 let. b; banks without an applied value
+  mortgage_floor: 0.60                  # CAO Art. 148e let. a: 60% from 1.1.2025 (the reporting date's value)
+  mortgage_floor_rows: [0.65, 0.70, 0.725]   # Art. 148e let. b, c (2026, 2027); Art. 77 para 2 final 72.5%
+  requirement_view: total_requirement   # ADR-0058; Q-C row minimum (f_E)
   systematic_shift: 0.0                 # main; rows 0.135 / 0.498 (Behn et al. JF 2022 Table II, ADR-0053 pt 4)
   systematic_shift_rows: [0.135, 0.498]
   partial_ratio: 0.36                   # Berrospide & Edge FEDS 2010-44 p. 12, 36% per year (ADR-0053 pt 6)

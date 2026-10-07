@@ -87,16 +87,59 @@ class PDCell:
     seconds: float
 
 
+DIAG_KEYS = frozenset({("pd_bias", "mortgage_floor"), ("pd_bias", "output_floor"),
+                       ("pd_bias", "output_floor_default"), ("pd_bias", "requirement_view")})
+
+
+def _leaf_diff(a: Any, b: Any, path: tuple[str, ...] = ()) -> set[tuple[str, ...]]:
+    if isinstance(a, Mapping) and isinstance(b, Mapping):
+        out: set[tuple[str, ...]] = set()
+        for k in set(a) | set(b):
+            out |= _leaf_diff(a.get(k), b.get(k), (*path, str(k)))
+        return out
+    return set() if a == b else {path}
+
+
 def cells_of(cfg: ExperimentConfig) -> list[tuple[str, GridCell]]:
-    """(variant name, cell) for every variant's sweep, in config order."""
+    """(variant name, cell) for every variant that runs (no `diagnostic_of`), in config order."""
     out = []
     for v in cfg.variants:
-        out += [(v.name, c) for c in expand_variant(cfg, v)]
+        if v.diagnostic_of is None:
+            out += [(v.name, c) for c in expand_variant(cfg, v)]
     if not out:
         raise ValueError("the PD pilot config needs variants with sweeps")
     nets = {c.config.network for _, c in out}
     if len(nets) != 1 or len({c.config.seeds for _, c in out}) != 1:
         raise ValueError("every cell must share the network section and the seed count (paired cells)")
+    return out
+
+
+def diagnostics_of(cfg: ExperimentConfig) -> dict[str, list[Any]]:
+    """parent variant -> its diagnostic variants (ADR-0060 pt 10). A diagnostic variant may differ from its
+    parent only in DIAG_KEYS and must have the same sweep; every parent cell must be a main view (reported
+    data, reported trigger, no capital response, channel on), so the state is untouched and the loss path is
+    the parent's."""
+    from financeos.credit.pdbias import PDBiasParams
+
+    out: dict[str, list[Any]] = {}
+    by = {v.name: v for v in cfg.variants}
+    for v in cfg.variants:
+        if v.diagnostic_of is None:
+            continue
+        parent = by[v.diagnostic_of]
+        extra = _leaf_diff(v.raw, parent.raw) - DIAG_KEYS
+        if extra:
+            allowed = sorted(".".join(x) for x in DIAG_KEYS)
+            raise ValueError(f"diagnostic variant {v.name!r} differs from {parent.name!r} in "
+                             f"{sorted('.'.join(x) for x in extra)}: only {allowed}")
+        if v.sweep != parent.sweep:
+            raise ValueError(f"diagnostic variant {v.name!r} needs the sweep of {parent.name!r}")
+        for c in expand_variant(cfg, parent):
+            pc = c.config
+            if not pc.channels.pd_bias or not PDBiasParams.from_config(pc, 0.08).main_view:
+                raise ValueError(f"diagnostic variant {v.name!r}: parent {parent.name!r} is not a main view "
+                                 "(reported data, reported trigger, no capital response, channel on)")
+        out.setdefault(parent.name, []).append(v)
     return out
 
 
@@ -112,11 +155,69 @@ def _pc_metric(r: RunResult, shock: ShockInput) -> float:
     return pc_from_realization(z, r.initial_total_assets, r.is_bank, shock.params.providers).value  # type: ignore[attr-defined]
 
 
-def _run_one(index: int, variant: str, params: dict[str, Any], config: ModelConfig) -> PDCell:
+def run_cell_diagnostics(config: ModelConfig, diag_configs: Sequence[ModelConfig], state: Any,
+                         networks: Mapping[str, Any], seeds: Sequence[int], *, irb: Any,
+                         data_hashes: Mapping[str, str] | None = None) -> tuple[CellRuns, list[CellRuns]]:
+    """One parent cell (a main view) run over every seed and network, plus the PD outcomes of each diagnostic
+    configuration computed from the same runs (`RunResult.pd_outcomes(views=...)`; ADR-0060 pt 10). Every
+    non-PD outcome and PC of a diagnostic cell are the parent's, by construction."""
+    from financeos.credit.pdbias import PDBiasParams, capital_views
+    from financeos.engine.run import run, with_network
+    from financeos.metrics.outcomes import CreditShock, outcome_vector
+
+    names = tuple(networks)
+    rows: list[list[dict[str, float]]] = []
+    drows: list[list[list[dict[str, float]]]] = [[] for _ in diag_configs]
+    digests: dict[str, str] = {}
+    state_digest: str | None = None
+    system_assets = float("nan")
+    s0 = with_network(state, networks[names[0]])
+    for seed in seeds:
+        shock = CreditShock.from_config(config)
+        row: list[dict[str, float]] = []
+        drow: list[list[dict[str, float]]] = [[] for _ in diag_configs]
+        dviews = None
+        for name in names:
+            r = run(config, state, networks[name], shock, seed, data_hashes=data_hashes, irb=irb)
+            vec = outcome_vector(r)
+            vec["PC"] = float(_pc_metric(r, shock))
+            row.append(vec)
+            if dviews is None:  # t = 0 quantities: the same for every network of the seed
+                assert r.pd_bias is not None and shock.realization is not None
+                dviews = [capital_views(PDBiasParams.from_config(dc, r.pd_bias.f_e), shock.params,
+                                        shock.realization, s0, irb, seed) for dc in diag_configs]
+            for k, v in enumerate(dviews):
+                drow[k].append({**vec, **r.pd_outcomes(views=v)})
+            digests.setdefault(name, r.manifest["inputs"]["network_sha256"])
+            state_digest = r.manifest["inputs"]["state_sha256"]
+            system_assets = float(np.sum(r.initial_total_assets))
+        rows.append(row)
+        for k in range(len(diag_configs)):
+            drows[k].append(drow[k])
+
+    def cell(rs: list[list[dict[str, float]]]) -> CellRuns:
+        keys = list(rs[0][0])
+        values = {key: np.array([[x[key] for x in rs[i]] for i in range(len(seeds))]) for key in keys}
+        return CellRuns(seeds=tuple(seeds), networks=names, values=values, system_assets=system_assets,
+                        network_digests=dict(digests), state_digest=state_digest)
+
+    return cell(rows), [cell(d) for d in drows]
+
+
+def _run_one(index: int, variant: str, params: dict[str, Any], config: ModelConfig,
+             diags: Sequence[tuple[int, str, ModelConfig]] = ()) -> list[PDCell]:
     from financeos.metrics.outcomes import run_cell
 
     state, networks, seeds, coverage, hashes = _CTX[0]
     t0 = time.perf_counter()
+    if diags:
+        main, dcells = run_cell_diagnostics(config, [d[2] for d in diags], state, networks, seeds,
+                                            irb=coverage, data_hashes=hashes)
+        sec = time.perf_counter() - t0
+        out = [PDCell(index=index, variant=variant, params=dict(params), runs=main, seconds=sec)]
+        out += [PDCell(index=i, variant=v, params=dict(params), runs=c, seconds=0.0)
+                for (i, v, _), c in zip(diags, dcells, strict=True)]
+        return out
     runs = run_cell(
         config,
         state,
@@ -126,21 +227,32 @@ def _run_one(index: int, variant: str, params: dict[str, Any], config: ModelConf
         data_hashes=hashes,
         irb=coverage if config.channels.pd_bias else None,
     )
-    return PDCell(
-        index=index, variant=variant, params=dict(params), runs=runs, seconds=time.perf_counter() - t0
-    )
+    return [PDCell(index=index, variant=variant, params=dict(params), runs=runs,
+                   seconds=time.perf_counter() - t0)]
 
 
 def execute(
     cfg: ExperimentConfig, *, workers: int
 ) -> tuple[list[PDCell], Mapping[str, np.ndarray], tuple[int, ...], float, dict[str, str]]:
-    """Run every cell; returns (cells, networks, seeds, wall seconds, data hashes)."""
+    """Run every cell (diagnostic variants from their parents' runs); returns (cells, networks, seeds, wall
+    seconds, data hashes)."""
     from financeos.experiments.runner import load_coverage, load_state
 
     st = cfg.settings
     if st is None:
         raise ValueError("the config has no `experiment:` section")
     todo = cells_of(cfg)
+    diag = diagnostics_of(cfg)
+    n_full = len(todo)
+    jobs: list[tuple[int, str, dict[str, Any], ModelConfig, list[tuple[int, str, ModelConfig]]]] = []
+    nxt = n_full
+    for i, (v, c) in enumerate(todo):
+        ds = []
+        for dv in diag.get(v, []):
+            dc = next(g for g in expand_variant(cfg, dv) if g.params == c.params)
+            ds.append((nxt, dv.name, dc.config))
+            nxt += 1
+        jobs.append((i, v, c.params, c.config, ds))
     model = todo[0][1].config
     state, hashes = load_state(model)
     coverage = load_coverage()
@@ -150,14 +262,14 @@ def execute(
     t0 = time.perf_counter()
     if workers == 1:
         _init(ctx)
-        out = [_run_one(i, v, c.params, c.config) for i, (v, c) in enumerate(todo)]
+        out = [c for j in jobs for c in _run_one(*j)]
     else:
         method = "fork" if "fork" in mp.get_all_start_methods() else "spawn"
         with ProcessPoolExecutor(
             max_workers=workers, mp_context=mp.get_context(method), initializer=_init, initargs=(ctx,)
         ) as pool:
-            futs = [pool.submit(_run_one, i, v, c.params, c.config) for i, (v, c) in enumerate(todo)]
-            out = [f.result() for f in futs]
+            futs = [pool.submit(_run_one, *j) for j in jobs]
+            out = [c for f in futs for c in f.result()]
     return sorted(out, key=lambda c: c.index), networks, seeds, time.perf_counter() - t0, dict(hashes)
 
 
@@ -182,6 +294,7 @@ def write_raw(
         {
             "index": c.index,
             "variant": c.variant,
+            "diagnostic_of": next(x for x in cfg.variants if x.name == c.variant).diagnostic_of,
             "params": c.params,
             "seconds": c.seconds,
             "config": dataclasses.asdict(_config_of(cfg, c)),

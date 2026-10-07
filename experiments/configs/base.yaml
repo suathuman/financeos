@@ -50,9 +50,10 @@ pd_bias:
   level_link: independent        # rows: same, opposite (ADR-0052 pt 3)
   irb_source: data               # missing flag -> standardised; rows: none, all (ADR-0052 pt 9, ADR-0053 pt 2)
   systematic_shift: 0.0          # rows 0.135 / 0.498: Behn et al. Table II (ADR-0053 pt 4)
-  output_floor: 0.725            # CAO Art. 45a(3)(b); phase-in rows 0.60 / 0.65 / 0.70 (Art. 148e)
-  mortgage_floor: 0.725          # CAO Art. 77(2): IRB Swiss mortgages >= 72.5% of SA-BIZ (ADR-0053 pt 3)
-  sa_risk_weight: {mortgage: null, corporate: null}   # SA-BIZ weights not read yet (G127): floors refused
+  output_floor: bank             # each IRB bank's applied value, OV1 line 26 (ADR-0057 pt 3, ADR-0060); row 0.725
+  output_floor_default: 0.725    # CAO Art. 45a(3)(b): banks without an applied value (SA banks, irb_source all)
+  mortgage_floor: 0.60           # CAO Art. 148e let. a (31.12.2025); rows 0.65 / 0.70 / 0.725 = Art. 77(2) final
+  requirement_view: total_requirement   # diagnostic threshold r_i (ADR-0058); Q-C row: minimum (f_E)
   irb: {confidence: 0.999, mortgage_correlation: 0.15, scaling_factor: 1.0, corporate_maturity: 2.5,
         pd_floor: 0.0005}        # BCBS 2005; Basel III final (d424) as in CAO Art. 77(5) (ADR-0053 pt 1)
   limits: {ccf: null, pd_cut: null}   # no source (G122): the limits use is refused

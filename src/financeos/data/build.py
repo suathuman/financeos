@@ -13,6 +13,7 @@ babilhypisdpua, bastrbwa, verzbankenkonzern).
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import math
@@ -43,6 +44,16 @@ from financeos.data.snb import (
     ListedBank,
     load_cube,
     verify_snapshot,
+)
+from financeos.data.floors import (
+    FLOOR_FIELDS,
+    REQUIREMENT_FIELDS,
+    FloorDataError,
+    cross_checks,
+    floor_fields,
+    load_capital_requirements,
+    load_irb_floor,
+    theta_zero_reconciliation,
 )
 from financeos.network.reconstruct import IntragroupPosition, InterbankMarginals, interbank_marginals
 
@@ -87,13 +98,15 @@ VALUE_FIELDS = ("total_assets", "equity", "cet1_ratio", "rwa", "hqla", "lcr", "n
                 "cet1_capital", "leverage_ratio")
 # PD-bias channel fields (spec 2.2.4, 2.2.6; ADR-0052 pts 9-10, ADR-0053 pts 2, 5; ADR-0054)
 IRB_FIELDS = ("irb_share_mortgage", "irb_share_corporate", "rwa_irb", "provision_basis")
-STATUS_FIELDS = VALUE_FIELDS + ("mortgage_by_region",) + IRB_FIELDS
+# Floors and requirement (ADR-0057, ADR-0058, ADR-0060 pt 1; data.floors)
+STATUS_FIELDS = VALUE_FIELDS + ("mortgage_by_region",) + IRB_FIELDS + FLOOR_FIELDS + REQUIREMENT_FIELDS
 COLUMNS = ("node_type", "bank_id", "label_public", "group", "snb_category", "scope", "snapshot_date",
            "total_assets", "equity", "cet1_ratio", "rwa", "hqla", "lcr", "nsfr", "mortgages",
            "mortgage_by_region", "corporate_loans", "securities", "interbank_assets", "interbank_liabilities",
            "deposits_retail", "deposits_wholesale", "customer_deposits", "liquid_assets", "cet1_capital",
            "leverage_ratio", "irb_approach", "irb_share_mortgage", "irb_share_corporate", "rwa_irb",
-           "provision_basis", "field_status", "imputed_fields")
+           "provision_basis", *FLOOR_FIELDS, *REQUIREMENT_FIELDS, "capital_requirement_lower_bound",
+           "field_status", "imputed_fields")
 IRB_APPROACHES = ("irb", "sa_only", "unknown")  # ADR-0053 pt 2; unknown -> standardised (ADR-0052 pt 9)
 # G127: per-bank provision basis not read yet; RelV-FINMA Art. 25 mapping in ADR-0053 pt 5. Until read, every
 # sample bank is `incurred` (no model provisions; the provisions use is a diagnostic, off in the main spec).
@@ -130,6 +143,10 @@ class BankBuild:
     # IRB coverage per sample bank (ADR-0052 pt 9, ADR-0053 pt 2): label, approach, IRB EAD, book, share
     # before and after clipping to [0, 1], clipped flag. Empty if the coverage file is absent.
     irb_coverage: pd.DataFrame
+    # Floor / requirement cross-table checks (ADR-0060 pt 2: C1-C5 hard, R1 reported) and the theta = 0
+    # reconciliation per IRB bank and mortgage floor (pt 4). Empty without the files.
+    floor_checks: pd.DataFrame = dataclasses.field(default_factory=pd.DataFrame)
+    floor_reconciliation: pd.DataFrame = dataclasses.field(default_factory=pd.DataFrame)
 
 
 def label_public(bank_id: str) -> str:
@@ -326,16 +343,51 @@ def _irb_row(entry: dict[str, Any] | None, mortgages: float, corporate: float,
     return vals, st, rec
 
 
+def _floor_row(b: str, row: dict[str, Any], floors: dict[str, dict[str, Any]] | None,
+               caps: dict[str, dict[str, Any]] | None, coverage: dict[str, dict[str, Any]],
+               check_rows: list[dict[str, Any]], recon_rows: list[dict[str, Any]]
+               ) -> tuple[dict[str, Any], dict[str, str]]:
+    """Floor and requirement fields of one sample bank (ADR-0060 pt 1) and its checks (pt 2, 4); missing
+    without the files. A failing hard check raises BuildError."""
+    if caps is None:
+        vals: dict[str, Any] = {f: math.nan for f in (*FLOOR_FIELDS, *REQUIREMENT_FIELDS)}
+        vals["capital_requirement_lower_bound"] = False
+        return vals, {f: "missing" for f in (*FLOOR_FIELDS, *REQUIREMENT_FIELDS)}
+    approach = row["irb_approach"]
+    if approach == "irb" and floors is None:
+        approach = "irb_without_floor_file"
+    floor = None if floors is None else floors.get(b)
+    try:
+        vals, st = floor_fields("irb" if floor is not None else approach, floor, caps[b], row["rwa"])
+    except FloorDataError as err:
+        raise BuildError(f"{b}: {err}") from None
+    kind = "irb" if floor is not None else approach
+    checks = cross_checks(row["label_public"], kind, floor, coverage.get(b), caps[b], row["rwa"], vals)
+    bad = [c for c in checks if c["hard"] and not c["passed"]]
+    if bad:
+        raise BuildError(f"{b}: cross-table check failed (ADR-0060 pt 2): "
+                         + "; ".join(f"{c['check']} {c['what']}: {c['lhs']} vs {c['rhs']}" for c in bad))
+    check_rows.extend(checks)
+    if floor is not None and not math.isnan(vals["rwa_pre_output_floor"]):
+        recon_rows.extend(theta_zero_reconciliation(row["label_public"], vals, row["rwa"], floor))
+    return vals, st
+
+
 def build(
     banks_dir: str | Path,
     snb_dir: str | Path,
     snb_list: str | Path,
     irb_coverage: str | Path | None = None,
+    irb_floor: str | Path | None = None,
+    capital_requirements: str | Path | None = None,
 ) -> BankBuild:
     """Build the bank table, reconciliation report and cross-category list from committed inputs.
 
     irb_coverage: the IRB coverage file (ADR-0053 pt 2); None = `<banks_dir>/../irb_coverage_<year>.yaml` if
-    it exists, otherwise every sample bank is `unknown` (standardised, status `assumption`)."""
+    it exists, otherwise every sample bank is `unknown` (standardised, status `assumption`).
+    irb_floor / capital_requirements: `irb_floor_<year>.yaml` / `capital_requirements_<year>.yaml` (ADR-0060
+    pt 1); None = next to the coverage file if it exists, otherwise the floor and requirement fields are
+    missing."""
     banks_dir, snb_dir, snb_list = Path(banks_dir), Path(snb_dir), Path(snb_list)
     inputs = {f"snb/{k}": v for k, v in verify_snapshot(snb_dir).items()}
     verified = load_verified(banks_dir)  # raises if any YAML changed since verification
@@ -361,6 +413,27 @@ def build(
     elif irb_coverage is not None:
         raise BuildError(f"IRB coverage file {irb_path} not found")
     irb_records: list[dict[str, Any]] = []
+    floor_path = banks_dir.parent / f"irb_floor_{year}.yaml" if irb_floor is None else Path(irb_floor)
+    req_path = (banks_dir.parent / f"capital_requirements_{year}.yaml" if capital_requirements is None
+                else Path(capital_requirements))
+    floors: dict[str, dict[str, Any]] | None = None
+    caps: dict[str, dict[str, Any]] | None = None
+    try:
+        if floor_path.exists() and coverage:
+            irb_banks = {b for b, e in coverage.items() if e["approach"] == "irb"}
+            floors = load_irb_floor(floor_path, irb_banks)
+            inputs[f"banks/{floor_path.name}"] = hashlib.sha256(floor_path.read_bytes()).hexdigest()
+        elif irb_floor is not None:
+            raise BuildError(f"IRB floor file {floor_path} not found (or no coverage file)")
+        if req_path.exists():
+            caps = load_capital_requirements(req_path, set(extracts))
+            inputs[f"banks/{req_path.name}"] = hashlib.sha256(req_path.read_bytes()).hexdigest()
+        elif capital_requirements is not None:
+            raise BuildError(f"capital requirements file {req_path} not found")
+    except FloorDataError as err:
+        raise BuildError(str(err)) from None
+    check_rows: list[dict[str, Any]] = []
+    recon_rows: list[dict[str, Any]] = []
 
     # SNB bank list: UID, name and category must match each sample bank (identifiers only).
     match = yaml.safe_load(snb_list.read_text(encoding="utf-8"))
@@ -456,6 +529,9 @@ def build(
         status.update(irb_st)
         if rec is not None:
             irb_records.append(rec)
+        fl_vals, fl_st = _floor_row(b, row, floors, caps, coverage, check_rows, recon_rows)
+        row.update(fl_vals)
+        status.update(fl_st)
         row["field_status"] = status
         rows.append(row)
 
@@ -502,6 +578,9 @@ def build(
         row.update({"irb_approach": None, "irb_share_mortgage": math.nan, "irb_share_corporate": math.nan,
                     "rwa_irb": math.nan, "provision_basis": None})
         status.update({f: "missing" for f in IRB_FIELDS})  # rest nodes: no RWA, no capital use (spec 2.2.4)
+        row.update({f: math.nan for f in (*FLOOR_FIELDS, *REQUIREMENT_FIELDS)})
+        row["capital_requirement_lower_bound"] = False
+        status.update({f: "missing" for f in (*FLOOR_FIELDS, *REQUIREMENT_FIELDS)})
         row["field_status"] = status
         rows.append(row)
 
@@ -552,7 +631,7 @@ def build(
             variant_errors[name] = str(err)
     return BankBuild(table, pd.DataFrame(recon), cross_df, share_year, home_df, dict(sorted(inputs.items())),
                      interbank, interbank_error, intragroup, ig_check, ig_missing, variants, variant_errors,
-                     pd.DataFrame(irb_records))
+                     pd.DataFrame(irb_records), pd.DataFrame(check_rows), pd.DataFrame(recon_rows))
 
 
 def build_bank_table(
@@ -658,7 +737,64 @@ def render_report(bb: BankBuild, manifest: dict[str, Any]) -> str:
         lines.append(f"| {f} | {_fmt(d['nodes'])} | {d['rel_diff']:.1e} |")
     lines += _interbank_section(bb)
     lines += _irb_section(bb)
+    lines += _floor_section(bb)
     return "\n".join(lines) + "\n"
+
+
+def _floor_section(bb: BankBuild) -> list[str]:
+    """Report section 8: floors, requirements, cross-table checks, theta = 0 reconciliation (ADR-0057,
+    ADR-0058, ADR-0060). Anonymous labels only; every number from the committed cells."""
+    t = bb.table[bb.table.node_type == "bank"].sort_values("label_public")
+    if "capital_requirement" not in t or t["capital_requirement"].isna().all():
+        return []
+
+    def f(x: Any, nd: int = 0) -> str:
+        if x is None or (isinstance(x, float) and math.isnan(x)):
+            return "n/a"
+        return _fmt(float(x)) if nd == 0 else f"{float(x):.{nd}f}"
+
+    lines = ["", "## 8. Floors, requirements and cross-table checks (ADR-0057, ADR-0058, ADR-0060)", "",
+             "Book anchors of the IRB banks (CHF mn): pre-floor IRB RWA (CR6, or CMS2 a where the floor is "
+             "shown outside the class rows) and the SA-BIZ recalculation (CMS2 b); corporate = F-IRB other "
+             "corporate + F-IRB specialised lending (slotting excluded). A = KM1 4a + CMS2 (d - c), the "
+             "output-floor base (SA banks: A = RWA). Requirement r = the full going-concern requirement as "
+             "stated, else KM1 12e (lower bound); headroom = disclosed total capital ratio - r.", "",
+             "| label | approach | P mortgage | S mortgage | P corporate | S corporate | OV1 5a | KM1 4a | "
+             "A | f_OF applied | r | r lower bound | total capital ratio | headroom (pp) |",
+             "| --- | --- " + "| ---: " * 9 + "| --- | ---: | ---: |"]
+    for _, r in t.iterrows():
+        head = r.total_capital_ratio - r.capital_requirement
+        cells = [r.label_public, r.irb_approach, f(r.rwa_irb_mortgage_prefloor), f(r.rwa_sa_mortgage),
+                 f(r.rwa_irb_corporate_prefloor), f(r.rwa_sa_corporate), f(r.sectoral_floor_adj),
+                 f(r.rwa_pre_output_floor), f(r.rwa_sa_total), f(r.output_floor_applied, 3),
+                 f(r.capital_requirement, 4), "yes" if r.capital_requirement_lower_bound else "no",
+                 f(r.total_capital_ratio, 4), f(100 * head, 2)]
+        lines.append("| " + " | ".join(str(x) for x in cells) + " |")
+    ck = bb.floor_checks
+    if not ck.empty:
+        lines += ["", "Cross-table checks: C1-C5 fail the build beyond 2 CHF mn (two rounded cells); R1 is "
+                  "reported only.", "", "| label | check | what | lhs | rhs | diff | passed |",
+                  "| --- | --- | --- | ---: | ---: | ---: | --- |"]
+        for _, c in ck.sort_values(["label", "check"]).iterrows():
+            cells = [c.label, c.check, c.what, f(c.lhs, 1), f(c.rhs, 1), f(c["diff"], 1),
+                     "yes" if c.passed else "NO (reported)"]
+            lines.append("| " + " | ".join(str(x) for x in cells) + " |")
+    rc = bb.floor_reconciliation
+    if not rc.empty:
+        lines += ["", "Theta = 0 reconciliation (ADR-0060 pt 4; reported, never substituted for the data): "
+                  "the model floor adjustment max(0, f_m S_m - P_m) against OV1 5a (and against its mortgage "
+                  "part where the bank discloses the class split), the rebuilt RWA max(KM1 4a - 5a + model "
+                  "adjustment, f_OF A) against the reported RWA, and the factor f_m S_m / P_m by which the "
+                  "mortgage IRB RWA must rise before the floor stops binding (ADR-0057 table).", "",
+                  "| label | f_m | model adjustment | OV1 5a | diff | 5a mortgage part | diff to part | "
+                  "rebuilt RWA | RWA | diff | rel. diff | pass-through factor |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        for _, c in rc.sort_values(["label", "mortgage_floor"]).iterrows():
+            cells = [c.label, f"{c.mortgage_floor:g}", f(c.model_floor_adj, 1), f(c.ov1_5a), f(c.adj_diff, 1),
+                     f(c.ov1_5a_mortgage_part), f(c.adj_diff_mortgage_part, 1), f(c.rebuilt_rwa, 1), f(c.rwa),
+                     f(c.rwa_diff, 1), f"{100 * c.rwa_rel_diff:.2f}%", f"{c.pass_through_factor:.3f}"]
+            lines.append("| " + " | ".join(str(x) for x in cells) + " |")
+    return lines
 
 
 def _irb_section(bb: BankBuild) -> list[str]:
