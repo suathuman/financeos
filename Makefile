@@ -1,4 +1,4 @@
-.PHONY: setup check validate verify-banks data crosscheck state-report pilot pd-pilot size-check timing figures docs
+.PHONY: setup check validate verify-banks data crosscheck state-report pilot pd-pilot pd-pilot-v2 size-check timing figures docs
 UV := $(shell command -v uv 2>/dev/null)
 RUN := uv run
 
@@ -28,6 +28,9 @@ pilot:  ## pilot grid + labelled unsourced AI sweep (ADR-0045/0046) -> results/ 
 pd-pilot:  ## PD-bias exploratory pilot (ADR-0056) -> results/pd_pilot_v1 (raw) + docs/results/pd_pilot_v1 (committed)
 	$(RUN) python -m financeos.experiments pd-pilot run experiments/configs/pd_pilot_v1.yaml $(ARGS)
 	$(RUN) python -m financeos.experiments pd-pilot report results/pd_pilot_v1
+pd-pilot-v2:  ## PD pilot after ADR-0057 / ADR-0058 (ADR-0061) -> results/pd_pilot_v2 + docs/results/pd_pilot_v2
+	$(RUN) python -m financeos.experiments pd-pilot run experiments/configs/pd_pilot_v2.yaml $(ARGS)
+	$(RUN) python -m financeos.experiments pd-pilot report results/pd_pilot_v2
 size-check:  ## G99: size / power of the P2 test on the ADR-0007 neutral null (ADR-0047, ADR-0049)
 	$(RUN) python -m financeos.experiments size-check $(ARGS)
 	$(RUN) python -m financeos.experiments archive results/g99_size_v2

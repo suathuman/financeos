@@ -63,7 +63,8 @@ def test_pd_pilot_runs_and_reports(tmp_path):
 
 def test_diagnostic_rows_equal_the_same_rows_run_in_full(tmp_path):
     """ADR-0060 pt 10: a `diagnostic_of` variant computed from its parent's runs equals the same variant run
-    in full, bit for bit, for every outcome (floors off / changed, requirement view minimum)."""
+    in full, bit for bit, for every outcome it stores (floors off / changed, requirement view minimum); the
+    others (losses, economic measure) equal the parent's by construction."""
     shutil.copy(ROOT / "experiments/configs/base.yaml", tmp_path / "base.yaml")
     sweep = {"alpha": [1.0], "providers": [1, 2], "theta": [0.2]}
     diag = {"no_sectoral": {"mortgage_floor": None}, "no_output": {"output_floor": None},
@@ -87,9 +88,11 @@ def test_diagnostic_rows_equal_the_same_rows_run_in_full(tmp_path):
     for k in diag:
         for g in (1, 2):
             a, b = by[(k, g)], by[(f"{k}_full", g)]
-            assert set(a.values) == set(b.values)
+            assert set(a.values) == set(PD.DIAG_OUTCOMES) and set(a.values) <= set(b.values)
             for o in a.values:
                 assert np.array_equal(a.values[o], b.values[o], equal_nan=True), (k, g, o)
+            for o in set(b.values) - set(a.values):  # not stored: the parent's
+                assert np.array_equal(by[("main", g)].values[o], b.values[o], equal_nan=True), (k, g, o)
 
 
 def test_diagnostic_rows_are_refused_unless_pure_diagnostics(tmp_path):

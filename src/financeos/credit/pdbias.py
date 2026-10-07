@@ -470,8 +470,8 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
         c = np.where(bank[:, None], coverage.share, 0.0)
     elif params.irb_source == "none":
         c = np.zeros((n, ns))
-    else:  # all: every sample bank fully on IRB (what-if row)
-        c = np.where(bank[:, None], 1.0, 0.0)
+    else:  # all: every sample bank fully on IRB (what-if row); shape (n, segments)
+        c = np.where(bank[:, None], np.ones((n, ns)), 0.0)
     if not params.capital:
         c = np.zeros((n, ns))
     books = np.column_stack([np.maximum(np.asarray(getattr(state, BOOK_FIELD[s]), dtype=float), 0.0)

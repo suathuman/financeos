@@ -30,7 +30,15 @@ import pandas as pd
 
 from financeos.config.experiment import ExperimentConfig, GridCell, expand_variant
 from financeos.config.schema import ModelConfig
-from financeos.engine.run import PD_OUTCOMES, RunResult, ShockInput, band_for_config
+from financeos.engine.run import (
+    PD_BASE,
+    PD_OUTCOMES,
+    PD_REQUIREMENT,
+    PD_SHARED,
+    RunResult,
+    ShockInput,
+    band_for_config,
+)
 from financeos.experiments.report import md_table
 from financeos.metrics.indices import pc_from_realization
 from financeos.metrics.inference import DRAW_PREFIX
@@ -89,6 +97,11 @@ class PDCell:
 
 DIAG_KEYS = frozenset({("pd_bias", "mortgage_floor"), ("pd_bias", "output_floor"),
                        ("pd_bias", "output_floor_default"), ("pd_bias", "requirement_view")})
+
+
+# outcomes a diagnostic cell stores: the regulatory measure, the shared counts and the requirement view; every
+# other outcome (losses, PC, the economic measure) is the parent's by construction (ADR-0060 pt 10)
+DIAG_OUTCOMES = (*PD_BASE, *PD_SHARED, *PD_REQUIREMENT)
 
 
 def _leaf_diff(a: Any, b: Any, path: tuple[str, ...] = ()) -> set[tuple[str, ...]]:
@@ -159,8 +172,8 @@ def run_cell_diagnostics(config: ModelConfig, diag_configs: Sequence[ModelConfig
                          networks: Mapping[str, Any], seeds: Sequence[int], *, irb: Any,
                          data_hashes: Mapping[str, str] | None = None) -> tuple[CellRuns, list[CellRuns]]:
     """One parent cell (a main view) run over every seed and network, plus the PD outcomes of each diagnostic
-    configuration computed from the same runs (`RunResult.pd_outcomes(views=...)`; ADR-0060 pt 10). Every
-    non-PD outcome and PC of a diagnostic cell are the parent's, by construction."""
+    configuration computed from the same runs (`RunResult.pd_outcomes(views=...)`; ADR-0060 pt 10). A
+    diagnostic cell stores DIAG_OUTCOMES only: every other outcome is the parent's, by construction."""
     from financeos.credit.pdbias import PDBiasParams, capital_views
     from financeos.engine.run import run, with_network
     from financeos.metrics.outcomes import CreditShock, outcome_vector
@@ -187,7 +200,8 @@ def run_cell_diagnostics(config: ModelConfig, diag_configs: Sequence[ModelConfig
                 dviews = [capital_views(PDBiasParams.from_config(dc, r.pd_bias.f_e), shock.params,
                                         shock.realization, s0, irb, seed) for dc in diag_configs]
             for k, v in enumerate(dviews):
-                drow[k].append({**vec, **r.pd_outcomes(views=v)})
+                o = r.pd_outcomes(views=v)
+                drow[k].append({key: o[key] for key in DIAG_OUTCOMES})
             digests.setdefault(name, r.manifest["inputs"]["network_sha256"])
             state_digest = r.manifest["inputs"]["state_sha256"]
             system_assets = float(np.sum(r.initial_total_assets))

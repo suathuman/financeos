@@ -71,6 +71,17 @@ def check_seeds(role: str, seeds: Sequence[int], blocks: Sequence[SeedBlock]) ->
         )
 
 
+def check_bootstrap_seed(seed: int, blocks: Sequence[SeedBlock]) -> None:
+    """G129 (ADR-0061 pt 5): the bootstrap stream SeedSequence(seed, spawn_key=(k,)) must not share a seed
+    with any run's streams (2.1: default_rng(seed); AI signal (1,); PD level draws (2,)), so a bootstrap seed
+    inside a registered run-seed block is refused."""
+    for b in blocks:
+        if int(seed) in b.seeds:
+            raise SeedRegistryError(f"bootstrap seed {seed} lies in registered run-seed block {b.name!r} "
+                                    f"({b.start}..{b.start + b.count - 1}); choose one outside every block "
+                                    "(G129)")
+
+
 def pilot_seeds(blocks: Sequence[SeedBlock]) -> tuple[int, ...]:
     """Every registered seed (any role): the set a confirmatory P2 decision must refuse."""
     return tuple(sorted({s for b in blocks for s in b.seeds}))

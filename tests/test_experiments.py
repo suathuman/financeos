@@ -128,6 +128,22 @@ def test_repo_registry_covers_the_pilot_and_is_disjoint_from_seed_zero():
     check_seeds("confirmatory", range(200), blocks)
 
 
+def test_bootstrap_seed_outside_every_run_seed_block():
+    """G129 (ADR-0061 pt 5): pd_pilot_v2's run seeds are registered and its bootstrap seed lies in no block;
+    pd_pilot_v1's bootstrap seed (= its first run seed) would be refused now (archived run unchanged)."""
+    from financeos.experiments.registry import check_bootstrap_seed
+
+    blocks = load_registry()
+    v2 = load_config(CONFIGS / "pd_pilot_v2.yaml")
+    assert v2.settings is not None
+    check_seeds(v2.settings.role, v2.settings.seeds(100), blocks)
+    check_bootstrap_seed(v2.settings.bootstrap.seed, blocks)
+    v1 = load_config(CONFIGS / "pd_pilot_v1.yaml")
+    assert v1.settings is not None
+    with pytest.raises(SeedRegistryError, match="G129"):
+        check_bootstrap_seed(v1.settings.bootstrap.seed, blocks)
+
+
 # --- execution ---------------------------------------------------------------------------------------------
 
 

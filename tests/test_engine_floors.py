@@ -307,3 +307,21 @@ def test_regulatory_true_equals_reported_while_the_mortgage_floor_binds():
         assert np.all(v.gap[under] == 0.0)
         hits += int(np.any(v.gap_econ[under] != 0.0))
     assert hits > 0
+
+
+def test_irb_source_all_covers_every_sample_bank_in_both_segments():
+    """`irb_source: all` (what-if row): coverage 1 in both segments for every sample bank, 0 for rest nodes;
+    it ran with shape (n, 1) before the fix of 2026-10-07 (never exercised by a run). Banks without book
+    anchors use the total bound and, if SA only, the output floor at output_floor_default (ADR-0060 pt 3)."""
+    from golden_pr27 import table_2025
+
+    cov = IRBCoverage.from_table(table_2025())
+    s, cfg = _cfg_2025(irb_source="all")
+    r = run(cfg, s, lending(s), CreditShock.from_config(cfg), 4, irb=cov)
+    v, bank = r.pd_bias.views, s.is_bank
+    assert v.coverage.shape == (s.n, 2)
+    assert np.all(v.coverage[bank] == 1.0) and np.all(v.coverage[~bank] == 0.0)
+    o = r.pd_outcomes()
+    assert o["n_irb"] == float(bank.sum())
+    sa = bank & ~cov.has_book & np.isfinite(cov.rwa_sa_total)
+    assert np.all(v.rwa_true[sa] >= 0.725 * cov.rwa_sa_total[sa] - 1e-9)
