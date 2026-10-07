@@ -2,6 +2,10 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Data (local, 2026-10-07): `irb_floor_2025.yaml` (CMS2 IRB vs SA-BIZ RWA and OV1 5a sectoral floor of the three
+  IRB banks; ADR-0057: the Swiss mortgage floor binds at all three, floors in both views) and
+  `capital_requirements_2025.yaml` (going-concern requirement of 9 of 10 banks; ADR-0058 requirement view as a
+  diagnostic). G127 SA part closed; G129, G130 opened (review of PR #26).
 - PD-bias channel implemented (ADR-0054) and first exploratory pilot (ADR-0056). Golden outputs of the c60facb engine
   written before any engine change (`tests/golden_pr25.py`). Config: `channels.pd_bias` (base.yaml true) and the
   `pd_bias` section with the ADR-0053 values (scaling 1.0, PD floor 0.0005, M 2.5, floors 0.725, partial_ratio 0.36;
