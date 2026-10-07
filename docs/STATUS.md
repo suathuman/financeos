@@ -500,6 +500,8 @@
 
 ## Opportunities (updated after every review; additions that move results need an ADR first)
 Ranked by impact on the questions of banks and supervisors (ADR-0051 pt 2f) and on the core paper.
+0. (2026-10-07, ADR-0059) Direction: containment by regulation (Q-C, G131) next to P2; a second jurisdiction without
+   the Swiss mortgage floor (G132); a reusable Pillar 3 disclosure layer (G133) that also carries G43.
 1. (Done 2026-10-06: channel implemented, `pd_pilot_v1`.) Next: run the PD channel where it can bind: stress rows of
    ADR-0038 pt 14 and a larger bank table (G43); `systematic_shift` rows (Behn) and `irb_source: all` (one unknown
    bank shows model use in KM1) as the pre-specified rows not yet run.
