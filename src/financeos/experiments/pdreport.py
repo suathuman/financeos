@@ -246,12 +246,23 @@ def _checks(cs: Cells) -> list[str]:
     nonpos = sum(
         int(np.sum(c.values["n_rwa_true_nonpos"])) for c in cs.raw.values() if "n_rwa_true_nonpos" in c.values
     )
+    by: dict[tuple[str, float], list[float]] = {}
+    for k, i in cs.idx.items():
+        c = cs.raw[i]
+        if cs.parent_of.get(k[0]) is None and "n_gap_bound" in c.values:  # t = 0 quantity: first network
+            acc = by.setdefault((k[0], k[1]), [0.0, 0.0])
+            acc[0] += float(c.values["n_gap_bound"][:, 0].sum())
+            acc[1] += float(c.values["n_irb"][:, 0].sum())
+    parts = [f"{v} theta {th:g}: {int(a[0])} of {int(a[1])} ({a[0] / a[1]:.3f})"
+             for (v, th), a in sorted(by.items()) if a[0] > 0 and a[1] > 0]
+    hit = "; ".join(parts) or "none"
     out.append(
         f"4. Non-negativity bounds: book-level (regulatory) bound in {b_reg} bank-runs, total-level "
-        f"(economic, ADR-0054 pt 5) in {b_econ}; regulatory RWA^true <= 0 in {nonpos} (all networks). The "
-        "book bound acts only on a fall of a book's true IRB RWA below 0 (the pool-PD scale vs the "
-        "bank's book RWA, G128), so it raises the most negative RG values and never creates an upward "
-        "gap."
+        f"(economic, ADR-0054 pt 5) in {b_econ}; regulatory RWA^true <= 0 in {nonpos} (all networks). By "
+        f"row and theta, network-independent, bank x seed-cells of IRB banks: {hit}. The book bound acts "
+        "only on a fall of a book's true IRB RWA below 0 (the pool-PD scale of a book against the bank's "
+        "book RWA, G128): it raises the most negative RG values; it can raise Req_unc only where another "
+        "book of the same bank rises by more than the bounded book's pre-floor IRB RWA."
     )
     rg_net = all(
         np.all(cs.raw[i].values["RG"] == cs.raw[i].values["RG"][:, :1])
@@ -469,23 +480,21 @@ def report(run_dir: Path, out_dir: Path, *, resamples: int, seed: int) -> dict[s
                             "X": label,
                             "X (main)": _range(_per_net(m, o, f)),
                         }
-                        for e in ("qc_no_sectoral", "qc_no_output"):
+                        for e, lab in (("qc_no_sectoral", "sectoral floor 0.60"),
+                                       ("qc_no_output", "applied output floor")):
                             off = cs.get(f"{p}__{e}", th, a, g)
-                            row[f"removed by {e[3:]}"] = "n/a" if off is None else _share_band(m, off, o, f)
+                            row[f"removed by {lab}"] = "n/a" if off is None else _share_band(m, off, o, f)
                         for e in ("floor_065", "floor_070", "floor_0725"):
                             c = cs.get(f"{p}__{e}", th, a, g)
                             row[f"removed: mortgage floor {e[6:].replace('0', '0.', 1)} vs none"] = (
                                 "n/a" if c is None or ns is None else _share_band(c, ns, o, f)
                             )
-                        row["removed: mortgage floor 0.60 vs none"] = (
-                            "n/a" if ns is None else _share_band(m, ns, o, f)
-                        )
                         oc = cs.get(f"{p}__of_0725", th, a, g)
                         row["removed: output floor 0.725 (all) vs none"] = (
                             "n/a" if oc is None or no is None else _share_band(oc, no, o, f)
                         )
-                        if o == "Req_uncovered":
-                            row["removed by both floors (vs econ)"] = _share_band_econ(m, f)
+                        both = _share_band_econ(m, f) if o == "Req_uncovered" else ""
+                        row["removed by both floors (vs econ)"] = both
                         qc_csv.append(row)
                         if a in (0.0, 1.0):
                             qc_rows.append(row)

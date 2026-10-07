@@ -2,6 +2,21 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- ADR-0060 (cloud, 2026-10-07): floors in both views (ADR-0057) and the requirement view (ADR-0058) implemented.
+  Golden of the 2d3b9ac engine written first (`tests/golden_pr27.py`). `data.floors`: `irb_floor_2025.yaml` and
+  `capital_requirements_2025.yaml` into the bank table (`rwa_irb_<s>_prefloor`, `rwa_sa_<s>`, `sectoral_floor_adj`,
+  `rwa_pre_output_floor`, `rwa_sa_total`, `output_floor_applied`, `capital_requirement` + `_lower_bound`,
+  `total_capital_ratio`), cross-table checks C1-C5 and the theta = 0 reconciliation (report section 8; deviations
+  reported, G134). `credit.pdbias`: regulatory measure (delta form, book anchors, both floors) and economic measure
+  (`_econ`); `pd_bias.sa_risk_weight` removed; `output_floor: bank`, `output_floor_default`, `mortgage_floor` 0.60,
+  `requirement_view`. `engine.run`: breach flags from the recorded net-worth path, `pd_outcomes(views=)`,
+  requirement-view outcomes. `experiments.pdpilot`: `diagnostic_of` variants; `experiments.pdreport`. G129
+  bootstrap-seed check. Fix: `irb_source: all` built a (n, 1) coverage array (never run before). ADR-0057 pt 5
+  qualified at the bank total (ADR-0060 pt 9).
+- `pd_pilot_v2` (exploratory, ADR-0061; 3,767,400 runs; `docs/results/pd_pilot_v2/`): main = channel off bit for
+  bit; regulatory / economic upward requirement gap 0.15-0.20 (base), 0.74-0.78 (stress corner); no hidden r_i or
+  8% breach in the base; sectoral floor removes 70-84% of the expected upward gap in the base and nothing in the
+  stress corner; output floors 25-41%; PC* none for every X. G134-G136 opened.
 - Data (local, 2026-10-07): `irb_floor_2025.yaml` (CMS2 IRB vs SA-BIZ RWA and OV1 5a sectoral floor of the three
   IRB banks; ADR-0057: the Swiss mortgage floor binds at all three, floors in both views) and
   `capital_requirements_2025.yaml` (going-concern requirement of 9 of 10 banks; ADR-0058 requirement view as a

@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-06 · **Milestone:** M4; PD-bias channel implemented (ADR-0054) with a first exploratory pilot (ADR-0056); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-10-07 · **Milestone:** M4; PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -476,9 +476,64 @@
   of RWA (9 of 10 banks; IRB banks zkb 13.84, raiffeisen 14.602, bcv 14.0 incl. Pillar 2 add-on), as a diagnostic
   threshold next to the 8% failure rule.
 
+- 2026-10-07 cloud (`claude/epic-euler-qboldi`; Suat asked for branch `m4-pd-floors`, the session's designated branch
+  was used, see PR): **ADR-0057 / ADR-0058 implemented (ADR-0060) and the PD pilot re-run (`pd_pilot_v2`, ADR-0061).**
+  - Order kept: golden of the unchanged engine first (`tests/golden_pr27.py`, 56 cases, own commit df9b57f, pushed);
+    spec 2.2.5 / 2.2.5a / 2.2.10 / 2.2.11 and ADR-0060 before the code; ADR-0061 + config committed and pushed
+    (ea8bcc4) before the run; report code written during the run.
+  - Data: `data.floors` reads `irb_floor_2025.yaml` and `capital_requirements_2025.yaml` into the bank table (book
+    anchors P / S per segment, OV1 5a, KM1 4a, output-floor base, applied output floor, r_i with lower-bound flag,
+    total capital ratio). Cross-table checks C1-C5 pass (CMS2 total a = OV1 3 + 5 + slotting + 5a within 1; CMS2
+    c - a = d - b within 1; ZKB's class differences CMS2 a - CR6 sum to OV1 5a exactly). Reported: one IRB bank's
+    KM1 4 - 4a (1,849) differs from OV1 line 28 (1,842) by 7 CHF mn. **The theta = 0 reconciliation does not hold
+    within rounding** (reconciliation report section 8): the floor at 0.60 x CMS2 b gives a mortgage floor
+    adjustment of 4,589 vs OV1 5a 10,153 at B-EA72 (its mortgage part of 5a is 4,696: the rest sits on corporate
+    classes), 20,962 vs 28,516 at B-6064 (its output floor binds, total within -5.2), 2,477 vs 1,685 at B-E708
+    (+792, +4.0% of RWA). Not hidden, not recalibrated: G134.
+  - Engine: regulatory measure (floors in both views, delta form against the data, book-level bound) under the
+    existing names, economic measure (`_econ`, the pd_pilot_v1 definition), requirement view (TS_req, HS_req,
+    hidden r_i breaches, lag, HB_min_undetected); losses of channel-off and main runs equal the 2d3b9ac golden
+    (1e-12), every `_econ` outcome equals the 2d3b9ac PD outcome. **ADR-0057 pt 5 qualified** (ADR-0060 pt 9): the
+    inequality holds per floored book, at the bank total only when the books' changes share a sign. Diagnostic
+    rows (`diagnostic_of`) give the Q-C rows as exact pairs of the main runs (tested bit for bit against full runs).
+    G129: bootstrap-seed check. Bug fixed: `irb_source: all` built a (n, 1) coverage (never exercised before).
+  - `pd_pilot_v2` (3,767,400 runs, 504 cells + 1,134 diagnostic cells, 100 seeds, 23 networks, 10,457 s on 4
+    workers; `docs/results/pd_pilot_v2/`). Read against ADR-0061 pt 7:
+    1. Main = channel off bit for bit; theta = 0 hides nothing in any non-shift row (checked on the raw arrays).
+    2. ADR-0057 pt 6 held: summed upward requirement gap regulatory / economic = 0.150 (theta 0.037) and 0.197
+       (theta 0.2) in the main and q0.9999 rows; mean Req_unc 29-129 CHF mn (regulatory) vs 187-570 (economic);
+       the largest single run 487 vs 2,130 CHF mn. In the stress corner (approval share 0.5) the ratio is 0.74-0.78.
+    3. ADR-0058 pt 4 held in the base: no true r_i breach that the reported view misses (main, q0.9999); in the
+       stress corner 12 of 745,621 true r_i bank-run breaches were never reported; no true 8% breach was ever
+       missed by the reported view in any row. In q0.9999 the hidden shortfall at r_i is small (mean 2.1-4.4 CHF mn,
+       largest run 251.5 CHF mn) at banks that breach r_i in both views.
+    4. Q-C (main and q0.9999, all cells): the sectoral mortgage floor (0.60) removes 70-84% of the expected upward
+       gap; raising it to 0.65 / 0.70 / 0.725 adds at most 4 points; the applied output floors remove 25-41%; 0.725
+       for every bank removes 0% (it binds for no bank in any run); both floors together 75-88% of the economic gap.
+       **Stress corner: the sectoral floor removes nothing (share -0.24 to 0: with mortgage and corporate changes of
+       opposite sign the floor keeps the corporate increase, ADR-0060 pt 9), the output floor 10-47%.**
+       Requirement element: where true 8% breaches occur (stress corner), a reported r_i breach flags every one at
+       or before its step (early-warning share 1.0).
+    5. Q2: PC* "none" for every X. **This says nothing approaches 8% or r_i in a way the reported view misses with
+       this sample (3 IRB banks, headroom 4.1-12.1 pp) and calibration; it does not say provider concentration is
+       unimportant.** In the main row the mean upward gap falls with concentration (alpha 1 vs 0).
+    6. What-if rows (theta 0 to 0.2, alpha 0 and 1): Behn's 0.498 understatement leaves 232-361 CHF mn of upward
+       requirement gap in expectation after the floors (economic 1,416-1,699); `irb_source: all` gives 422-1,143
+       CHF mn (largest run 5,377) and most of the base-scenario hidden r_i breaches (0.01-0.13 per run at theta
+       0.2; Behn 0.498 up to 0.04).
+    Not as expected: the book-level non-negativity bound binds in 7.3% of IRB bank x seed-cells at theta 0.2 (main;
+    0 at 0.037): the pool-PD scale of a book exceeds the bank's book RWA (G128 at book level); it raises only the
+    most negative RG values. One standardised bank's book equity / RWA (0.143) is below its r_i (0.153) at the data
+    (disclosed ratio 17.79%): the book-equity proxy (G136), so TS_req in the main row is about 10.8 bn CHF in both
+    views and is not a PD-channel quantity. `make check` green (899 tests).
+
 ## Next
-- Cloud: implement ADR-0057 (floors in both views from CMS2) and ADR-0058 (requirement view), then re-run the PD
-  pilot with the stress rows (ADR-0038 pt 14) and the rows not yet run (systematic_shift, irb_source all).
+- Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.
+- Local: G134 (where each IRB bank books its OV1 5a: per-class floor split, Swiss / non-Swiss mortgages), G135
+  (BCV OV1 line 26 cell), G136 (regulatory capital per bank for the requirement view), postfinance requirement.
+- Cloud (ADR first): G128 at book level (per-bank scaling of the pool risk weight to the book RWA as a row); the
+  stress-corner result (sectoral floor contains nothing when book changes have opposite signs) with corporate
+  floor data; the bank-table extension (G43) where SA banks dominate.
 - Local: UBS CH approach (largest domestic book, output-floor add-on in KM1, approach not disclosed); postfinance
   systemic-relevance disclosure (G130); per-bank provision basis (G127).
 - Local (no credit): G127 (SA-BIZ risk weights of the two books from the CAO annexes; per-bank provision basis from
@@ -501,8 +556,11 @@
 ## Opportunities (updated after every review; additions that move results need an ADR first)
 Ranked by impact on the questions of banks and supervisors (ADR-0051 pt 2f) and on the core paper.
 0. (2026-10-07, ADR-0059) Direction: containment by regulation (Q-C, G131) next to P2; a second jurisdiction without
+   (first Q-C answer, `pd_pilot_v2`: the sectoral floor removes 70-84% of the expected upward requirement gap in the
+   base, nothing in the stress corner; output floors 25-41% / 10-47%; 0.60 -> 0.725 adds at most 4 points)
    the Swiss mortgage floor (G132); a reusable Pillar 3 disclosure layer (G133) that also carries G43.
-1. (Done 2026-10-06: channel implemented, `pd_pilot_v1`.) Next: run the PD channel where it can bind: stress rows of
+1. (Done 2026-10-07: floors, requirement view, stress / systematic-shift / irb_source-all rows in `pd_pilot_v2`.)
+   Earlier next steps, now run: run the PD channel where it can bind: stress rows of
    ADR-0038 pt 14 and a larger bank table (G43); `systematic_shift` rows (Behn) and `irb_source: all` (one unknown
    bank shows model use in KM1) as the pre-specified rows not yet run.
 2. Capital response to RWA: rows sourced as bounds (ADR-0053 pt 6, `partial_ratio` 0.36, `constant_ratio`); a
@@ -525,7 +583,8 @@ Ranked by impact on the questions of banks and supervisors (ADR-0051 pt 2f) and 
     channel of the theory (spec 2.1).
 11. Net interest income and banking-book interest-rate risk (present in the SNB stress tests, absent here).
 12. Product: a stress-test report per scenario and provider concentration (docs/06_PRODUCTS.md section 7).
-13. (Review PR #26) Requirement view beyond the 8% minimum (G130): banks and FINMA act on the total requirement incl.
+13. (Done 2026-10-07, ADR-0060: diagnostic r_i view; base: no hidden r_i breach.) (Review PR #26) Requirement view
+    beyond the 8% minimum (G130): banks and FINMA act on the total requirement incl.
     buffers; the channel's tail (RG p99 up to 2'346.5 CHF mn at theta 0.2, one provider) is reported in CHF but
     never compared with the buffer a bank actually holds. A diagnostic, not a failure-rule change.
 14. (Review PR #26) The largest domestic book (UBS CH) is `unknown` and so standardised: the IRB count of 3 is a
@@ -535,6 +594,14 @@ Ranked by impact on the questions of banks and supervisors (ADR-0051 pt 2f) and 
     banks (6 of 10 sample banks SA only) and is capped by the 72.5% output floor; quantifying how much of system RWA
     a shared PD model can move at all is a Q3-type answer that does not need a breach.
 
+16. (pd_pilot_v2) G128 at book level: the pool-PD book change exceeds a bank's pre-floor book RWA in 7.3% of IRB
+    bank x seed-cells at theta 0.2; a per-bank scaling of the pool risk weight to the book RWA (ADR first) would
+    remove the bound and make the regulatory RG distribution comparable across banks.
+17. (pd_pilot_v2) Opposite-sign book changes defeat the mortgage floor (stress corner): the floor keeps a corporate
+    increase while removing a mortgage decrease (ADR-0060 pt 9). Floor data on corporate mortgage-backed exposures
+    (part of OV1 5a at one bank, G134) and a corporate-book anchor per class would show how common this is.
+18. (pd_pilot_v2) The requirement view needs regulatory capital per bank (KM1 total capital) instead of book
+    equity (G136): one SA bank sits below r_i at the data on book equity only.
 ## Working rule (G39)
 Cloud sessions cannot reach scholarly or regulator hosts. Web verification and data downloads are done
 in local sessions; cloud sessions do code, tests and experiments.
@@ -568,8 +635,15 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-04 | Cloud: ADR-0048 implementation (m4-p2-design: single split + g99_size_v2, pilot_v2, rq2) | (Suat to fill) | - |
 | 2026-10-06 | Cloud: PD-bias channel design (m4-pd-channel-design: spec 2.2, ADR-0052, design script) | (Suat to fill) | - |
 | 2026-10-06 | Cloud: PD-bias implementation + `pd_pilot_v1` (m4-pd-channel: ADR-0054..0056) | (Suat to fill) | - |
+| 2026-10-07 | Cloud: ADR-0060 floors + requirement view, `pd_pilot_v2` (ADR-0061; about 2.9 h of compute) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+17. `pd_pilot_v2` (floors): the floor thresholds are 0.60 x CMS2 b per book, which does not reproduce two banks'
+    OV1 5a (deviations of -5,564 and +792 CHF mn; G134), the book-level bound binds in 7.3% of IRB bank-seeds at theta
+    0.2 (pool PD vs book RWA, G128) and the requirement view uses book equity (G136). A referee will say the
+    containment shares rest on a floor anchoring that the data do not confirm. Answer: report the deviations next
+    to every share, keep the economic measure as the floor-free bound, and read the per-class floor split before
+    any claim; the base-scenario finding "no hidden breach at 8% or r_i" does not depend on the anchoring.
 16. PD-bias pilot (`pd_pilot_v1`): in the combined scenario at the base calibration no bank fails or breaches the 8%
     minimum in either view, so every Q2 threshold is "none" and every loss row is flat; a referee will say the
     channel was tested where it cannot bind (3 IRB banks with equity / RWA above 20%). Answer: report it as the
