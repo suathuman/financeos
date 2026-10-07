@@ -1,0 +1,160 @@
+bank_id: valiant
+name: Valiant Holding AG (Valiant group)
+category: regional
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: "Valiant Holding AG – 2025 Annual Report"
+    url: "https://www.valiant.ch/documents/35003/13184863/Valiant+Holding+AG+%E2%80%93+2025+Annual+Report.pdf/d71574d8-8866-6eed-6f88-ccfb9cc054c4?version=1.0&t=1774280789334&download=true"
+    sha256: 9bd91d990a1c502055b52ca9612fd87cc04bf6133634ef37d98d3f9ac8e4e338
+    retrieved: 2026-10-07
+    language: en
+  p3:
+    title: "Valiant Holding AG – Regulatory Disclosure as at 31.12.2025"
+    url: "https://www.valiant.ch/documents/35003/13184863/Valiant+Holding+AG+%E2%80%93+Regulatory+Disclosure+as+at+31.12.2025.pdf/aa870049-f5d6-f722-e998-cdf1b31b6a37?version=1.0&t=1774277673216&download=true"
+    sha256: 678db85212c50853131a490776cf0ded95df5bf3bc3106514b12ba569e52ab37
+    retrieved: 2026-10-07
+    language: en
+fields:
+  total_assets:
+    value: 37874.143
+    doc: ar
+    page: 106
+    label: "Total assets"
+    cell: "37,874,143"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 2763.930
+    doc: ar
+    page: 106
+    label: "Total equity capital"
+    cell: "2,763,930"
+    cell_unit: CHF 1000
+    note: "Consolidated balance sheet line; includes Reserves for general banking risks (190,786), net of own shares (-4,059)."
+  liquid_assets:
+    value: 4198.451
+    doc: ar
+    page: 106
+    label: "Liquid assets"
+    cell: "4,198,451"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 72.934
+    doc: ar
+    page: 106
+    label: "Amounts due from banks"
+    cell: "72,934"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 1222.004
+    doc: ar
+    page: 106
+    label: "Amounts due from customers"
+    cell: "1,222,004"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 29142.682
+    doc: ar
+    page: 106
+    label: "Mortgage loans"
+    cell: "29,142,682"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 2788.197
+    doc: ar
+    page: 106
+    label: "Financial investments"
+    cell: "2,788,197"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 1485.766
+    doc: ar
+    page: 106
+    label: "Amounts due to banks"
+    cell: "1,485,766"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 22593.700
+    doc: ar
+    page: 106
+    label: "Amounts due in respect of customer deposits"
+    cell: "22,593,700"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 10450.900
+    doc: ar
+    page: 106
+    label: "Bond issues and central mortgage institution loans"
+    cell: "10,450,900"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 2664.217
+    doc: p3
+    page: 4
+    label: "Common Equity Tier 1 (CET1)"
+    cell: "2,664,217"
+    cell_unit: CHF 1000
+    note: "KM1 row 1, column a (T = 31.12.2025)"
+  rwa:
+    value: 15480.452
+    doc: p3
+    page: 4
+    label: "RWA"
+    cell: "15,480,452"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.1721
+    doc: p3
+    page: 4
+    label: "CET1 ratio"
+    cell: "17.21"
+    cell_unit: "%"
+    note: "KM1 row 5; the % sign is in the row header '(as a % of RWA)', cells print the number only."
+  leverage_ratio:
+    value: 0.0666
+    doc: p3
+    page: 4
+    label: "of central bank reserves"
+    cell: "6.66"
+    cell_unit: "%"
+    note: "KM1 row 14 'Leverage ratio, expressed as Tier 1 as % of LRD, including the impact of a temporary exemption of central bank reserves'; label wraps, number on the second line. Row 14b (excluding the exemption) also prints 6.66."
+  hqla:
+    value: 6295.323
+    doc: p3
+    page: 4
+    label: "(in CHF thousands)"
+    cell: "6,295,323"
+    cell_unit: CHF 1000
+    note: "KM1 row 15 'LCR numerator: total high-quality liquid assets (in CHF thousands)'; label wraps, number on the second line. Q4 2025 average of month-end values (LIQ1 p. 27, footnote 1, Total of HQLA 6,295,323). Valiant Bank AG solo basis: FINMA exempts the other group entities from LCR (p. 28)."
+  lcr:
+    value: 1.49
+    doc: p3
+    page: 4
+    label: "Liquidity coverage ratio (LCR) (as a %)"
+    cell: "149"
+    cell_unit: "%"
+    note: "KM1 row 17, Q4 2025 average of month-end values (matches LIQ1 p. 27 row 23, 149). Valiant Bank AG solo basis (see hqla)."
+  nsfr:
+    value: 1.19
+    doc: p3
+    page: 4
+    label: "Funding ratio (NSFR) (as a %)"
+    cell: "119"
+    cell_unit: "%"
+    note: "KM1 row 20 (matches LIQ2 31 December row 34, 119)."
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Group scope (Valiant Holding AG consolidated): the Regulatory Disclosure covers only the Valiant Holding AG
+  financial group (Entris Holding AG proportionately consolidated for capital purposes, equity method in the
+  accounts); no Valiant Bank AG solo balance sheet or Pillar 3 is published. Balance sheet: Consolidated
+  balance sheet, Annual Report 2025 PDF p. 106 (columns 31/12/2025 | 31/12/2024, CHF thousands). KM1:
+  Regulatory Disclosure PDF p. 4 (column a = T = 31.12.2025, CHF thousands; ratio cells print without the %
+  sign). LCR/HQLA are reported for Valiant Bank AG only (FINMA exemption of other entities). Both documents
+  are in English; supervisory category not stated in either document.

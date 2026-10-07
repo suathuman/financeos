@@ -1,0 +1,161 @@
+bank_id: bancastato
+name: Banca dello Stato del Cantone Ticino
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: "BancaStato Rapporto annuale 2025"
+    url: "https://assets.ctfassets.net/0qymfzw0hvp4/4FwsvBGQLo13WPyv1hYLV8/907abe6423e6734019504d072b30648a/Rapportoannuale2025BS.pdf"
+    sha256: 637aaf19a62fb25e236213059d0e3d9d690b9657472c2774e3c254469d0a7004
+    retrieved: 2026-10-07
+    language: it
+  p3:
+    title: "BancaStato Obblighi di pubblicazione prudenziali al 31 dicembre 2025"
+    url: "https://assets.ctfassets.net/0qymfzw0hvp4/2BjUGA2ShPIidzWQtR8Fdd/bfc3207f08554fe16a66181b147ecd0c/Obblighi_di_pubblicazione_31.12.2025.pdf"
+    sha256: 32817904c5f346e7821bf5144d37ab7d5c7d6704b40cee9327bcdd23f519ce8c
+    retrieved: 2026-10-07
+    language: it
+fields:
+  total_assets:
+    value: 19793.479
+    doc: ar
+    page: 36
+    label: "Totale attivi"
+    cell: "19'793'479"
+    cell_unit: CHF 1000
+    note: "1. Bilancio consolidato (in migliaia di franchi), column 31.12.2025 (first)"
+  total_equity:
+    value: 1634.969
+    doc: ar
+    page: 39
+    label: "Totale capitale proprio al 31.12.2025"
+    cell: "1'634'969"
+    cell_unit: CHF 1000
+    note: "4. Prospetto delle variazioni del capitale proprio (group), Total column; the balance sheet has no equity subtotal. Includes Riserve per rischi bancari generali (711'000)."
+  liquid_assets:
+    value: 2294.802
+    doc: ar
+    page: 36
+    label: "Liquidità"
+    cell: "2'294'802"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 427.664
+    doc: ar
+    page: 36
+    label: "Crediti nei confronti di banche"
+    cell: "427'664"
+    cell_unit: CHF 1000
+    note: "Reverse repo line (Crediti risultanti da operazioni di finanziamento titoli, 315'000) not included (ADR-0012 point 7)"
+  due_from_customers:
+    value: 2825.852
+    doc: ar
+    page: 36
+    label: "Crediti nei confronti della clientela"
+    cell: "2'825'852"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 12826.859
+    doc: ar
+    page: 36
+    label: "Crediti ipotecari"
+    cell: "12'826'859"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 839.302
+    doc: ar
+    page: 36
+    label: "Immobilizzazioni finanziarie"
+    cell: "839'302"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 474.681
+    doc: ar
+    page: 36
+    label: "Impegni nei confronti di banche"
+    cell: "474'681"
+    cell_unit: CHF 1000
+    note: "Repo line (Impegni risultanti da operazioni di finanziamento di titoli, 516'000) not included (ADR-0012 point 7)"
+  customer_deposits:
+    value: 12275.875
+    doc: ar
+    page: 36
+    label: "Impegni risultanti da depositi della clientela"
+    cell: "12'275'875"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 4727.0
+    doc: ar
+    page: 36
+    label: "prestiti"
+    cell: "4'727'000"
+    cell_unit: CHF 1000
+    note: "Row 'Mutui presso centrali d'emissione di obbligazioni fondiarie e prestiti' (notes 5.10.11 e 5.10.13); label wraps, number sits on the second line with 'prestiti'"
+  cet1_capital:
+    value: 1573.213
+    doc: p3
+    page: 6
+    label: "Fondi propri di base di qualità primaria (CET1)"
+    cell: "1'573'213"
+    cell_unit: CHF 1000
+    note: "2.1 KM1 (Gruppo), row 1, column a 31.12.2025"
+  rwa:
+    value: 10520.638
+    doc: p3
+    page: 6
+    label: "4 RWA"
+    cell: "10'520'638"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.15
+    doc: p3
+    page: 6
+    label: "Quota di CET1 (%)"
+    cell: "15.0%"
+    cell_unit: "%"
+    note: "Published with one decimal only (1'573'213 / 10'520'638 = 14.95%)"
+  leverage_ratio:
+    value: 0.079
+    doc: p3
+    page: 41
+    label: "«Leverage ratio», compreso l'impatto di un'eccezione temporanea degli averi delle banche centrali (%)"
+    cell: "7.9%"
+    cell_unit: "%"
+    note: "12.2 LR2 (Gruppo) row 25, column a 31.12.2025 (first). Same value as KM1 row 14 (p. 6, 7.9%), whose label wraps with the number on a line of its own. Row 25a (without the exemption) also 7.9%."
+  hqla:
+    value: 2407.181
+    doc: p3
+    page: 6
+    label: "Numeratore del LCR: totale delle attività liquide di elevata qualità (CHF)"
+    cell: "2'407'181"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, column a; KM1 footnote 1: 'Valore medio del trimestre' (Q4 2025 average); equals LIQ1 p. 43"
+  lcr:
+    value: 1.813
+    doc: p3
+    page: 6
+    label: "17 LCR (%)"
+    cell: "181.3%"
+    cell_unit: "%"
+    note: "KM1 row 17, column a; Q4 2025 average (KM1 footnote 1; equals LIQ1 p. 43 181.3%)"
+  nsfr:
+    value: 1.356
+    doc: p3
+    page: 6
+    label: "20 NSFR (%)"
+    cell: "135.6%"
+    cell_unit: "%"
+    note: "KM1 row 20, column a 31.12.2025"
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Group scope (Gruppo BancaStato, incl. Axion SWISS Bank SA) per ADR-0080 point 4: consolidated balance sheet
+  (Rapporto annuale 2025, PDF p. 36, in migliaia di franchi) and group KM1 (Obblighi di pubblicazione, section
+  2.1, PDF p. 6). The disclosure also prints a parent-bank KM1 (section 15, PDF p. 47: CET1 1'553'100, RWA
+  10'545'799); not used. Intragroup positions with Axion are eliminated in the consolidated accounts.

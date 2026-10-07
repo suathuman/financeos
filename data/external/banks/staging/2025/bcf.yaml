@@ -1,0 +1,157 @@
+bank_id: bcf
+name: Banque Cantonale de Fribourg
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "BCF Rapport annuel 2025"
+    url: "https://www.bcf.ch/sites/default/files/medias/documents/rapport-annuel-bcf-2025.pdf"
+    sha256: 7071da16e4aa5fb20e5531eeb1c76c26b34f254252066650b10466d4987615b3
+    retrieved: 2026-10-07
+    language: fr
+  p3:
+    title: "BCF Publication des fonds propres et des liquidités 2025 (31.12.2025)"
+    url: "https://www.bcf.ch/sites/default/files/medias/documents/fonds-propres-liquidites-bcf-311225.pdf"
+    sha256: 3cdaa587bf52d9d1b86c837b56c12a6642f693f3016f029e1a7e8e53ec1dafc5
+    retrieved: 2026-10-07
+    language: fr
+fields:
+  total_assets:
+    value: 29482.297
+    doc: ar
+    page: 50
+    label: "Total des actifs"
+    cell: "29'482'297"
+    cell_unit: CHF 1000
+    note: "Bilan au 31 décembre 2025 (en milliers de francs), column 31.12.2025 (first)"
+  total_equity:
+    value: 2806.833
+    doc: ar
+    page: 53
+    label: "Capitaux propres à la fin de la période de référence"
+    cell: "2'806'833"
+    cell_unit: CHF 1000
+    note: "État des capitaux propres, Total column; the balance sheet has no equity subtotal. Includes Réserves pour risques bancaires généraux (807'000)."
+  liquid_assets:
+    value: 3597.004
+    doc: ar
+    page: 50
+    label: "Liquidités"
+    cell: "3'597'004"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 120.115
+    doc: ar
+    page: 50
+    label: "Créances sur les banques"
+    cell: "120'115"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 3663.805
+    doc: ar
+    page: 50
+    label: "Créances sur la clientèle"
+    cell: "3'663'805"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 20608.603
+    doc: ar
+    page: 50
+    label: "Créances hypothécaires"
+    cell: "20'608'603"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 1238.589
+    doc: ar
+    page: 50
+    label: "Immobilisations financières"
+    cell: "1'238'589"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 1274.458
+    doc: ar
+    page: 50
+    label: "Engagements envers les banques"
+    cell: "1'274'458"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 16953.275
+    doc: ar
+    page: 50
+    label: "Engagements résultant des dépôts de la clientèle"
+    cell: "16'953'275"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 7809.0
+    doc: ar
+    page: 50
+    label: "Emprunts et prêts des centrales d'émission de lettres de gage"
+    cell: "7'809'000"
+    cell_unit: CHF 1000
+    note: "Single FINMA line (bonds and mortgage-bond loans); Obligations de caisse (500'662) not included"
+  cet1_capital:
+    value: 2731.333
+    doc: p3
+    page: 5
+    label: "Fonds propres de base durs (CET1)"
+    cell: "2'731'333"
+    cell_unit: CHF 1000
+    note: "Tableau KM1 (en milliers de francs), row 1, column a 31.12.2025"
+  rwa:
+    value: 15160.249
+    doc: p3
+    page: 5
+    label: "4 RWA"
+    cell: "15'160'249"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.1802
+    doc: p3
+    page: 5
+    label: "Ratio CET1 (%)"
+    cell: "18,02%"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0909
+    doc: p3
+    page: 5
+    label: "d'une exception provisoire des avoirs de banques centrales"
+    cell: "9,09%"
+    cell_unit: "%"
+    note: "KM1 row 14 'Ratio de levier, exprimé en Tier 1, en % du LRD, y compris les répercussions d'une exception provisoire des avoirs de banques centrales'; label wraps, number on the second line. No separate row 14b printed."
+  hqla:
+    value: 3875.971
+    doc: p3
+    page: 5
+    label: "Numérateur du LCR : somme des actifs liquides de haute qualité (CHF)"
+    cell: "3'875'971"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, column a; equals LIQ1 (p. 37) Quatrième trimestre 2025 average 3'875'971 (quarterly average of three monthly values)"
+  lcr:
+    value: 1.65
+    doc: p3
+    page: 5
+    label: "Ratio de liquidités, LCR (en %)"
+    cell: "165%"
+    cell_unit: "%"
+    note: "Q4 2025 average (equals LIQ1 p. 37, Quatrième trimestre 2025, 165%); integer percent only"
+  nsfr:
+    value: 1.25
+    doc: p3
+    page: 5
+    label: "Ratio de financement, NSFR (en %)"
+    cell: "125%"
+    cell_unit: "%"
+    note: "KM1 row 20, column a 31.12.2025; integer percent only"
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Single entity (établissement individuel) throughout: the bank publishes no consolidated accounts and its
+  KM1 is at single-entity level. Balance sheet from Rapport annuel 2025 (PDF p. 50, en milliers de francs);
+  KM1 from the Publication des fonds propres et des liquidités 2025 (PDF p. 5, en milliers de francs).

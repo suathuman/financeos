@@ -476,6 +476,12 @@
   of RWA (9 of 10 banks; IRB banks zkb 13.84, raiffeisen 14.602, bcv 14.0 incl. Pillar 2 add-on), as a diagnostic
   threshold next to the 8% failure rule.
 
+- 2026-10-07 local (no credit): **bank table extension staged (G43, ADR-0080)**: selection rule written before any
+  extraction (SNB categories cantonal / regional; the 15 largest not in the sample + 5 category 4-5 banks below CHF 5 bn
+  that publish RWA). 20 banks extracted, 17/17 cited fields page-checked for each (three wrapped labels re-read by
+  hand), all on SA or the small-bank regime (IRB count stays 3). Staged outside the sample until the cloud PD session
+  is merged; the switch (SNB list, IRB coverage, requirements, rest-node reconciliation) gets its own ADR. G150, G151.
+
 ## Next
 - Cloud: implement ADR-0057 (floors in both views from CMS2) and ADR-0058 (requirement view), then re-run the PD
   pilot with the stress rows (ADR-0038 pt 14) and the rows not yet run (systematic_shift, irb_source all).

@@ -1,0 +1,154 @@
+bank_id: blkb
+name: Basellandschaftliche Kantonalbank (Konzern)
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: "BLKB Geschäftsbericht 2025"
+    url: "https://www.blkb.ch/dam/pdf/berichte/2025/BLKB_Geschaeftsbericht_2025.pdf"
+    sha256: d43aefae72fd49c6729f4b0629b27707cac8d96f310e253c88fe7cb4cc04c37a
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "BLKB-Jahresabschluss 2025 – Offenlegung Konzern"
+    url: "https://www.blkb.ch/dam/pdf/berichte/2025/BLKB_Offenlegung_2025.pdf"
+    sha256: bc5f748f6d0ef8e417cbad71d1e6443bf7bd48212844f772d3722a637e8cf72f
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 37613.546
+    doc: ar
+    page: 66
+    label: "Total Aktiven"
+    cell: "37 613 546"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 3013.654
+    doc: ar
+    page: 72
+    label: "der Berichtsperiode"
+    cell: "3 013 654"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis Konzern, row 'Eigenkapital am Ende der Berichtsperiode' (label wraps), Total column; the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (1 376 832) and Minderheitsanteile (8 540); equals Total Passiven minus liabilities (rounding 1)."
+  liquid_assets:
+    value: 8271.406
+    doc: ar
+    page: 66
+    label: "Flüssige Mittel"
+    cell: "8 271 406"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 253.740
+    doc: ar
+    page: 66
+    label: "Forderungen gegenüber Banken"
+    cell: "253 740"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 1664.130
+    doc: ar
+    page: 66
+    label: "Forderungen gegenüber Kunden"
+    cell: "1 664 130"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 24581.442
+    doc: ar
+    page: 66
+    label: "Hypothekarforderungen"
+    cell: "24 581 442"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 2459.111
+    doc: ar
+    page: 66
+    label: "Finanzanlagen"
+    cell: "2 459 111"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 2456.928
+    doc: ar
+    page: 67
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "2 456 928"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 21240.071
+    doc: ar
+    page: 67
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "21 240 071"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 9048.420
+    doc: ar
+    page: 67
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "9 048 420"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 2872.776
+    doc: p3
+    page: 6
+    label: "Hartes Kernkapital (CET1)"
+    cell: "2 872 776"
+    cell_unit: CHF 1000
+    note: "KM1 Konzern row 1, column 31.12.2025 (columns 31.12.2025 | 30.06.2025 | 31.12.2024)"
+  rwa:
+    value: 13688.298
+    doc: p3
+    page: 6
+    label: "RWA"
+    cell: "13 688 298"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.2099
+    doc: p3
+    page: 6
+    label: "CET1-Quote (%)"
+    cell: "20.99%"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0742
+    doc: p3
+    page: 6
+    label: "Leverage Ratio (%), ohne die Auswirkung einer vorübergehenden Ausnahme von Zentralbankguthaben"
+    cell: "7.42%"
+    cell_unit: "%"
+    note: "KM1 row 14b (excluding the temporary exemption of central-bank reserves). Row 14 (including it) prints 9.39%. 14b is used because it equals Tier 1 / LRD as printed in row 13 (2 872 776 / 38 741 237 = 7.42%), the basis on which the other banks report (their rows 14 and 14b coincide); the report text (p. 2) also quotes 7.42%."
+  hqla:
+    value: 7800.331
+    doc: p3
+    page: 7
+    label: "Zähler der LCR"
+    cell: "7 800 331"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, Q4 2025 average of the three month-end values (LIQ1 p. 34, 4. Quartal 2025 Total der HQLA 7 800 331)"
+  lcr:
+    value: 1.5394
+    doc: p3
+    page: 7
+    label: "LCR (%)"
+    cell: "153.94%"
+    cell_unit: "%"
+    note: "KM1 row 17, Q4 2025 average (LIQ1 p. 34 row 23, 153.94%)"
+  nsfr:
+    value: 1.4484
+    doc: p3
+    page: 7
+    label: "NSFR (%)"
+    cell: "144.84%"
+    cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Group (Konzern) scope: the Offenlegung covers the BLKB-Konzern only (p. 2), so the Bilanz Konzern
+  (Geschäftsbericht 2025, PDF p. 66-67, columns 31.12.2025 | 31.12.2024, CHF 1000) is used. KM1 Konzern on
+  Offenlegung PDF p. 6-7 (CHF 1000, first column 31.12.2025). Supervisory category not stated in either document.
