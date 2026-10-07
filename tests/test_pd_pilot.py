@@ -113,3 +113,40 @@ def test_diagnostic_rows_are_refused_unless_pure_diagnostics(tmp_path):
         path.write_text(yaml.safe_dump(cfg))
         with pytest.raises(ValueError, match="differs"):
             PD.diagnostics_of(load_config(path))
+
+
+def test_floor_report_on_a_tiny_pilot(tmp_path):
+    """experiments.pdreport (ADR-0061 pt 6) on a tiny config with diagnostic rows: the checks hold, every
+    table and figure is written, no bank label appears (Hard Rule 6). Seeds and values are test values."""
+    from financeos.experiments import pdreport
+
+    shutil.copy(ROOT / "experiments/configs/base.yaml", tmp_path / "base.yaml")
+    rows = [{"name": "main", "sweep": SWEEP},
+            {"name": "off_check", "channels": {"pd_bias": False}, "sweep": {**SWEEP, "theta": [0.2]}},
+            {"name": "trigger_true", "pd_bias": {"trigger_view": "true"}, "sweep": SWEEP}]
+    for name, pb in (("qc_no_sectoral", {"mortgage_floor": None}), ("qc_no_output", {"output_floor": None}),
+                     ("qc_req_minimum", {"requirement_view": "minimum"}),
+                     ("floor_0725", {"mortgage_floor": 0.725}),
+                     ("of_0725", {"output_floor": 0.725})):
+        rows.append({"name": f"main__{name}", "diagnostic_of": "main", "pd_bias": pb, "sweep": SWEEP})
+    cfg = {"extends": "base.yaml", "n_banks": 10, "channels": {"ai_signal": False},
+           "network": {"method": "ensemble", "draws": 2}, "shock": {"type": "combined"}, "seeds": 3,
+           "variants": rows,
+           "experiment": {"run_id": "pd_rep", "role": "exploratory", "label": "test", "seed_start": 7,
+                          "network_seed": 1, "bootstrap": {"resamples": 20, "seed": 1},
+                          "mc_applicants": {"m": 10, "seed": 1}, "unsourced": []}}
+    path = tmp_path / "pd_rep.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    c = load_config(path)
+    cells, nets, seeds, wall, hashes = PD.execute(c, workers=1)
+    run_dir = tmp_path / "results" / "pd_rep"
+    PD.write_raw(run_dir, c, path, cells, nets, seeds, wall, 1, hashes, "test", "now")
+    out = tmp_path / "docs"
+    rep = pdreport.report(run_dir, out, resamples=20, seed=1)
+    text = (out / "report.md").read_text()
+    assert "**yes**" in text and "**NO**" not in text
+    assert "Q-C containment" in text and "does not show that provider concentration is" in text
+    for name in rep["report"]["tables"] + rep["report"]["figures"]:
+        assert (out / name).exists()
+    for label in ("B-E708", "B-6064", "B-EA72", "B-9BF4", "bcv", "zkb", "raiffeisen", "ubs"):
+        assert label not in text

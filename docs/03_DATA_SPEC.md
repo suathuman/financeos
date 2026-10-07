@@ -30,7 +30,7 @@ deposits. Plus a "rest of system" aggregate node so totals reconcile with SNB ag
 
 | Table | Fields | Rules |
 | --- | --- | --- |
-| bank | node_type {bank, rest_of_system}, bank_id, label_public (anonymized), group, snb_category, scope {group, parent, snb_parent_aggregate}, snapshot_date, total_assets, equity, cet1_ratio, rwa, hqla, lcr, nsfr, mortgages, mortgage_by_region{}, corporate_loans, securities, interbank_assets, interbank_liabilities, deposits_retail, deposits_wholesale, customer_deposits, liquid_assets, cet1_capital, leverage_ratio, field_status{}, imputed_fields[] | Built by `data.build` (section 7, ADR-0014). Totals over all nodes reconcile to SNB aggregates (parent cube) within rtol 1e-9; consolidation differences reported, not hidden |
+| bank | node_type {bank, rest_of_system}, bank_id, label_public (anonymized), group, snb_category, scope {group, parent, snb_parent_aggregate}, snapshot_date, total_assets, equity, cet1_ratio, rwa, hqla, lcr, nsfr, mortgages, mortgage_by_region{}, corporate_loans, securities, interbank_assets, interbank_liabilities, deposits_retail, deposits_wholesale, customer_deposits, liquid_assets, cet1_capital, leverage_ratio, PD-channel fields (irb_*, rwa_irb, provision_basis; floor and requirement fields of 7.1, ADR-0060), field_status{}, imputed_fields[] | Built by `data.build` (section 7, ADR-0014). Totals over all nodes reconcile to SNB aggregates (parent cube) within rtol 1e-9; consolidation differences reported, not hidden |
 | interbank_edge | from, to, exposure, method {maxent, mindensity, ensemble}, draw_id | Estimated; never "observed" unless sourced |
 | ai_system | ai_id, bank_id, provider (or "unknown"), model_family, decision_type, adoption_share, data_sources[], evidence_url, confidence {high, medium, low} | Unknown is allowed; never infer as fact |
 | decision_passport | see schemas/decision_passport.schema.json | Synthetic in MVP |
@@ -162,6 +162,17 @@ whose status is not `observed`, sorted.
 | securities | financial_investments (excludes trading portfolio) | proxy |
 | deposits_retail, deposits_wholesale | split not published | missing |
 | mortgage_by_region | ADR-0010 point 5 as amended by ADR-0014 | assumption |
+| irb_approach, irb_share_mortgage, irb_share_corporate, rwa_irb, provision_basis | `irb_coverage_<year>.yaml` (ADR-0053 pt 2, ADR-0054 pt 1) | derived / observed / assumption |
+| rwa_irb_<s>_prefloor, rwa_sa_<s> (s = mortgage, corporate) | `irb_floor_<year>.yaml`: CR6 subtotal, else CMS2 a where the floor sits outside the class rows; CMS2 b (ADR-0057, ADR-0060 pt 1); IRB banks only | observed (one cell) / derived (sum) |
+| sectoral_floor_adj, rwa_pre_output_floor, output_floor_applied | OV1 5a; KM1 4a; OV1 26 (BCV: p. 5 text, G135) | observed |
+| rwa_sa_total | KM1 4a + CMS2 (d - c); SA-only banks: rwa | derived |
+| capital_requirement, capital_requirement_lower_bound, total_capital_ratio | `capital_requirements_<year>.yaml`: full going-concern requirement as stated, else KM1 12e (flag true); KM1 7 (ADR-0058, ADR-0060 pt 1) | observed / missing |
+
+7.1a Cross-table checks (ADR-0060 pt 2, `data.floors`; first step of the disclosure layer, G133): C1 CMS2 total a =
+OV1 3 + 5 + slotting + 5a; C2 CMS2 c - a = d - b; C3 class differences CMS2 a - CR6 sum to OV1 5a where both are
+given; C4 pre-floor book RWA <= OV1 IRB lines; C5 KM1 4 = extract RWA (all fail the build beyond 2 CHF mn); R1
+output-floor identities and R2 the theta = 0 floor reconciliation are reported in the reconciliation report
+section 8, never substituted for the data.
 
 7.2 Rest-of-system nodes: one per SNB bank category (G10, G15, G20, G25, G35, G45, A10, G65, G70; their
 sum equals A30 "Banks in Switzerland"). Value = SNB parent-company cube (babilpobgua, year = snapshot

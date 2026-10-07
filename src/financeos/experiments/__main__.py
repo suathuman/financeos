@@ -533,7 +533,11 @@ def cmd_pd_pilot(args: argparse.Namespace) -> int:
     run_dir = Path(args.config).resolve()
     manifest = __import__("json").loads((run_dir / "manifest.json").read_text())
     dest = ARCHIVE_DIR / run_dir.name
-    PD.report(run_dir, dest, resamples=manifest["bootstrap"]["resamples"], seed=manifest["bootstrap"]["seed"])
+    meta = __import__("json").loads((run_dir / "cells.json").read_text())
+    rep = PD.report
+    if any("diagnostic_of" in m for m in meta):  # floors / requirement view / diagnostic rows (ADR-0061)
+        from financeos.experiments.pdreport import report as rep
+    rep(run_dir, dest, resamples=manifest["bootstrap"]["resamples"], seed=manifest["bootstrap"]["seed"])
     print(f"wrote {_rel(dest)}")
     return 0
 

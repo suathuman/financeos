@@ -49,6 +49,7 @@ nulls (G99), the AI-signal sweep changes no L_sys (G113). Suat to sign off.)
 - [x] ADR-0048 implementation before the freeze (2026-10-04: ADR-0049 single-split P2 test, size re-check `g99_size_v2` within bound in every setting; ADR-0050 `pilot_v2` at alpha = 0: no stress row vector in band, stress tier empty (G116, Suat decides); rq2 theta + 1,000-seed primary variants; G114 caveats; G99, G112 closed, G110 narrowed, G115-G116 opened)
 - [x] PD-bias channel design (2026-10-06: spec 2.2, ADR-0052, products section 7, design script and tests; G117 narrowed, G120-G125)
 - [x] PD-bias channel implementation + exploratory pilot (2026-10-06: ADR-0054 implementation, ADR-0055 design computation re-run, ADR-0056 pilot `pd_pilot_v1` in `docs/results/`; G128 opened; Q3 output floor not computable until G127)
+- [x] Floors in both views + requirement view + PD pilot re-run (2026-10-07: ADR-0060 implementation of ADR-0057 / ADR-0058, data.floors cross-table checks, ADR-0061 `pd_pilot_v2` with stress, systematic-shift, irb_source all and Q-C rows in `docs/results/`; G129 closed for new runs; G134-G136 opened)
 - [ ] Best-response equilibrium + social optimum + EXT with bootstrap CIs
 - [ ] Exact Shapley over 5 channels with efficiency check
 - [ ] Policies: adoption cap, fallback model, reference portfolio, capital add-on, override
