@@ -1,10 +1,12 @@
 # FinanceOS (working title)
 
-Research prototype: **when privately rational adoption of a more accurate shared AI credit model makes a
-banking system more fragile.** Public-data model of the Swiss banking system with interbank clearing,
-fire sales, housing feedback and synchronized AI reactions.
+Research platform: **when do banks' shared credit models make a banking system fragile, and how much of that
+risk do capital rules contain?** Public-data model of the Swiss banking system (30 banks, page-referenced
+Pillar 3 data, an observed map of rating-model sharing) with interbank clearing, fire sales, deposit runs,
+housing feedback, an AI-signal channel and a PD-bias channel under the Swiss sectoral and output floors.
 
-Status: early development (v0.0.2). No results yet; nothing here is a forecast about real banks.
+Status: exploratory results (`docs/results/`); nothing here is a forecast about real banks.
+**Researchers start here: `docs/research/FOR_RESEARCHERS.md` and `docs/research/OPEN_QUESTIONS.md`.**
 Not affiliated with or endorsed by any university or authority.
 
 ```bash
