@@ -96,7 +96,8 @@ class PDCell:
 
 
 DIAG_KEYS = frozenset({("pd_bias", "mortgage_floor"), ("pd_bias", "output_floor"),
-                       ("pd_bias", "output_floor_default"), ("pd_bias", "requirement_view")})
+                       ("pd_bias", "output_floor_default"), ("pd_bias", "requirement_view"),
+                       ("pd_bias", "requirement_numerator")})
 
 
 # outcomes a diagnostic cell stores: the regulatory measure, the shared counts and the requirement view; every

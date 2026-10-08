@@ -181,7 +181,9 @@ class IRBCoverage:
     prefloor[i, s] = pre-floor IRB RWA of the book, sa_book[i, s] = its SA-BIZ recalculation (CHF mn),
     rwa_pre_of[i] = RWA before the output floor, rwa_sa_total[i] = the output-floor base,
     output_floor_applied[i] (decimal); requirement[i] = disclosed going-concern requirement (decimal of RWA),
-    requirement_lower_bound[i]. Built from `data.build` (ADR-0052 pt 9, ADR-0053 pt 2, ADR-0060)."""
+    requirement_lower_bound[i]; capital_offset[i] = disclosed regulatory capital - book equity (CHF mn, any
+    sign; NaN where not disclosed), the numerator offset of the requirement view (ADR-0084). Built from
+    `data.build` (ADR-0052 pt 9, ADR-0053 pt 2, ADR-0060)."""
 
     labels: tuple[str, ...]
     share: np.ndarray
@@ -194,6 +196,7 @@ class IRBCoverage:
     output_floor_applied: np.ndarray | None = None
     requirement: np.ndarray | None = None
     requirement_lower_bound: np.ndarray | None = None
+    capital_offset: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         n = len(self.labels)
@@ -222,6 +225,12 @@ class IRBCoverage:
                 raise ValueError(f"{name} must be >= 0")
             a.setflags(write=False)
             object.__setattr__(self, name, a)
+        off = (np.full(n, np.nan) if self.capital_offset is None
+               else np.array(self.capital_offset, float, copy=True))
+        if off.shape != (n,):
+            raise ValueError("capital_offset needs one value per node")
+        off.setflags(write=False)
+        object.__setattr__(self, "capital_offset", off)
         lb = self.requirement_lower_bound
         b = np.zeros(n, bool) if lb is None else np.array(lb, dtype=bool, copy=True)
         if b.shape != (n,):
@@ -250,7 +259,7 @@ class IRBCoverage:
                    sa_book=np.column_stack([col(f"rwa_sa_{s}") for s in SEGMENTS]),
                    rwa_pre_of=col("rwa_pre_output_floor"), rwa_sa_total=col("rwa_sa_total"),
                    output_floor_applied=col("output_floor_applied"), requirement=col("capital_requirement"),
-                   requirement_lower_bound=lb)
+                   requirement_lower_bound=lb, capital_offset=col("regulatory_capital") - col("equity"))
 
     @classmethod
     def standardised(cls, state: SystemState) -> IRBCoverage:
@@ -279,7 +288,8 @@ class PDBiasParams:
     constant is null (then no bank may have IRB coverage); f_e = solvency threshold f_E (decimal);
     output_floor: `bank` (each bank's applied value, else output_floor_default), a number, or None (off);
     mortgage_floor: f_m or None (off); requirement_view: `total_requirement` (r_i from the data) or `minimum`
-    (r_i = f_E)."""
+    (r_i = f_E); requirement_numerator: `regulatory_capital` (book net worth + the disclosed capital offset,
+    ADR-0084) or `book_equity` (net worth, the `pd_pilot_v2` definition)."""
 
     capital: bool
     provisions: bool
@@ -294,6 +304,7 @@ class PDBiasParams:
     output_floor_default: float
     mortgage_floor: float | None
     requirement_view: str
+    requirement_numerator: str
     irb: IRBParams | None
     f_e: float
 
@@ -315,7 +326,8 @@ class PDBiasParams:
                    partial_ratio=pb.partial_ratio, level_link=pb.level_link, irb_source=pb.irb_source,
                    systematic_shift=pb.systematic_shift, output_floor=pb.output_floor,
                    output_floor_default=pb.output_floor_default, mortgage_floor=pb.mortgage_floor,
-                   requirement_view=pb.requirement_view, irb=irb, f_e=f_e)
+                   requirement_view=pb.requirement_view, requirement_numerator=pb.requirement_numerator,
+                   irb=irb, f_e=f_e)
 
     def output_floor_of(self, coverage: IRBCoverage) -> np.ndarray:
         """f_OF per node (NaN = no output floor): ADR-0060 pt 6."""
@@ -336,6 +348,14 @@ class PDBiasParams:
         if self.requirement_view == "minimum":
             return np.where(bank, self.f_e, np.nan)
         return np.where(bank, coverage.requirement, np.nan)
+
+    def requirement_offset_of(self, coverage: IRBCoverage, bank: np.ndarray) -> np.ndarray:
+        """Numerator offset of the requirement view per node (ADR-0084): the disclosed capital offset for
+        banks with one under `regulatory_capital`, else 0 (book equity)."""
+        assert coverage.capital_offset is not None
+        if self.requirement_numerator == "book_equity":
+            return np.zeros(len(bank))
+        return np.where(bank & np.isfinite(coverage.capital_offset), coverage.capital_offset, 0.0)
 
     @property
     def main_view(self) -> bool:
@@ -363,6 +383,7 @@ class CapitalViews:
     pt 3); rwa_rep, rwa_true[i]: regulatory reported and true RWA (floors in both views, ADR-0057; NaN for
     rest nodes); rwa_rep_econ, rwa_true_econ[i]: the economic (unfloored) measure of `pd_pilot_v1` (ADR-0057
     pt 4); gap = rwa_true - rwa_rep, gap_econ likewise; requirement[i]: r_i (NaN where missing, ADR-0058);
+    requirement_offset[i]: numerator offset of the requirement view (CHF mn, ADR-0084);
     equity_change[i]: capital-response change of t = 0 equity (0 with `none`); provision_rep /
     provision_true[i]: provision stocks at M = 0 for expected-loss banks (0 otherwise; NaN when the use is
     off); adopter[i]; gap_bound[i] / gap_bound_econ[i]: the non-negativity bound of IRB RWA bound in this run
@@ -383,6 +404,7 @@ class CapitalViews:
     gap: np.ndarray
     gap_econ: np.ndarray
     requirement: np.ndarray
+    requirement_offset: np.ndarray
     equity_change: np.ndarray
     provision_rep: np.ndarray
     provision_true: np.ndarray
@@ -583,6 +605,7 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
                         gap=_ro(np.where(bank, rwa_true_r - rwa_rep_r, 0.0)),
                         gap_econ=_ro(np.where(bank, rwa_true_e - rwa_rep_e, 0.0)),
                         requirement=_ro(params.requirement_of(coverage, bank)),
+                        requirement_offset=_ro(params.requirement_offset_of(coverage, bank)),
                         equity_change=_ro(equity_change), provision_rep=_ro(prov_rep),
                         provision_true=_ro(prov_true), adopter=_ro(adopt, bool),
                         gap_bound=_ro(bound_reg, bool),

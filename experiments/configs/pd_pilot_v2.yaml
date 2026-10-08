@@ -16,6 +16,8 @@
 extends: base.yaml
 n_banks: 10
 channels: {ai_signal: false}
+# ADR-0084: pd_pilot_v2 was run with book equity as the requirement-view numerator (before the key existed)
+pd_bias: {requirement_numerator: book_equity}
 network: {method: ensemble, draws: 20}
 shock: {type: combined}
 seeds: 100

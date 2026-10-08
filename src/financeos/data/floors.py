@@ -28,7 +28,11 @@ FLOOR_FIELDS = (
     "rwa_sa_total",
     "output_floor_applied",
 )
-REQUIREMENT_FIELDS = ("capital_requirement", "total_capital_ratio")
+REQUIREMENT_FIELDS = ("capital_requirement", "total_capital_ratio", "regulatory_capital")
+# numerator of the requirement view (ADR-0084): going-concern eligible capital where the requirement is a
+# going-concern one (systemically important banks), else KM1 row 3 total capital
+CAPITAL_ORDER = ("going_concern_capital_eligible", "total_capital_km1")
+CAPITAL_RATIO_TOL = 6e-4  # KM1 row 3 / row 4 vs row 7, printed with one or two decimals
 # requirement priority (ADR-0058 pt 1): the full requirement as the bank states it, else KM1 12e (lower bound)
 REQUIREMENT_ORDER = (
     "total_requirement_incl_pillar2_text",
@@ -121,6 +125,22 @@ def load_capital_requirements(path: Path, banks: set[str]) -> dict[str, dict[str
     return out
 
 
+def load_regulatory_capital(path: Path, banks: set[str]) -> dict[str, tuple[float, str]]:
+    """Per sample bank with an entry: (capital CHF mn, source field) by CAPITAL_ORDER (ADR-0084)."""
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")).get("banks")
+    if not isinstance(raw, dict):
+        raise FloorDataError(f"{path.name}: no `banks` mapping")
+    out = {}
+    for b in sorted(banks & set(raw)):
+        entries = raw[b].get("entries") or []
+        for f in CAPITAL_ORDER:
+            v, _ = _entry_value(entries, f)
+            if v is not None:
+                out[b] = (v, f)
+                break
+    return out
+
+
 def _cell(e: dict[str, Any], key: str, col: str = "value") -> float | None:
     v = e.get(key)
     return _num(v.get(col)) if isinstance(v, dict) else None
@@ -194,6 +214,13 @@ def floor_fields(
     tcr = cap["total_capital_ratio"]
     vals["total_capital_ratio"] = math.nan if tcr is None else tcr
     st["total_capital_ratio"] = "missing" if tcr is None else "observed"
+    kcap = cap.get("regulatory_capital")
+    vals["regulatory_capital"] = math.nan if kcap is None else kcap[0]
+    st["regulatory_capital"] = "missing" if kcap is None else "observed"
+    if kcap is not None and kcap[1] == "total_capital_km1" and tcr is not None and cap["rwa"]:
+        # KM1 row 3 / row 4 must reproduce row 7 (ADR-0084 pt 1)
+        if abs(kcap[0] / cap["rwa"] - tcr) > CAPITAL_RATIO_TOL:
+            raise FloorDataError(f"KM1 total capital / RWA {kcap[0] / cap['rwa']:.4f} != row 7 {tcr:.4f}")
     return vals, st
 
 
@@ -316,6 +343,7 @@ __all__ = [
     "cross_checks",
     "floor_fields",
     "load_capital_requirements",
+    "load_regulatory_capital",
     "load_irb_floor",
     "theta_zero_reconciliation",
 ]

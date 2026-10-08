@@ -53,6 +53,7 @@ from financeos.data.floors import (
     floor_fields,
     load_capital_requirements,
     load_irb_floor,
+    load_regulatory_capital,
     theta_zero_reconciliation,
 )
 from financeos.network.reconstruct import IntragroupPosition, InterbankMarginals, interbank_marginals
@@ -466,6 +467,12 @@ def build(
         if req_path.exists():
             caps = load_capital_requirements(req_path, set(extracts))
             inputs[f"banks/{req_path.name}"] = hashlib.sha256(req_path.read_bytes()).hexdigest()
+            # ADR-0084: regulatory capital (requirement-view numerator), next to the requirement file
+            cap_path = req_path.parent / f"regulatory_capital_{year}.yaml"
+            if cap_path.exists():
+                for b, kcap in load_regulatory_capital(cap_path, set(extracts)).items():
+                    caps[b]["regulatory_capital"] = kcap
+                inputs[f"banks/{cap_path.name}"] = hashlib.sha256(cap_path.read_bytes()).hexdigest()
         elif capital_requirements is not None:
             raise BuildError(f"capital requirements file {req_path} not found")
     except FloorDataError as err:

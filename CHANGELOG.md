@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Requirement-view numerator on regulatory capital (ADR-0084, G136 closed): bank field `regulatory_capital`,
+  `IRBCoverage.capital_offset`, config `pd_bias.requirement_numerator`; spec 2.2.5a.
 - Rest-node basis by category scope (ADR-0083, G152 closed): `rest_basis: by_scope` in sample 2025_v2; reconciliation
   records `basis` / `snb_used`; v1 unchanged.
 - Sample switch (ADR-0081): 20 banks merged into the committed bank files, named samples 2025_v1 (default,
