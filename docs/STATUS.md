@@ -599,6 +599,25 @@
   2016-2024 was a decade of very low credit losses; membership is the 2025 statement applied backwards (dilutes
   towards 0). For the research question this is evidence that, in Swiss data so far, sharing a rating model has not
   shown up as correlated losses; whether it would in a credit downturn is what the engine (R3) is for.
+- 2026-10-08 local (no credit): **`pd_pilot_v3` (30 banks, ADR-0086; 4,512,600 runs; `docs/results/pd_pilot_v3/`)**.
+  First run (3f180b2) failed the stated check "theta = 0 hides nothing" through `HB_min_undetected` (8% part on book
+  NW, r_i part on regulatory capital): corrected in ADR-0089 with a test that fails on the old definition; re-run
+  unchanged in design and seeds (26820fc). Read against ADR-0086 pt 6:
+  1. Main = channel off bit for bit; theta = 0 hides nothing in any row: **yes**.
+  2. The 20 added banks (SA) carry no hidden quantity; regulatory upward gap of the same order as v2 (main mean
+     Req_unc 22.8-115.8 CHF mn vs v2 29-129).
+  3. TS_req at t = 0 is 0 in every main run (regulatory capital); the book-equity row shows the v2-type artefact
+     (1,621 CHF mn at t = 0).
+  4. No true 8% or r_i breach missed by the reported view in any row, base or stress.
+  5. Corporate floor row (ADR-0085, upper bound at the one bank where it is identified): removes 46-68% of the
+     remaining expected upward gap in the base and 68-75% in the stress corner, where the sectoral mortgage floor
+     removes nothing (-0.16..0, as in v2). The sectoral floor removes 77-85% in the base; applied output floors
+     25-44%.
+  6. Stress corner (every stress dimension at its most severe level): up to 24 of 30 sample banks fail in a run
+     (mean over cells 20.4), through credit and liquidity losses; hidden PD gaps add no failure.
+  Reading: on 30 banks the shared-model PD channel stays contained by the Swiss floors in the base; in the stress
+  corner containment depends on whether the sectoral floor reaches corporate mortgage-backed exposures, which only
+  one bank's disclosure lets us identify (G134).
 - 2026-10-08 local (no credit): **corporate floor row (ADR-0085, G134 partly)**: field `corporate_floor_adj` (ZKB
   5,457 = CMS2 a - CR6 over corporate classes; Raiffeisen / BCV not identified: Raiffeisen's 5a fits an
   all-mortgage floor at an effective 70% within 8 CHF mn) and Q-C row `pd_bias.corporate_floor: data` (floor binds
