@@ -481,6 +481,7 @@ class ModelConfig:
     """One fully specified simulation configuration (everything except grids/variants)."""
 
     n_banks: int
+    bank_sample: str  # named bank sample (ADR-0081): data/external/banks/samples/<name>.yaml
     include_rest_of_system: bool
     network: NetworkConfig
     shock: ShockConfig

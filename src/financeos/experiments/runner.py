@@ -138,7 +138,7 @@ def load_state(model: ModelConfig) -> tuple[SystemState, dict[str, str]]:
     from financeos.engine.state import build_state
     from financeos.network.reconstruct import maximum_entropy
 
-    bb = build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST)
+    bb = build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST, sample=model.bank_sample)
     where, key = marginals_key(model.network)
     source = getattr(bb, where)
     if key not in source:
@@ -254,18 +254,19 @@ def caveats_of(c: CellOutput) -> str:
 
 
 @functools.cache
-def load_coverage() -> Any:
+def load_coverage(sample: str = "2025_v1") -> Any:
     """IRB coverage and provision basis of the committed 2025 bank table (`credit.pdbias.IRBCoverage`), for
     runs with the PD-bias channel on (ADR-0054 pt 10). Same table as `load_state`."""
     from financeos.credit.pdbias import IRBCoverage
     from financeos.data.build import DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST, build
 
-    return IRBCoverage.from_table(build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST).table)
+    return IRBCoverage.from_table(build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST,
+                                        sample=sample).table)
 
 
 def coverage_for(config: ModelConfig) -> Any:
     """The coverage a run of `config` needs: None with the PD-bias channel off."""
-    return load_coverage() if config.channels.pd_bias else None
+    return load_coverage(config.bank_sample) if config.channels.pd_bias else None
 
 
 @dataclass(frozen=True)
@@ -361,7 +362,7 @@ def execute(
         raise ExperimentError("workers must be >= 1")
     model = cells[0].config
     if any(c.config.channels.pd_bias for c in cells):
-        load_coverage()  # built once before the workers fork
+        load_coverage(model.bank_sample)  # built once before the workers fork
     networks = band_for_config(model, state, st.network_seed)
     seeds = st.seeds(model.seeds)
     providers = max(c.config.credit.providers for c in cells)

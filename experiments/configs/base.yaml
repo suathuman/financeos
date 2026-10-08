@@ -1,6 +1,7 @@
 # Loaded and validated by financeos.config (spec section 12, ADR-0011). The schema has no defaults:
 # every parameter is stated here. tests/test_config.py pins the values tagged (assumptions.yml) to that file.
 n_banks: 25
+bank_sample: 2025_v1   # ADR-0081: v1 = the 10 banks of ADR-0012 (every result up to pd_pilot_v2); 2025_v2 = 30
 include_rest_of_system: true
 network: {method: ensemble, draws: 20, marginals: creditor_exact, intragroup: parent_removed}   # ADR-0018/0022 main; band ADR-0020
 shock: {type: rate, size_bp: 200, housing_drop: 0.15, funding_drop: 0.06251448845}   # rate/housing [ASSUMPTION] (G42); funding ADR-0044

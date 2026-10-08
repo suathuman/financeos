@@ -270,7 +270,7 @@ def execute(
         jobs.append((i, v, c.params, c.config, ds))
     model = todo[0][1].config
     state, hashes = load_state(model)
-    coverage = load_coverage()
+    coverage = load_coverage(model.bank_sample)
     networks = band_for_config(model, state, st.network_seed)
     seeds = st.seeds(model.seeds)
     ctx = (state, networks, seeds, coverage, hashes)

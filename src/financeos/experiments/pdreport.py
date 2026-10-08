@@ -48,7 +48,10 @@ ELEMENTS = (
     "floor_070",
     "floor_0725",
     "of_0725",
+    "qc_corporate_floor",
+    "qc_req_book_equity",
 )
+DESIGN = {"pd_pilot_v2": "ADR-0061", "pd_pilot_v3": "ADR-0086"}  # design ADR per run id
 HIDDEN = ("RG", "HS", "HF", "dE", "HS_req", "DL_req_never_reported", "HB_min_undetected", "DL_never_reported")
 P90 = var(0.90)
 CAVEAT = (
@@ -300,16 +303,18 @@ def _checks(cs: Cells) -> list[str]:
     return out
 
 
-def _headroom_lines() -> list[str]:
-    """Disclosed headroom (total capital ratio - r_i) from the committed bank table: ranges, no labels."""
+def _headroom_lines(sample: str = "2025_v1", numerator: str = "book_equity") -> list[str]:
+    """Disclosed headroom (total capital ratio - r_i) from the committed bank table of the run's sample:
+    ranges, no labels. numerator: the requirement view's (ADR-0084)."""
     from financeos.data.build import DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST, build
 
-    t = build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST).table
+    t = build(DEFAULT_BANKS_DIR, DEFAULT_SNB_DIR, DEFAULT_SNB_LIST, sample=sample).table
     b = t[t.node_type == "bank"]
     head = 100 * (b.total_capital_ratio - b.capital_requirement)
     irb = b.irb_approach == "irb"
     r = 100 * b.capital_requirement
-    below = b.capital_requirement.notna() & (b.equity / b.rwa < b.capital_requirement)
+    k = b.regulatory_capital if numerator == "regulatory_capital" else b.equity
+    below = b.capital_requirement.notna() & (k / b.rwa < b.capital_requirement)
     above_disc = bool((b.total_capital_ratio[below] > b.capital_requirement[below]).all())
     proxy = (
         f"{int(below.sum())} bank(s) ({int((below & irb).sum())} of them IRB) have model book equity / RWA "
@@ -324,10 +329,26 @@ def _headroom_lines() -> list[str]:
         f"({int(b.capital_requirement_lower_bound.sum())} "
         "KM1 12e lower bounds); disclosed headroom (total capital ratio - r_i) "
         f"{_range(list(head.dropna()), 2)} "
-        f"pp over all banks with r_i, {_range(list(head[irb].dropna()), 2)} pp over the 3 IRB banks. Model "
-        "NW "
-        "is book equity, so model distances to r_i are approximate. " + proxy
+        f"pp over all banks with r_i, {_range(list(head[irb].dropna()), 2)} pp over the 3 IRB banks. "
+        + ("Requirement-view numerator: book net worth plus each bank's disclosed regulatory capital minus "
+           "book equity (ADR-0084). " if numerator == "regulatory_capital" else
+           "Model NW is book equity, so model distances to r_i are approximate. ")
+        + (proxy if bool(below.any()) else "No bank is below its r_i at the data on this numerator.")
     ]
+
+
+def _sample_and_numerator(manifest: dict[str, Any]) -> tuple[str, str]:
+    """The run's bank sample and requirement numerator from its config (defaults: the pd_pilot_v2 values)."""
+    from financeos.config import load_config
+
+    cfg = Path(manifest["config"])
+    if not cfg.is_absolute() and not cfg.exists():
+        cfg = Path(__file__).resolve().parents[3] / "experiments" / "configs" / cfg
+    try:
+        model = load_config(cfg).model
+    except Exception:  # noqa: BLE001  (config moved or older schema: the v2 defaults)
+        return "2025_v1", "book_equity"
+    return model.bank_sample, model.pd_bias.requirement_numerator
 
 
 def report(run_dir: Path, out_dir: Path, *, resamples: int, seed: int) -> dict[str, Any]:
@@ -358,8 +379,8 @@ def report(run_dir: Path, out_dir: Path, *, resamples: int, seed: int) -> dict[s
         f"{len(manifest['networks'])} networks (seed {manifest['network_seed']}), bootstrap {resamples} "
         "resamples "
         f"(seed {seed}), wall {manifest['wall_seconds']:.0f} s on {manifest['workers']} workers. Design: "
-        "ADR-0061; "
-        "implementation: ADR-0060.",
+        f"{DESIGN.get(manifest['run_id'], 'see the config header')}; "
+        "implementation: ADR-0060 (and ADR-0081, ADR-0083 - ADR-0085 for pd_pilot_v3).",
         "",
         f"**Caveat.** {CAVEAT}",
         "",
@@ -371,7 +392,7 @@ def report(run_dir: Path, out_dir: Path, *, resamples: int, seed: int) -> dict[s
         "",
         *_checks(cs),
         "",
-        *_headroom_lines(),
+        *_headroom_lines(*_sample_and_numerator(manifest)),
         "",
     ]
 
@@ -493,6 +514,14 @@ def report(run_dir: Path, out_dir: Path, *, resamples: int, seed: int) -> dict[s
                         row["removed: output floor 0.725 (all) vs none"] = (
                             "n/a" if oc is None or no is None else _share_band(oc, no, o, f)
                         )
+                        cf = cs.get(f"{p}__qc_corporate_floor", th, a, g)
+                        if cf is not None:  # ADR-0085: share removed by adding the corporate floor row
+                            row["removed by corporate floor row (vs main)"] = _share_band(cf, m, o, f)
+                        be = cs.get(f"{p}__qc_req_book_equity", th, a, g)
+                        if be is not None and o in suppressed_outcomes(be):
+                            row["X (book-equity numerator)"] = "suppressed (G52)"
+                        elif be is not None:  # ADR-0084: the pd_pilot_v2 numerator, for comparison
+                            row["X (book-equity numerator)"] = _range(_per_net(be, o, f))
                         both = _share_band_econ(m, f) if o == "Req_uncovered" else ""
                         row["removed by both floors (vs econ)"] = both
                         qc_csv.append(row)
