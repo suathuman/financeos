@@ -591,6 +591,14 @@
   page, verbatim cell); 843 cells found on their pages by an independent script; 281 of 300 bank-years with a loss
   value; scope breaks (2 banks) and restatements noted. Not analysed: the canton x year controls of ADR-0088 come
   first.
+- 2026-10-08 local (no credit): **R2 Arm A result (ADR-0090, run once; `docs/results/r2a_v1/`)**: no excess
+  credit-loss comovement within the 13 banks that state the shared rating-model provider, relative to the other 17,
+  after year and bank effects and home-canton unemployment (SECO via BFS): main Delta -0.016, one-sided p 0.60;
+  rows (a)-(e) Delta -0.026 .. 0.008, p 0.37 .. 0.65; leave-one-out -0.041 .. 0.015. Reading (ADR-0090 pt 7): no excess
+  comovement detected at the power of `docs/results/r2_power/` (synthetic: about 0.6 at 0.10 of the variance). Caveats:
+  2016-2024 was a decade of very low credit losses; membership is the 2025 statement applied backwards (dilutes
+  towards 0). For the research question this is evidence that, in Swiss data so far, sharing a rating model has not
+  shown up as correlated losses; whether it would in a credit downturn is what the engine (R3) is for.
 - 2026-10-08 local (no credit): **corporate floor row (ADR-0085, G134 partly)**: field `corporate_floor_adj` (ZKB
   5,457 = CMS2 a - CR6 over corporate classes; Raiffeisen / BCV not identified: Raiffeisen's 5a fits an
   all-mortgage floor at an effective 70% within 8 CHF mn) and Q-C row `pd_bias.corporate_floor: data` (floor binds
