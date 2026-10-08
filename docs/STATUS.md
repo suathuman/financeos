@@ -585,7 +585,12 @@
   (`docs/results/r2_power/`): on panels of the Arm A size the test holds its level (0.045) and detects an extra
   group factor of 0.15 / 0.20 of the variance with probability 0.72 / 0.93 (10% missing cells: 0.68 / 0.85), before
   regional confounding. Historical annual reports 2015-2024 located and checked for 278 of 300 bank-years (PDFs in
-  the git-ignored raw folder); values not yet extracted.
+  the git-ignored raw folder).
+- 2026-10-08 local (no credit): **R2 Arm A loss panel** `data/external/banks/history/loss_panel_2015_2024.yaml`: credit-loss
+  line, due from customers and mortgage loans for 30 banks x 2015-2024 from each year's annual report (url + sha256,
+  page, verbatim cell); 843 cells found on their pages by an independent script; 281 of 300 bank-years with a loss
+  value; scope breaks (2 banks) and restatements noted. Not analysed: the canton x year controls of ADR-0088 come
+  first.
 - 2026-10-08 local (no credit): **corporate floor row (ADR-0085, G134 partly)**: field `corporate_floor_adj` (ZKB
   5,457 = CMS2 a - CR6 over corporate classes; Raiffeisen / BCV not identified: Raiffeisen's 5a fits an
   all-mortgage floor at an effective 70% within 8 CHF mn) and Q-C row `pd_bias.corporate_floor: data` (floor binds

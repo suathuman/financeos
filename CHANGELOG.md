@@ -2,6 +2,7 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Data: historical credit-loss panel 2015-2024 for the 30 banks (ADR-0088 Arm A, G154), page-checked.
 - R2 Arm A test (`financeos.empirics.comovement`) and synthetic power check (`scripts/r2_power.py`,
   `docs/results/r2_power/`), ADR-0088 pt 4.
 - Research programme (ADR-0087): R1 data `model_network_2025.yaml` (rating-model sharing per bank, page-checked
