@@ -182,7 +182,8 @@ class IRBCoverage:
     rwa_pre_of[i] = RWA before the output floor, rwa_sa_total[i] = the output-floor base,
     output_floor_applied[i] (decimal); requirement[i] = disclosed going-concern requirement (decimal of RWA),
     requirement_lower_bound[i]; capital_offset[i] = disclosed regulatory capital - book equity (CHF mn, any
-    sign; NaN where not disclosed), the numerator offset of the requirement view (ADR-0084). Built from
+    sign; NaN where not disclosed), the numerator offset of the requirement view (ADR-0084);
+    corporate_floor_adj[i] = sectoral-floor adjustment on the corporate book (CHF mn, ADR-0085). Built from
     `data.build` (ADR-0052 pt 9, ADR-0053 pt 2, ADR-0060)."""
 
     labels: tuple[str, ...]
@@ -197,6 +198,7 @@ class IRBCoverage:
     requirement: np.ndarray | None = None
     requirement_lower_bound: np.ndarray | None = None
     capital_offset: np.ndarray | None = None
+    corporate_floor_adj: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         n = len(self.labels)
@@ -216,7 +218,7 @@ class IRBCoverage:
         object.__setattr__(self, "provision_basis", tuple(self.provision_basis))
         for name, shape in (("prefloor", (n, len(SEGMENTS))), ("sa_book", (n, len(SEGMENTS))),
                             ("rwa_pre_of", (n,)), ("rwa_sa_total", (n,)), ("output_floor_applied", (n,)),
-                            ("requirement", (n,))):
+                            ("requirement", (n,)), ("corporate_floor_adj", (n,))):
             v = getattr(self, name)
             a = np.full(shape, np.nan) if v is None else np.array(v, dtype=float, copy=True)
             if a.shape != shape:
@@ -259,7 +261,8 @@ class IRBCoverage:
                    sa_book=np.column_stack([col(f"rwa_sa_{s}") for s in SEGMENTS]),
                    rwa_pre_of=col("rwa_pre_output_floor"), rwa_sa_total=col("rwa_sa_total"),
                    output_floor_applied=col("output_floor_applied"), requirement=col("capital_requirement"),
-                   requirement_lower_bound=lb, capital_offset=col("regulatory_capital") - col("equity"))
+                   requirement_lower_bound=lb, capital_offset=col("regulatory_capital") - col("equity"),
+                   corporate_floor_adj=col("corporate_floor_adj"))
 
     @classmethod
     def standardised(cls, state: SystemState) -> IRBCoverage:
@@ -289,7 +292,8 @@ class PDBiasParams:
     output_floor: `bank` (each bank's applied value, else output_floor_default), a number, or None (off);
     mortgage_floor: f_m or None (off); requirement_view: `total_requirement` (r_i from the data) or `minimum`
     (r_i = f_E); requirement_numerator: `regulatory_capital` (book net worth + the disclosed capital offset,
-    ADR-0084) or `book_equity` (net worth, the `pd_pilot_v2` definition)."""
+    ADR-0084) or `book_equity` (net worth, the `pd_pilot_v2` definition); corporate_floor: `none` (main) or
+    `data` (the corporate book floored at its disclosed post-floor RWA, ADR-0085)."""
 
     capital: bool
     provisions: bool
@@ -305,6 +309,7 @@ class PDBiasParams:
     mortgage_floor: float | None
     requirement_view: str
     requirement_numerator: str
+    corporate_floor: str
     irb: IRBParams | None
     f_e: float
 
@@ -327,6 +332,7 @@ class PDBiasParams:
                    systematic_shift=pb.systematic_shift, output_floor=pb.output_floor,
                    output_floor_default=pb.output_floor_default, mortgage_floor=pb.mortgage_floor,
                    requirement_view=pb.requirement_view, requirement_numerator=pb.requirement_numerator,
+                   corporate_floor=pb.corporate_floor,
                    irb=irb, f_e=f_e)
 
     def output_floor_of(self, coverage: IRBCoverage) -> np.ndarray:
@@ -420,10 +426,12 @@ class CapitalViews:
 
 def floored_rwa(rwa: np.ndarray, change: np.ndarray, *, has_book: np.ndarray, prefloor: np.ndarray,
                 sa_book: np.ndarray, rwa_pre_of: np.ndarray, rwa_sa_total: np.ndarray, f_of: np.ndarray,
-                mortgage_floor: float | None, lo_total: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+                mortgage_floor: float | None, lo_total: np.ndarray,
+                corporate_floor_adj: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Regulatory RWA (ADR-0060 pt 3) for book changes `change`[i, s] against the data, and the bound flags.
 
-    Banks with book anchors: B_m(D) = max(max(P_m + D, 0), f_m S_m), B_c(D) = max(P_c + D, 0), X(D) = X_0 +
+    Banks with book anchors: B_m(D) = max(max(P_m + D, 0), f_m S_m), B_c(D) = max(P_c + D, 0) (with
+    `corporate_floor_adj` a_c: max(max(P_c + D, 0), P_c + a_c), the ADR-0085 row), X(D) = X_0 +
     sum_s [B_s(D_s) - B_s(0)] (X_0 = KM1 4a, rwa where missing), F(D) = max(X(D), f_OF A); RWA = rwa + F(D) -
     F(0). Other banks: D = sum_s D_s bounded below by lo_total; with an output floor F(D) = max(rwa + D, f_OF
     A), else RWA = rwa + D (the economic value, bit for bit). Changes of 0 return rwa exactly."""
@@ -444,7 +452,12 @@ def floored_rwa(rwa: np.ndarray, change: np.ndarray, *, has_book: np.ndarray, pr
             return np.maximum(v, floor_m) if mortgage_floor is not None else v
 
         dm = book_m(raw[:, jm]) - book_m(p[:, jm])
-        dc = np.maximum(raw[:, jc], 0.0) - np.maximum(p[:, jc], 0.0)
+        # the corporate floor binds at the data only where it adjusted the book (a_c > 0); a_c = 0 or not
+        # identified: its level is unknown and at most P_c, so no corporate floor (ADR-0085 pt 3)
+        ac = np.zeros(hb.size) if corporate_floor_adj is None else np.nan_to_num(corporate_floor_adj[hb])
+        floor_c = np.where(ac > 0, p[:, jc] + ac, -np.inf)
+        dc = (np.maximum(np.maximum(raw[:, jc], 0.0), floor_c)
+              - np.maximum(np.maximum(p[:, jc], 0.0), floor_c))
         x0 = np.where(np.isfinite(rwa_pre_of[hb]), rwa_pre_of[hb], rwa[hb])
         x = x0 + dm + dc
         base = np.where(of_on[hb], f_of[hb] * rwa_sa_total[hb], -np.inf)
@@ -560,7 +573,9 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
               sa_book=np.nan_to_num(coverage.sa_book),
               rwa_pre_of=coverage.rwa_pre_of, rwa_sa_total=coverage.rwa_sa_total,
               f_of=np.where(bank, params.output_floor_of(coverage), np.nan),
-              mortgage_floor=params.mortgage_floor, lo_total=lo)
+              mortgage_floor=params.mortgage_floor, lo_total=lo,
+              corporate_floor_adj=(coverage.corporate_floor_adj if params.corporate_floor == "data"
+                                   else None))
     rwa_true_r, hit_t = floored_rwa(np.where(bank, rwa, 0.0), d_true, **kw)
     if reference:
         rwa_rep_r, hit_r = floored_rwa(np.where(bank, rwa, 0.0), d_rep, **kw)

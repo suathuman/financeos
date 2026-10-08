@@ -27,6 +27,7 @@ FLOOR_FIELDS = (
     "rwa_pre_output_floor",
     "rwa_sa_total",
     "output_floor_applied",
+    "corporate_floor_adj",
 )
 REQUIREMENT_FIELDS = ("capital_requirement", "total_capital_ratio", "regulatory_capital")
 # numerator of the requirement view (ADR-0084): going-concern eligible capital where the requirement is a
@@ -197,6 +198,7 @@ def floor_fields(
             vals[k], st[k] = v, s
         vals["sectoral_floor_adj"] = float(_cell(floor, "ov1_sectoral_floor_adjustment") or 0.0)
         st["sectoral_floor_adj"] = "observed"
+        vals["corporate_floor_adj"], st["corporate_floor_adj"] = corporate_floor_adj(floor)
         of = _cell(floor, "ov1_output_floor_applied")
         if of is None:
             of = _cell(floor, "output_floor_applied_text")
@@ -222,6 +224,19 @@ def floor_fields(
         if abs(kcap[0] / cap["rwa"] - tcr) > CAPITAL_RATIO_TOL:
             raise FloorDataError(f"KM1 total capital / RWA {kcap[0] / cap['rwa']:.4f} != row 7 {tcr:.4f}")
     return vals, st
+
+
+def corporate_floor_adj(floor: dict[str, Any]) -> tuple[float, str]:
+    """Sectoral-floor adjustment on the model's corporate book (ADR-0085): CMS2 a - CR6 summed over other
+    corporate and specialised lending where the bank discloses both per class (status derived); else NaN
+    (missing: the split of OV1 5a is not identified, ADR-0085 pt 2)."""
+    parts = []
+    for cls in ("corporate_other", "specialised"):
+        a, cr6 = _cell(floor, f"cms2_{cls}", "a"), _cell(floor, f"cr6_rwa_{cls}")
+        if a is None or cr6 is None:
+            return math.nan, "missing"
+        parts.append(a - cr6)
+    return float(sum(parts)), "derived"
 
 
 def _rec(label: str, check: str, lhs: float, rhs: float, hard: bool, what: str) -> dict[str, Any]:

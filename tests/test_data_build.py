@@ -498,10 +498,11 @@ V1_DIGEST = "5739e2dbe43b6b9daa3e27c5896cbf4360e744a43e8799f74c0d508877a3f149"
 
 
 def test_sample_v1_is_the_default_and_unchanged(built: B.BankBuild) -> None:
-    # every column that existed before ADR-0084 is unchanged: drop the regulatory_capital field added there
-    t = built.table.drop(columns=["regulatory_capital"]).copy()
-    t["field_status"] = [{k: v for k, v in d.items() if k != "regulatory_capital"} for d in t.field_status]
-    t["imputed_fields"] = [[f for f in fs if f != "regulatory_capital"] for fs in t.imputed_fields]
+    # every column that existed before ADR-0084 is unchanged: drop the fields added since
+    added = ("regulatory_capital", "corporate_floor_adj")  # ADR-0084, ADR-0085
+    t = built.table.drop(columns=list(added)).copy()
+    t["field_status"] = [{k: v for k, v in d.items() if k not in added} for d in t.field_status]
+    t["imputed_fields"] = [[f for f in fs if f not in added] for fs in t.imputed_fields]
     assert B.table_digest(t) == V1_DIGEST
     assert "banks/samples/2025_v1.yaml" in built.inputs
 
