@@ -1,0 +1,160 @@
+bank_id: szkb
+name: Schwyzer Kantonalbank
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "SZKB Geschäftsbericht 2025"
+    url: "https://www.szkb.ch/docs/default-source/die-szkb---manuell/geschaeftsbericht-2025.pdf?sfvrsn=f3dc68fd_3"
+    sha256: 8ec3c717c5b8112a8f9a5ccc04476f33cecfb1f6148c59aeeb11f4ca493b4e45
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "SZKB Offenlegung Eigenmittel und Liquidität 2025 (per 31.12.2025)"
+    url: "https://www.szkb.ch/docs/default-source/die-szkb---manuell/offenlegung-eigenmittel-liquiditaet-2025-per-31-12-2025.pdf?sfvrsn=bbdbee25_3"
+    sha256: 3727f547fb256de3d8af7d76bf4a55804037b7c230ab31882ff1446d84321e82
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 24157.092
+    doc: ar
+    page: 36
+    label: "Total Aktiven"
+    cell: "24'157'092"
+    cell_unit: CHF 1000
+    note: "Bilanz (in CHF 1'000), column 31.12.2025 (first after Anhang)"
+  total_equity:
+    value: 2437.154
+    doc: ar
+    page: 41
+    label: "Eigenkapital per 31.12.2025"
+    cell: "2'437'154"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis, Total Eigenkapital column; the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (1'481'347)."
+  liquid_assets:
+    value: 2572.325
+    doc: ar
+    page: 36
+    label: "Flüssige Mittel"
+    cell: "2'572'325"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 407.388
+    doc: ar
+    page: 36
+    label: "Forderungen gegenüber Banken"
+    cell: "407'388"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 1179.735
+    doc: ar
+    page: 36
+    label: "Forderungen gegenüber Kunden"
+    cell: "1'179'735"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 18197.690
+    doc: ar
+    page: 36
+    label: "Hypothekarforderungen"
+    cell: "18'197'690"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 1510.478
+    doc: ar
+    page: 36
+    label: "Finanzanlagen"
+    cell: "1'510'478"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 986.664
+    doc: ar
+    page: 37
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "986'664"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 16590.532
+    doc: ar
+    page: 37
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "16'590'532"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 3551.0
+    doc: ar
+    page: 37
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "3'551'000"
+    cell_unit: CHF 1000
+    note: "Kassenobligationen (241'081) not included"
+  cet1_capital:
+    value: 2380.759
+    doc: p3
+    page: 3
+    label: "Hartes Kernkapital (CET1)"
+    cell: "2'380'759"
+    cell_unit: CHF 1000
+    note: "KM1 (in 1'000 CHF), row 1, column a 31.12.25"
+  rwa:
+    value: 10535.698
+    doc: p3
+    page: 3
+    label: "4 RWA"
+    cell: "10'535'698"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.226
+    doc: p3
+    page: 3
+    label: "CET1-Quote (%)"
+    cell: "22.6"
+    cell_unit: "%"
+    note: "Published with one decimal only (column header (%), cell without % sign)"
+  leverage_ratio:
+    value: 0.095
+    doc: p3
+    page: 3
+    label: "Leverage Ratio, ausgedrückt als Tier 1 in Prozent des LRD, einschliesslich der"
+    cell: "9.5"
+    cell_unit: "%"
+    note: "KM1 row 14, column a; row 14b (without the central-bank exemption) prints the same 9.5; one decimal only"
+  hqla:
+    value: 3237.798
+    doc: p3
+    page: 25
+    label: "Total der qualitativ hochwertigen liquiden Aktiven (HQLA)"
+    cell: "3'237'798"
+    cell_unit: CHF 1000
+    note: "LIQ1 row 1, column '4. Quartal 2025' (second value on the row; simple average of three monthly values). KM1 row 15 (p. 3) shows 3'268'408, which does not equal the Q4 average (31.12 value); not used (ADR-0012 point 6)."
+  lcr:
+    value: 1.549
+    doc: p3
+    page: 25
+    label: "Quote für kurzfristige Liquidität LCR (in %)"
+    cell: "154.9"
+    cell_unit: "%"
+    note: "LIQ1 row 23, column '4. Quartal 2025' (second value). KM1 row 17 shows 152.0 (31.12 value); not used (ADR-0012 point 6)."
+  nsfr:
+    value: 1.389
+    doc: p3
+    page: 3
+    label: "20 NSFR (%)"
+    cell: "138.9"
+    cell_unit: "%"
+    note: "KM1 row 20, column a 31.12.25"
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Single entity (Stammhaus) throughout: the disclosure states there are no subsidiaries requiring consolidation
+  (keine konsolidierungspflichtigen Tochtergesellschaften), so KM1 is at bank level. Balance sheet from the
+  Geschäftsbericht 2025 (PDF pp. 36-37, in CHF 1'000); KM1 and LIQ1 from the Offenlegung 2025 (in 1'000 CHF).
+  KM1 ratios are printed without a % sign in a (%) row; LCR/HQLA taken from LIQ1 Q4 average because KM1 rows
+  15-17 do not match it.

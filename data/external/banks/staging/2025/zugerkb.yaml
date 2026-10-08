@@ -1,0 +1,159 @@
+bank_id: zugerkb
+name: Zuger Kantonalbank (Konzern)
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: "Zuger Kantonalbank Geschäftsbericht 2025"
+    url: "https://www.zugerkb.ch/docs/default-source/die-zgkb/geschaeftsbericht-2025/geschaeftsbericht_2025_online.pdf?sfvrsn=7ec97e8d_6"
+    sha256: 0bc710021b31a56ac5864c028989bde55d8ab8af3728f4d69f7db112a2da697b
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "Zuger Kantonalbank Offenlegungsbericht 2025"
+    url: "https://www.zugerkb.ch/docs/default-source/die-zgkb/offenlegungsbericht_2025.pdf?sfvrsn=3eee7c8d_3"
+    sha256: 9bdf61fa9c21dc32d8c5613cee4e59177c69ae83ed41548254d9ddb75ab10462
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 19266.573
+    doc: ar
+    page: 23
+    label: "Total Aktiven"
+    cell: "19’266’573"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 1618.093
+    doc: ar
+    page: 26
+    label: "Eigenkapital am 31.12.2025"
+    cell: "1’618’093"
+    cell_unit: CHF 1000
+    note: "Konsolidierter Eigenkapitalnachweis, Total column (incl. Reserven für allgemeine Bankrisiken 790 682 and Konzerngewinn, net of Eigene Aktien); the balance sheet has no equity subtotal."
+  liquid_assets:
+    value: 3040.371
+    doc: ar
+    page: 23
+    label: "Flüssige Mittel"
+    cell: "3’040’371"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 40.110
+    doc: ar
+    page: 23
+    label: "Forderungen gegenüber Banken"
+    cell: "40’110"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 888.299
+    doc: ar
+    page: 23
+    label: "Forderungen gegenüber Kunden"
+    cell: "888’299"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 14434.585
+    doc: ar
+    page: 23
+    label: "Hypothekarforderungen"
+    cell: "14’434’585"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 673.028
+    doc: ar
+    page: 23
+    label: "Finanzanlagen"
+    cell: "673’028"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 5.759
+    doc: ar
+    page: 23
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "5’759"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 13058.860
+    doc: ar
+    page: 23
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "13’058’860"
+    cell_unit: CHF 1000
+    note: "Excludes Kassenobligationen (6 582 TCHF, separate line)."
+  bonds_and_mortgage_bond_loans:
+    value: 4473.000
+    doc: ar
+    page: 23
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "4’473’000"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 1532.467
+    doc: p3
+    page: 5
+    label: "Hartes Kernkapital (CET1)"
+    cell: "1’532’467"
+    cell_unit: CHF 1000
+    note: "KM1 (Konzern), row 1, column 31.12.2025."
+  rwa:
+    value: 7445.431
+    doc: p3
+    page: 5
+    label: "RWA (in 1’000 Franken)"
+    cell: "7’445’431"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.206
+    doc: p3
+    page: 5
+    label: "CET1-Quote (in %)"
+    cell: "20,6 %"
+    cell_unit: "%"
+    note: "Printed with one decimal only."
+  leverage_ratio:
+    value: 0.077
+    doc: p3
+    page: 5
+    label: "Basel III Leverage Ratio (Kernkapital in % des Gesamtengagements)"
+    cell: "7,7 %"
+    cell_unit: "%"
+    note: "KM1 row 14; printed with one decimal only. No row 14b printed."
+  hqla:
+    value: 3235.343
+    doc: p3
+    page: 5
+    label: "Zähler der LCR"
+    cell: "3’235’343"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, column 31.12.2025 (Q4 2025 value; footnote 2 gives the 30.9.2025 and 31.3.2025 quarter values)."
+  lcr:
+    value: 1.57
+    doc: p3
+    page: 5
+    label: "LCR (in %)"
+    cell: "157 %"
+    cell_unit: "%"
+    note: "KM1 row 17, Q4 2025; printed as whole percent only."
+  nsfr:
+    value: 1.48
+    doc: p3
+    page: 5
+    label: "NSFR (in %)"
+    cell: "148 %"
+    cell_unit: "%"
+    note: "KM1 row 20, 31.12.2025; printed as whole percent only."
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Konzern scope throughout (ADR-0080 point 4): the Offenlegungsbericht 2025 discloses KM1 at Konzern level
+  (PDF p. 5; a Stammhaus KM1 is on p. 39 but not used), so the balance sheet is the Konsolidierte Bilanz
+  (Geschäftsbericht 2025, PDF p. 23, column 2025, in 1'000 Franken). Stammhaus total assets (19 323 805
+  TCHF, GB p. 64) are higher than Konzern total assets; that is as reported. Supervisory category is not
+  stated (inferred 3 from KM1 row 12a = 4.0 %).

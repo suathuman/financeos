@@ -1,0 +1,156 @@
+bank_id: akb
+name: Aargauische Kantonalbank
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "AKB Geschäftsbericht 2025"
+    url: "https://report.akb.ch/fileadmin/user_upload/GB25/Downloads/2025_AKB_Geschaeftsbericht.pdf"
+    sha256: ff2751d7b2f80f9c1fd371ff58f1f58c796091d4fe9c2a6952385e089bf309d1
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "AKB Offenlegungsbericht 2025"
+    url: "https://report.akb.ch/fileadmin/user_upload/GB25/Downloads/2025_AKB_Offenlegungsbericht.pdf"
+    sha256: 828e8cc8e62cf9f1d39fc8cd7cb471c725176e6bf1d9dac6555b91826d675eb6
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 41859.552
+    doc: ar
+    page: 27
+    label: "Total Aktiven"
+    cell: "41 859 552"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 3262.658
+    doc: ar
+    page: 31
+    label: "Total Eigenkapital per 31.12.2025"
+    cell: "3 262 658"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis, Total column; the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (1 480 200) and Jahresgewinn."
+  liquid_assets:
+    value: 9284.549
+    doc: ar
+    page: 27
+    label: "Flüssige Mittel"
+    cell: "9 284 549"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 404.033
+    doc: ar
+    page: 27
+    label: "Forderungen gegenüber Banken"
+    cell: "404 033"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 1744.955
+    doc: ar
+    page: 27
+    label: "Forderungen gegenüber Kunden"
+    cell: "1 744 955"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 27287.721
+    doc: ar
+    page: 27
+    label: "Hypothekarforderungen"
+    cell: "27 287 721"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 2891.882
+    doc: ar
+    page: 27
+    label: "Finanzanlagen"
+    cell: "2 891 882"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 3837.233
+    doc: ar
+    page: 27
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "3 837 233"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 26761.295
+    doc: ar
+    page: 27
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "26 761 295"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 6312.560
+    doc: ar
+    page: 27
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "6 312 560"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 3162.657
+    doc: p3
+    page: 7
+    label: "Hartes Kernkapital (CET1)"
+    cell: "3 162 657"
+    cell_unit: CHF 1000
+    note: "KM1 row 1, column a 31.12.2025 (columns printed e 31.12.2024 ... a 31.12.2025; 31.03 and 30.09 blank except LCR rows)"
+  rwa:
+    value: 16678.631
+    doc: p3
+    page: 7
+    label: "RWA"
+    cell: "16 678 631"
+    cell_unit: CHF 1000
+    note: "KM1 row 4; equals OV1 row 29 Total 31.12.2025 (p. 8)"
+  cet1_ratio:
+    value: 0.19
+    doc: p3
+    page: 7
+    label: "CET1-Quote"
+    cell: "19,0 %"
+    cell_unit: "%"
+    note: "Rounded to one decimal in KM1 (3 162 657 / 16 678 631 = 18.96 %)."
+  leverage_ratio:
+    value: 0.073
+    doc: p3
+    page: 7
+    label: "Auswirkung einer vorübergehenden Ausnahme von Zentralbankguthaben"
+    cell: "7,3 %"
+    cell_unit: "%"
+    note: "KM1 row 14 'Leverage Ratio, ausgedrückt als Tier 1 in Prozent des LRD, einschliesslich der Auswirkung ...'; label wraps, number on the second line. No row 14b printed."
+  hqla:
+    value: 9103.120
+    doc: p3
+    page: 7
+    label: "Zähler der LCR"
+    cell: "9 103 120"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, Q4 2025 average (footnote 2: quarterly averages as in LIQ1)"
+  lcr:
+    value: 1.589
+    doc: p3
+    page: 7
+    label: "LCR in %"
+    cell: "158,9 %"
+    cell_unit: "%"
+    note: "KM1 row 17, Q4 2025 average (footnote 2)"
+  nsfr:
+    value: 1.379
+    doc: p3
+    page: 7
+    label: "NSFR in %"
+    cell: "137,9 %"
+    cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Single-entity scope (Einzelinstitut, no consolidated group accounts): Bilanz (Geschäftsbericht 2025, PDF p. 27,
+  columns 31.12.2024 | 31.12.2025, in 1000 CHF) and KM1 (Offenlegungsbericht 2025, PDF p. 7, in 1000 CHF,
+  column a = 31.12.2025, printed last). Supervisory category 3 (Offenlegungsbericht p. 2).

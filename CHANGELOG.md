@@ -17,6 +17,8 @@ All notable changes. Semantic versioning. Dates in ISO format.
   bit; regulatory / economic upward requirement gap 0.15-0.20 (base), 0.74-0.78 (stress corner); no hidden r_i or
   8% breach in the base; sectoral floor removes 70-84% of the expected upward gap in the base and nothing in the
   stress corner; output floors 25-41%; PC* none for every X. G134-G136 opened.
+- Data (local, 2026-10-07, staging, not read by `data.build`): SNB list entries and going-concern requirements / SA-only
+  evidence for the 20 banks of ADR-0080 (`data/external/banks/staging/*_additions.yaml`), inputs of the switch ADR.
 - Data (local, 2026-10-07): `irb_floor_2025.yaml` (CMS2 IRB vs SA-BIZ RWA and OV1 5a sectoral floor of the three
   IRB banks; ADR-0057: the Swiss mortgage floor binds at all three, floors in both views) and
   `capital_requirements_2025.yaml` (going-concern requirement of 9 of 10 banks; ADR-0058 requirement view as a

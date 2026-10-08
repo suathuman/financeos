@@ -1,0 +1,158 @@
+bank_id: baloise
+name: Baloise Bank AG
+category: regional
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "Baloise Bank AG Geschäftsbericht 2025 nach Gesetz und Statuten (incl. Offenlegung Eigenmittel, Leverage Ratio, Liquidität und Zinsrisiken)"
+    url: "https://www.helvetia-baloise.com/content/dam/os/corporate/hb/documents/annual-results/archive/de/baloise-bank-jahresbericht-2025.pdf"
+    sha256: 8e29bf158a19133dfe0675e452a3ad4d5509f19b76c6e9796bf20d27e4df892c
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 9935.370
+    doc: ar
+    page: 5
+    label: "Total Aktiven"
+    cell: "9’935’370"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 500.141
+    doc: ar
+    page: 7
+    label: "Eigenkapital am Ende der Berichtsperiode"
+    cell: "500’141"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis 2025, Total column (incl. Reserven für allgemeine Bankrisiken 4 000 and Periodenerfolg); the balance sheet has no equity subtotal."
+  liquid_assets:
+    value: 970.775
+    doc: ar
+    page: 5
+    label: "Flüssige Mittel"
+    cell: "970’775"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 23.168
+    doc: ar
+    page: 5
+    label: "Forderungen gegenüber Banken"
+    cell: "23’168"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 484.487
+    doc: ar
+    page: 5
+    label: "Forderungen gegenüber Kunden"
+    cell: "484’487"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 8262.871
+    doc: ar
+    page: 5
+    label: "Hypothekarforderungen"
+    cell: "8’262’871"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 125.963
+    doc: ar
+    page: 5
+    label: "Finanzanlagen"
+    cell: "125’963"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 131.193
+    doc: ar
+    page: 5
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "131’193"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 5802.393
+    doc: ar
+    page: 5
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "5’802’393"
+    cell_unit: CHF 1000
+    note: "Excludes Kassenobligationen (434 038 TCHF, separate line)."
+  bonds_and_mortgage_bond_loans:
+    value: 2989.500
+    doc: ar
+    page: 5
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "2’989’500"
+    cell_unit: CHF 1000
+  cet1_capital:
+    value: 484.841
+    doc: ar
+    page: 32
+    label: "Hartes Kernkapital (CET1)"
+    cell: "484’841"
+    cell_unit: CHF 1000
+    note: "Grundlegende aufsichtsrechtliche Kennzahlen (KM1 content, no row numbers printed), column 'Berichtsjahr' (Basel III final)."
+  rwa:
+    value: 3728.802
+    doc: ar
+    page: 32
+    label: "RWA"
+    cell: "3’728’802"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.13
+    doc: ar
+    page: 32
+    label: "CET1-Quote"
+    cell: "13.00%"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.052
+    doc: ar
+    page: 32
+    label: "vorübergehenden Ausnahme von Zentralbankguthaben"
+    cell: "5.20%"
+    cell_unit: "%"
+    note: "Row 'Leverage Ratio, ausgedrückt als Tier 1 in Prozent des LRD, einschliesslich der Auswirkung einer vorübergehenden Ausnahme von Zentralbankguthaben'; label wraps, number on the second line."
+  hqla:
+    value: 891.074
+    doc: ar
+    page: 32
+    label: "Zähler der LCR"
+    cell: "891’074"
+    cell_unit: CHF 1000
+    note: "Column 'Berichtsjahr'; the page does not say whether this is the Q4 2025 average or the year-end value."
+  lcr:
+    value: 1.3475
+    doc: ar
+    page: 32
+    label: "LCR (%)"
+    cell: "134.75%"
+    cell_unit: "%"
+    note: "Column 'Berichtsjahr'."
+  nsfr:
+    value: 1.2422
+    doc: ar
+    page: 32
+    label: "NSFR (%)"
+    cell: "124.22%"
+    cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: >-
+      no parent bank in Switzerland; the sole shareholder Helvetia Baloise Holding AG is an insurance
+      holding, not a bank (related-party note GB p. 24: Qualifiziert Beteiligte = Helvetia Baloise Holding AG)
+  parent_bank_due_to_banks:
+    value: 0
+    reason: >-
+      no parent bank in Switzerland; the sole shareholder Helvetia Baloise Holding AG is an insurance
+      holding, not a bank (related-party note GB p. 24: Qualifiziert Beteiligte = Helvetia Baloise Holding AG)
+notes: >-
+  Single-entity scope (Baloise Bank AG publishes single-entity accounts only; the KM1 content on PDF p. 32
+  is on the same basis). The Pillar 3 disclosure is a chapter of the Geschäftsbericht 2025 ("Offenlegung Eigenmittel,
+  Leverage Ratio, Liquidität und Zinsrisiken", PDF pp. 31-42), so all fields use doc 'ar'. Balance sheet:
+  PDF p. 5 (Bilanz per 31.12.2025, in tausend CHF, column 31.12.25). Category 'regional' follows the SNB
+  bank group (Regional and savings banks). Supervisory category not stated (inferred 4 from Anhang 8 ERV
+  buffer 3.20 %). Tier 1 includes a CHF 40 mn subordinated loan from Helvetia Baloise Holding AG, so CET1
+  (484.8) is below Tier 1 (524.8). A separate 'Finanzbericht 2025' PDF exists with the same page layout; not
+  used.

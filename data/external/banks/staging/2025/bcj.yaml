@@ -1,0 +1,154 @@
+bank_id: bcj
+name: Banque Cantonale du Jura SA
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "BCJ Rapport de gestion 2025 (incl. Exigences prudentielles de publication OPub-FINMA)"
+    url: "https://assets.bcj.ch/Htdocs/Files/v/2a001d0f242c0b9747e8f3c73829e92526667906f608e15b1c69653847cf22b6.pdf/Rapport-de-gestion-2025.pdf?Download=1"
+    sha256: efa1ca965c24fce5745b061870870d607051bf2a2c9074bfa6026ed0f11dc943
+    retrieved: 2026-10-07
+    language: fr
+fields:
+  total_assets:
+    value: 4521.053
+    doc: ar
+    page: 56
+    label: "Total des actifs"
+    cell: "4'521'053"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 340.719
+    doc: ar
+    page: 60
+    label: "Capitaux propres à la fin de l'exercice"
+    cell: "340'719"
+    cell_unit: CHF 1000
+    note: "État des capitaux propres, column Total, before the proposed distribution; the balance sheet has no equity subtotal. Includes Réserves pour risques bancaires généraux (153 700) and the period result."
+  liquid_assets:
+    value: 637.972
+    doc: ar
+    page: 56
+    label: "Liquidités"
+    cell: "637'972"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 28.026
+    doc: ar
+    page: 56
+    label: "Créances sur les banques"
+    cell: "28'026"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 286.895
+    doc: ar
+    page: 56
+    label: "Créances sur la clientèle"
+    cell: "286'895"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 3304.774
+    doc: ar
+    page: 56
+    label: "Créances hypothécaires"
+    cell: "3'304'774"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 229.955
+    doc: ar
+    page: 56
+    label: "Immobilisations financières"
+    cell: "229'955"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 44.906
+    doc: ar
+    page: 56
+    label: "Engagements envers les banques"
+    cell: "44'906"
+    cell_unit: CHF 1000
+    note: "Excludes Engagements résultant d'opérations de financement de titres (70 000), a separate line (ADR-0012 point 7)."
+  customer_deposits:
+    value: 2736.367
+    doc: ar
+    page: 56
+    label: "Engagements résultant des dépôts de la clientèle"
+    cell: "2'736'367"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 1278.000
+    doc: ar
+    page: 56
+    label: "Emprunts et prêts des centrales d'émission de lettres de gage"
+    cell: "1'278'000"
+    cell_unit: CHF 1000
+    note: "Obligations de caisse (6 579) are a separate line and not included."
+  cet1_capital:
+    value: 334.569
+    doc: ar
+    page: 109
+    label: "Fonds propres de base durs (CET1)"
+    cell: "334'569"
+    cell_unit: CHF 1000
+    note: "KM1, column a 31.12.2025 (en milliers de CHF)"
+  rwa:
+    value: 1915.034
+    doc: ar
+    page: 109
+    label: "RWA"
+    cell: "1'915'034"
+    cell_unit: CHF 1000
+    note: "KM1 row 4 (row 4a, RWA before output floor, prints the same value)"
+  cet1_ratio:
+    value: 0.1747
+    doc: ar
+    page: 109
+    label: "Ratio CET1 (%)"
+    cell: "17.47 %"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.073
+    doc: ar
+    page: 109
+    label: "Ratio de levier (%),sans les répercussions"
+    cell: "7.30 %"
+    cell_unit: "%"
+    note: "KM1 row 14b (without the temporary central-bank exemption); row 14 (with it) prints the same 7.30 % but its label wraps around the number."
+  hqla:
+    value: 803.344
+    doc: ar
+    page: 109
+    label: "Numérateur du LCR"
+    cell: "803'344"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, column 4ème trim. 2025; header 'Moyenne trimestrielle des données mensuelles' (Q4 2025 average)"
+  lcr:
+    value: 1.30
+    doc: ar
+    page: 109
+    label: "LCR (%)"
+    cell: "130 %"
+    cell_unit: "%"
+    note: "KM1 row 17, Q4 2025 average; printed as a whole percentage"
+  nsfr:
+    value: 1.23
+    doc: ar
+    page: 110
+    label: "NSFR (%)"
+    cell: "123 %"
+    cell_unit: "%"
+    note: "KM1 row 20 (continued on the next page); printed as a whole percentage"
+  # ADR-0022 intragroup fields (ADR-0023). SNB list 2025: BCJ is its own highest group entity.
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Parent (maison-mère) scope: BCJ prepares no consolidated accounts (subsidiaries immaterial). The Pillar 3
+  disclosure (OPub-FINMA, AS-BRI) is a chapter of the Rapport de gestion 2025 (PDF pages 109ff, printed 107ff), so
+  all fields use doc 'ar'. Balance sheet PDF p. 56 (printed 54), column 2025, en milliers de CHF. pdftotext prints
+  'Invalid Font Weight' warnings; text extracts fine. FINMA category 4 is not stated in the report (FINMA list only;
+  KM1 12a buffer 3.20 % is consistent with category 4).

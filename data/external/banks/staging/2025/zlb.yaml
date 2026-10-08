@@ -1,0 +1,159 @@
+bank_id: zlb
+name: Zürcher Landbank AG
+category: regional
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "Zürcher Landbank Geschäftsbericht 2025"
+    url: "https://www.zlb.ch/content/uploads/2026/03/zlb-geschaeftsbericht-2025-web.pdf"
+    sha256: d969c6697f0761f6b95a8688f4fd53065a45384bb042dd8c0005766e25af4ebf
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "Zürcher Landbank Offenlegungsbericht 2025 (Offenlegungspflicht)"
+    url: "https://www.zlb.ch/content/uploads/2026/03/zlb-offenlegungspflicht-2025-web.pdf"
+    sha256: 895eb7d502dfd1735ce0027b8bcbf0953c464ef63beb95bb1170829d5645bf52
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 1077.447
+    doc: ar
+    page: 24
+    label: "Total Aktiven"
+    cell: "1’077’447"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 78.662
+    doc: ar
+    page: 26
+    label: "Eigenkapital am"
+    cell: "78’662"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis, row 'Eigenkapital am 31. Dezember 2025', column Total; the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (27 685) and the period result."
+    manual_check: "The row label 'Eigenkapital am / 31. Dezember 2025' wraps over two lines and the numbers sit on the line between them; 78’662 is the last (Total) number of the closing row (the opening row 'Eigenkapital am 1. Januar 2025' ends with 78’715), confirmed by eye on PDF page 26."
+  liquid_assets:
+    value: 120.439
+    doc: ar
+    page: 24
+    label: "Flüssige Mittel"
+    cell: "120’439"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 6.823
+    doc: ar
+    page: 24
+    label: "Forderungen gegenüber Banken"
+    cell: "6’823"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 23.061
+    doc: ar
+    page: 24
+    label: "Forderungen gegenüber Kunden"
+    cell: "23’061"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 910.732
+    doc: ar
+    page: 24
+    label: "Hypothekarforderungen"
+    cell: "910’732"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 3.016
+    doc: ar
+    page: 24
+    label: "Finanzanlagen"
+    cell: "3’016"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 0.600
+    doc: ar
+    page: 24
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "600"
+    cell_unit: CHF 1000
+    note: "2025 and prior year both 600"
+  customer_deposits:
+    value: 616.845
+    doc: ar
+    page: 24
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "616’845"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 241.000
+    doc: ar
+    page: 24
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "241’000"
+    cell_unit: CHF 1000
+    note: "Kassenobligationen (135 077) are a separate line and not included."
+  cet1_capital:
+    value: 74.028
+    doc: p3
+    page: 3
+    label: "Hartes Kernkapital (CET1)"
+    cell: "74’028"
+    cell_unit: CHF 1000
+    note: "KM1 row 1, column a 31.12.2025 (in CHF 1’000)"
+  rwa:
+    value: 447.060
+    doc: p3
+    page: 3
+    label: "RWA"
+    cell: "447’060"
+    cell_unit: CHF 1000
+    note: "KM1 row 4 (row 4a prints the same); equals OV1 row 27 Total"
+  cet1_ratio:
+    value: 0.1656
+    doc: p3
+    page: 3
+    label: "CET1-Quote (%)"
+    cell: "16,56%"
+    cell_unit: "%"
+  leverage_ratio:
+    value: 0.0677
+    doc: p3
+    page: 3
+    label: "Leverage Ratio (%), ohne die Auswirkung"
+    cell: "6,77%"
+    cell_unit: "%"
+    note: "KM1 row 14b (without the temporary central-bank exemption); row 14 (with it) prints the same 6,77 % but its label wraps around the number."
+  hqla:
+    value: 100.377
+    doc: p3
+    page: 3
+    label: "Durchschnitt 4. Quartal"
+    cell: "100’377"
+    cell_unit: CHF 1000
+    note: "KM1 row 15 'Zähler der LCR', sub-row 'Durchschnitt 4. Quartal', column 2025 (Q4 2025 average)"
+  lcr:
+    value: 1.7793
+    doc: p3
+    page: 4
+    label: "Durchschnitt 4. Quartal"
+    cell: "177,93%"
+    cell_unit: "%"
+    note: "KM1 row 17 'Liquiditätsquote, LCR', sub-row 'Durchschnitt 4. Quartal', column 2025 (Q4 2025 average)"
+  nsfr:
+    value: 1.4042
+    doc: p3
+    page: 4
+    label: "Finanzeriungsquote, NSRF (in %)"
+    cell: "140,42%"
+    cell_unit: "%"
+    note: "KM1 row 20; label printed with typos in the source."
+  # ADR-0022 intragroup fields (ADR-0023). SNB list 2025: Zürcher Landbank AG is its own highest group entity.
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Parent (Einzelabschluss) scope; no group accounts. FINMA category 5 (GB 2025). Balance sheet GB PDF p. 24,
+  column 31.12.2025, in CHF 1'000. Pillar 3 in the separate Offenlegungsbericht 2025 (SA-BIZ); KM1 on PDF pp. 3-4.
+  KM1 12a buffer is 2,50 % (Anhang 8 ERV, category 5).

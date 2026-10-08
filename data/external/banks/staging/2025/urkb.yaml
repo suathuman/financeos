@@ -1,0 +1,156 @@
+bank_id: urkb
+name: Urner Kantonalbank
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "UKB Geschäftsbericht 2025"
+    url: "https://www.ukb.ch/dam/dokumente/ueber-uns/news-und-medien/publikationen/UKB-Geschaeftsbericht-2025.pdf"
+    sha256: 70af10fd6a1b0eda0541c0f5f3bd47d0b1a948ab47f442ba08d6f6089e91caa1
+    retrieved: 2026-10-07
+    language: de
+  p3:
+    title: "UKB Offenlegungsbericht 2025"
+    url: "https://www.ukb.ch/dam/jcr:7abc3105-2c01-4efc-a659-f076cc7af895/UKB-Offenlegungsbericht-2025.2026-03-26-17-06-00.pdf"
+    sha256: d2cac4d7043f73578431695f4b212016c6c63a9f2ad2a9f338a008be98e21f37
+    retrieved: 2026-10-07
+    language: de
+fields:
+  total_assets:
+    value: 4048.407
+    doc: ar
+    page: 25
+    label: "Total Aktiven"
+    cell: "4’048’407"
+    cell_unit: CHF 1000
+  total_equity:
+    value: 371.063
+    doc: ar
+    page: 30
+    label: "der Berichtsperiode"
+    cell: "371’063"
+    cell_unit: CHF 1000
+    note: "Eigenkapitalnachweis 2025, row 'Eigenkapital am Ende der Berichtsperiode' (label wraps; number on the second line), column Total; the balance sheet has no equity subtotal. Includes Reserven für allgemeine Bankrisiken (149 549) and Gewinn."
+  liquid_assets:
+    value: 428.196
+    doc: ar
+    page: 25
+    label: "Flüssige Mittel"
+    cell: "428’196"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 32.296
+    doc: ar
+    page: 25
+    label: "Forderungen gegenüber Banken"
+    cell: "32’296"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 416.760
+    doc: ar
+    page: 25
+    label: "Forderungen gegenüber Kunden"
+    cell: "416’760"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 2971.310
+    doc: ar
+    page: 25
+    label: "Hypothekarforderungen"
+    cell: "2’971’310"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 140.122
+    doc: ar
+    page: 25
+    label: "Finanzanlagen"
+    cell: "140’122"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 143.600
+    doc: ar
+    page: 25
+    label: "Verpflichtungen gegenüber Banken"
+    cell: "143’600"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 2407.562
+    doc: ar
+    page: 25
+    label: "Verpflichtungen aus Kundeneinlagen"
+    cell: "2’407’562"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 988.000
+    doc: ar
+    page: 25
+    label: "Anleihen und Pfandbriefdarlehen"
+    cell: "988’000"
+    cell_unit: CHF 1000
+    note: "Kassenobligationen (119 584) are a separate line and not included, as for the other banks."
+  cet1_capital:
+    value: 361.063
+    doc: p3
+    page: 4
+    label: "Hartes Kernkapital (CET1)"
+    cell: "361’063"
+    cell_unit: CHF 1000
+    note: "KM1, column 31.12.2025 (TCHF)"
+  rwa:
+    value: 1918.844
+    doc: p3
+    page: 4
+    label: "RWA"
+    cell: "1’918’844"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.188
+    doc: p3
+    page: 4
+    label: "CET1-Quote"
+    cell: "18.8%"
+    cell_unit: "%"
+    note: "Printed with one decimal; 361 063 / 1 918 844 = 18.82 %."
+  leverage_ratio:
+    value: 0.086
+    doc: p3
+    page: 4
+    label: "Ausnahme von Zentralbankguthaben"
+    cell: "8.6%"
+    cell_unit: "%"
+    note: "KM1 'Leverage Ratio, ohne die Auswirkung einer vorübergehenden Ausnahme von Zentralbankguthaben' (row 14b; label wraps, number on the second line). UKB prints only this row, not row 14."
+  hqla:
+    value: 470.997
+    doc: p3
+    page: 4
+    label: "liquiden Aktiven in TCHF"
+    cell: "470’997"
+    cell_unit: CHF 1000
+    note: "KM1 'Zähler der LCR: Total der qualitativ hochwertigen, liquiden Aktiven in TCHF', column 4Q25 (label wraps). KM1 under OffV-FINMA reports the quarterly average; the report text (p3 p. 2) gives the 31.12.2025 LCR as 139 %, which differs from 140.1 %, consistent with a Q4 average. No LIQ1 published (partial disclosure)."
+  lcr:
+    value: 1.401
+    doc: p3
+    page: 4
+    label: "LCR in %"
+    cell: "140.1%"
+    cell_unit: "%"
+    note: "KM1 column 4Q25 (Q4 2025 average; see hqla note)"
+  nsfr:
+    value: 1.219
+    doc: p3
+    page: 4
+    label: "NSFR in %"
+    cell: "121.9%"
+    cell_unit: "%"
+  # ADR-0022 intragroup fields (ADR-0023). SNB list 2025: Urner Kantonalbank is its own highest group entity.
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Parent (Stammhaus) scope throughout: UKB prepares no group accounts (no material subsidiaries, GB 2025) and
+  its Offenlegungsbericht 2025 (partielle Offenlegung, FINMA category 4, SA-BIZ) is on the same basis. Balance
+  sheet GB 2025 PDF p. 25 (printed 23), column 2025, TCHF; KM1 Offenlegungsbericht PDF p. 4, column 31.12.2025, TCHF.

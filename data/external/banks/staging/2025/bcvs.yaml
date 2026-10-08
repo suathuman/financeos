@@ -1,0 +1,160 @@
+bank_id: bcvs
+name: Banque Cantonale du Valais
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: parent
+documents:
+  ar:
+    title: "BCVS Rapport de gestion 2025"
+    url: "https://www.bcvs.ch/fileadmin/user_upload/site/publications/rapport-gestion/2025/BCVS_Rapport_de_gestion_2025.pdf"
+    sha256: 9ac021e7a5e3b834ad0c1a413f9f807bb1cfd976b7436f025c855669d3c9d467
+    retrieved: 2026-10-07
+    language: fr
+  p3:
+    title: "BCVS Exigences prudentielles de publication au 31.12.2025"
+    url: "https://www.bcvs.ch/fileadmin/user_upload/site/publications/conditions-infos-juridiques/PrescriptionsFondsPropres/BCVS_Exigences_prudentielles_au_31122025.pdf"
+    sha256: 5b029f87ecff926a7fe7163103d5f2a7938c1ee9b5d09c7dfe5337ff7ef0bf23
+    retrieved: 2026-10-07
+    language: fr
+fields:
+  total_assets:
+    value: 22042.237
+    doc: ar
+    page: 57
+    label: "Total des actifs"
+    cell: "22'042'237"
+    cell_unit: CHF 1000
+    note: "Bilan en milliers de francs (printed p. 56), column 31.12.2025 (first after Annexes)"
+  total_equity:
+    value: 1709.918
+    doc: ar
+    page: 60
+    label: "Capitaux propres à la fin de la période de référence"
+    cell: "1'709'918"
+    cell_unit: CHF 1000
+    note: "Présentation de l'état des capitaux propres, Total column; the balance sheet has no equity subtotal. Includes Réserves pour risques bancaires généraux (718'811), net of Propres parts du capital (-9'541)."
+  liquid_assets:
+    value: 3390.089
+    doc: ar
+    page: 57
+    label: "Liquidités"
+    cell: "3'390'089"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 345.417
+    doc: ar
+    page: 57
+    label: "Créances sur les banques"
+    cell: "345'417"
+    cell_unit: CHF 1000
+  due_from_customers:
+    value: 2163.183
+    doc: ar
+    page: 57
+    label: "Créances sur la clientèle"
+    cell: "2'163'183"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 14073.478
+    doc: ar
+    page: 57
+    label: "Créances hypothécaires"
+    cell: "14'073'478"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 1796.817
+    doc: ar
+    page: 57
+    label: "Immobilisations financières"
+    cell: "1'796'817"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 1184.611
+    doc: ar
+    page: 57
+    label: "Engagements envers les banques"
+    cell: "1'184'611"
+    cell_unit: CHF 1000
+    note: "Repo line (Engagements résultant d'opérations de financement de titres, 50'000) not included (ADR-0012 point 7)"
+  customer_deposits:
+    value: 12879.953
+    doc: ar
+    page: 57
+    label: "Engagements résultant des dépôts de la clientèle"
+    cell: "12'879'953"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 5947.0
+    doc: ar
+    page: 57
+    label: "Emprunts et prêts des centrales d'émission de lettres de gage"
+    cell: "5'947'000"
+    cell_unit: CHF 1000
+    note: "Single FINMA line; Obligations de caisse (69'604) not included"
+  cet1_capital:
+    value: 1646.719
+    doc: p3
+    page: 4
+    label: "Fonds propres de base durs (CET1)"
+    cell: "1'646'719"
+    cell_unit: CHF 1000
+    note: "Tableau KM1 (en milliers de francs), row 1, column a 31.12.2025"
+  rwa:
+    value: 9575.354
+    doc: p3
+    page: 4
+    label: "4 RWA"
+    cell: "9'575'354"
+    cell_unit: CHF 1000
+  cet1_ratio:
+    value: 0.172
+    doc: p3
+    page: 4
+    label: "Ratio CET1 (%)"
+    cell: "17,2 %"
+    cell_unit: "%"
+    note: "Published with one decimal only"
+  leverage_ratio:
+    value: 0.074
+    doc: p3
+    page: 4
+    label: "Ratio de levier, exprimé en Tier 1, en % du LRD, y compris les répercussions"
+    cell: "7,4 %"
+    cell_unit: "%"
+    note: "KM1 row 14, column a; no row 14b printed; one decimal only"
+  hqla:
+    value: 4413.059
+    doc: p3
+    page: 4
+    label: "Numérateur du LCR : Somme des actifs liquides de haute qualité"
+    cell: "4'413'059"
+    cell_unit: CHF 1000
+    note: "KM1 row 15, column a; footnote 2 of KM1: 'Valeurs mensuelles moyennes de chaque trimestre' (Q4 2025 average)"
+  lcr:
+    value: 1.744
+    doc: p3
+    page: 4
+    label: "17 LCR (%)"
+    cell: "174,4 %"
+    cell_unit: "%"
+    note: "KM1 row 17, column a; Q4 2025 average per KM1 footnote 2"
+  nsfr:
+    value: 1.255
+    doc: p3
+    page: 4
+    label: "20 NSFR (%)"
+    cell: "125,5 %"
+    cell_unit: "%"
+    note: "KM1 row 20, column a 31.12.2025"
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Single entity throughout: the annual report states 'La Banque ne détient pas de participations à consolider',
+  so there are no group accounts and KM1 is at bank level. Balance sheet from the Rapport de gestion 2025 (PDF
+  p. 57, printed 56, en milliers de francs); KM1 from Exigences prudentielles de publication au 31.12.2025
+  (PDF p. 4, en milliers de francs). pdftotext prints 'Invalid Font Weight' warnings; text extracts fine.

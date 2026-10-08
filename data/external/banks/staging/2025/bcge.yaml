@@ -1,0 +1,163 @@
+bank_id: bcge
+name: Banque Cantonale de Genève
+category: cantonal
+snapshot_date: 2025-12-31
+consolidation: group
+documents:
+  ar:
+    title: "BCGE Rapport de gestion 2025"
+    url: "https://www.bcge.ch/documents/395713/396740/BCGE_rapport_annuel_2025.pdf/558bfc07-a33b-4750-7b4b-a278667f139b?t=1773853170666"
+    sha256: 256a7740a6a98cee27704ca859e282ab1244da3936c9866c8c169b3c3a057380
+    retrieved: 2026-10-07
+    language: fr
+  p3:
+    title: "BCGE Pilier III au 31.12.2025"
+    url: "https://www.bcge.ch/documents/395713/396740/BCGE_Pilier_III_au_31122025.pdf/e7ad61b8-118c-f0ce-6a11-6772fc05fe0d?t=1777040907880"
+    sha256: ff2ab81886233aba788feffde70f5240511d0ba06304d6ab901761168dd6f047
+    retrieved: 2026-10-07
+    language: fr
+fields:
+  total_assets:
+    value: 34905.076
+    doc: ar
+    page: 66
+    label: "Total des actifs"
+    cell: "34'905'076"
+    cell_unit: CHF 1000
+    note: "Comptes consolidés, 1. Positions du bilan, Consolidé (printed p. 64), column 31.12.2025 (first after Notes)"
+  total_equity:
+    value: 2499.409
+    doc: ar
+    page: 68
+    label: "de la période de référence"
+    cell: "2'499'409"
+    cell_unit: CHF 1000
+    note: "3. Présentation de l'état des capitaux propres, Consolidé, row 'Capitaux propres à la fin de la période de référence' (label wraps; the number sits on the second line), Total column. The balance sheet has no equity subtotal. Includes Réserves pour risques bancaires généraux (270'000), net of Réserve de change (-36'254) and Propres parts du capital (-9'776). The opening row 'Capitaux propres au début de la période de référence' ends with 2'346'215 on the same page."
+  liquid_assets:
+    value: 7512.239
+    doc: ar
+    page: 66
+    label: "Liquidités"
+    cell: "7'512'239"
+    cell_unit: CHF 1000
+  due_from_banks:
+    value: 1175.754
+    doc: ar
+    page: 66
+    label: "Créances sur les banques"
+    cell: "1'175'754"
+    cell_unit: CHF 1000
+    note: "Reverse repo line (Créances résultant d'opérations de financement de titres, 1'150'865) not included (ADR-0012 point 7)"
+  due_from_customers:
+    value: 6430.648
+    doc: ar
+    page: 66
+    label: "Créances sur la clientèle"
+    cell: "6'430'648"
+    cell_unit: CHF 1000
+  mortgage_loans:
+    value: 14948.433
+    doc: ar
+    page: 66
+    label: "Créances hypothécaires"
+    cell: "14'948'433"
+    cell_unit: CHF 1000
+  financial_investments:
+    value: 3077.929
+    doc: ar
+    page: 66
+    label: "Immobilisations financières"
+    cell: "3'077'929"
+    cell_unit: CHF 1000
+  due_to_banks:
+    value: 4761.999
+    doc: ar
+    page: 66
+    label: "Engagements envers les banques"
+    cell: "4'761'999"
+    cell_unit: CHF 1000
+  customer_deposits:
+    value: 21385.633
+    doc: ar
+    page: 66
+    label: "Engagements résultant des dépôts de la clientèle"
+    cell: "21'385'633"
+    cell_unit: CHF 1000
+  bonds_and_mortgage_bond_loans:
+    value: 5750.172
+    doc: ar
+    page: 66
+    label: "Emprunts et prêts des centrales d'émission des lettres de gage"
+    cell: "5'750'172"
+    cell_unit: CHF 1000
+    note: "Single FINMA line; Obligations de caisse (11'662) not included"
+  cet1_capital:
+    value: 2406.119
+    doc: ar
+    page: 65
+    label: "Fonds propres de base durs (CET11)"
+    cell: "2'406'119"
+    cell_unit: CHF 1000
+    note: "Annual report 'Chiffres-clés essentiels réglementaires en matière prudentielle, Consolidé' (text KM1 extract, printed p. 63), row 1, column 2025; label ends with footnote marker 1. The Pillar 3 KM1 consolidated (P3 PDF p. 8) is an image without a text layer; read from the rendered page 2026-10-07: row 1, column a 31.12.2025 = 2'406'119 (identical)."
+  rwa:
+    value: 14960.947
+    doc: ar
+    page: 65
+    label: "RWA3"
+    cell: "14'960'947"
+    cell_unit: CHF 1000
+    note: "AR text KM1 row 4 (label 'RWA' with footnote marker 3), column 2025; identical to P3 KM1 image p. 8 row 4, column a (14'960'947)"
+  cet1_ratio:
+    value: 0.161
+    doc: ar
+    page: 65
+    label: "Ratio CET11"
+    cell: "16.1%"
+    cell_unit: "%"
+    note: "AR text KM1 row 5, column 2025; identical to P3 KM1 image p. 8 row 5 (16.1%); one decimal only"
+  leverage_ratio:
+    value: 0.066
+    doc: ar
+    page: 65
+    label: "Ratio de levier Bâle III (fonds propres de base en % de l'engagement global)"
+    cell: "6.6%"
+    cell_unit: "%"
+    note: "AR text KM1 row 14, column 2025. P3 KM1 image p. 8: row 14 and row 14b (without the central-bank exemption) both 6.6%. Note the AR prints LRD 36'541'388, the P3 image 36'541'388 as well."
+  hqla:
+    value: 9549
+    doc: p3
+    page: 45
+    label: "Total des actifs liquides de haute qualité (HQLA)"
+    cell: "9'549"
+    cell_unit: CHF mn
+    note: "Tableau 23 LIQ1 (en CHF mios, text layer), row 1, column 'T4 2025' (second value on the row; simple average of monthly values). Matches the P3 KM1 image p. 8 row 15 column a (9'548'740 CHF 1000). The AR text KM1 (p. 65) prints 10'390'415 for row 15, which does not match the Q4 average; not used (ADR-0012 point 6)."
+  lcr:
+    value: 1.7125
+    doc: p3
+    page: 45
+    label: "Ratio de liquidité à court terme LCR (en %)"
+    cell: "171.25%"
+    cell_unit: "%"
+    note: "LIQ1 row 23, column 'T4 2025' (second value); P3 KM1 image p. 8 row 17 and AR p. 65 both show 171% (rounded)."
+  nsfr:
+    value: 1.3897
+    doc: p3
+    page: 47
+    label: "Ratio de refinancement stable (NSFR) (%)"
+    cell: "138.97%"
+    cell_unit: "%"
+    note: "Tableau 24 LIQ2 at 31.12.2025 (text layer), row 34; page 46 is the 30.09.2025 LIQ2 (137.24%). P3 KM1 image p. 8 row 20 column a shows 139% (rounded); text on p. 46 confirms 'Au 31 décembre 2025, le ratio s'établit à 138.97%'."
+  # ADR-0022 intragroup fields (ADR-0023).
+  parent_bank_due_from_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+  parent_bank_due_to_banks:
+    value: 0
+    reason: no parent bank in Switzerland
+notes: >-
+  Group scope (Groupe BCGE, consolidated) per the KM1 basis (P3 Tableau 1 KM1 Consolidé, p. 8; Tableau 2 is the
+  maison-mère KM1, p. 9, not used). Balance sheet from the consolidated accounts (Rapport de gestion 2025, PDF
+  p. 66, en CHF 1'000). The Pillar 3 KM1 tables are images without a text layer, so the capital fields are cited
+  from the annual report's text copy of the consolidated KM1 (PDF p. 65), each checked against the rendered P3
+  KM1 image (identical values for CET1, RWA, CET1 ratio, leverage ratio). Liquidity fields come from the P3 text
+  tables LIQ1 (p. 45) and LIQ2 (p. 47). No field relies on typing from an image.

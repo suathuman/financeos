@@ -526,6 +526,18 @@
     most negative RG values. One standardised bank's book equity / RWA (0.143) is below its r_i (0.153) at the data
     (disclosed ratio 17.79%): the book-equity proxy (G136), so TS_req in the main row is about 10.8 bn CHF in both
     views and is not a PD-channel quantity. `make check` green (899 tests).
+- 2026-10-07 local (no credit): **bank table extension staged (G43, ADR-0080)**: selection rule written before any
+  extraction (SNB categories cantonal / regional; the 15 largest not in the sample + 5 category 4-5 banks below CHF 5 bn
+  that publish RWA). 20 banks extracted, 17/17 cited fields page-checked for each (three wrapped labels re-read by
+  hand), all on SA or the small-bank regime (IRB count stays 3). Staged outside the sample until the cloud PD session
+  is merged; the switch (SNB list, IRB coverage, requirements, rest-node reconciliation) gets its own ADR. G150, G151.
+- 2026-10-07 local (no credit): **switch inputs staged for the 20 banks**: `staging/snb_list_2025_additions.yaml`
+  (UID, SNB name and category match the build's own check for all 20; valiant = Valiant Bank AG under a non-bank
+  holding; cross-category banks inside blkb, gkb, bancastato listed for the report) and
+  `staging/capital_requirements_2025_additions.yaml` (KM1 12a-12e, total capital ratio, FINMA category where stated,
+  SA-only evidence and OV1 total per bank; every cell found on its page by script except bcge's image OV1). Observed:
+  12e from 11.91 (category 5) to 13.68; no Pillar 2 add-on stated at any of the 20; all SA only. What remains for the
+  switch ADR: merge, rest-node reconciliation, tests.
 
 ## Next
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.
