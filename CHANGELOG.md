@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Pillar 3 disclosure layer (ADR-0082, G133 partly closed): `financeos.data.pillar3`, `scripts/pillar3_checks.py`,
+  `tests/test_pillar3.py`; cross-table checks of KM1 and OV1 totals for sample and staged banks (all pass).
 - ADR-0060 (cloud, 2026-10-07): floors in both views (ADR-0057) and the requirement view (ADR-0058) implemented.
   Golden of the 2d3b9ac engine written first (`tests/golden_pr27.py`). `data.floors`: `irb_floor_2025.yaml` and
   `capital_requirements_2025.yaml` into the bank table (`rwa_irb_<s>_prefloor`, `rwa_sa_<s>`, `sectoral_floor_adj`,
