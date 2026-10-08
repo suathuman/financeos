@@ -341,8 +341,11 @@ def _sample_and_numerator(manifest: dict[str, Any]) -> tuple[str, str]:
     """The run's bank sample and requirement numerator from its config (defaults: the pd_pilot_v2 values)."""
     from financeos.config import load_config
 
+    cfg = Path(manifest["config"])
+    if not cfg.is_absolute() and not cfg.exists():
+        cfg = Path(__file__).resolve().parents[3] / "experiments" / "configs" / cfg
     try:
-        model = load_config(manifest["config"]).model
+        model = load_config(cfg).model
     except Exception:  # noqa: BLE001  (config moved or older schema: the v2 defaults)
         return "2025_v1", "book_equity"
     return model.bank_sample, model.pd_bias.requirement_numerator

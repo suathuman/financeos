@@ -599,7 +599,10 @@ class RunResult:
         fr_rep = _first_step(breach_flags(nw_path + off, has_r, rr * rep))
         fr_true = _first_step(breach_flags(nw_path + off, has_r, rr * tru))
         both = (fr_true > 0) & (fr_rep > 0)
-        undetected = has_r & (first_true > 0) & ((fr_rep < 0) | (fr_rep > first_true))
+        # early warning on one numerator (ADR-0089): the true 8% breach is measured on the same K as the r_i
+        # breach (NW + offset); with book_equity the offset is 0 and this is the pd_pilot_v2 definition
+        first_true_k = _first_step(breach_flags(nw_path + off, bank, f * tru))
+        undetected = has_r & (first_true_k > 0) & ((fr_rep < 0) | (fr_rep > first_true_k))
         req = {"TS_req_rep_0": ts_req(rep, pb.net_worth_0), "TS_req_true_0": ts_req(tru, pb.net_worth_0),
                "TS_req_rep_T": ts_req(rep, self.net_worth), "TS_req_true_T": ts_req(tru, self.net_worth)}
         req["HS_req"] = req["TS_req_true_T"] - req["TS_req_rep_T"]

@@ -350,6 +350,34 @@ def test_requirement_numerator_regulatory_capital():
     assert ob["TS_req_rep_0"] > 0.0 and o["TS_req_rep_0"] == 0.0
 
 
+@pytest.mark.parametrize("numerator", ["regulatory_capital", "book_equity"])
+def test_theta_zero_hides_no_breach_under_stress(numerator):
+    """ADR-0089: at theta = 0 the views coincide, so no true 8% breach can be missed by a reported r_i breach
+    (r_i > 8%) when both are measured on the same numerator. pd_pilot_v3 (first run, 30 banks, q0.9999) found
+    HB_min_undetected > 0 at theta 0: the 8% part was on book NW, the r_i part on regulatory capital."""
+    from golden_pr25 import base_config_2025
+
+    from financeos.data import build as B
+    from financeos.engine.state import build_state
+    from financeos.network.reconstruct import maximum_entropy
+
+    bb = B.build(B.DEFAULT_BANKS_DIR, B.DEFAULT_SNB_DIR, B.DEFAULT_SNB_LIST, sample="2025_v2")
+    mg = bb.interbank["creditor_exact"]
+    s = build_state(bb.table, mg, maximum_entropy(mg.assets, mg.liabilities))
+    cov = IRBCoverage.from_table(bb.table)
+    q = {"macro_per_bp": 0.009297541214, "macro_per_housing_drop": 12.39672162}
+    cfg = base_config_2025(s, bank_sample="2025_v2", shock={"type": "combined"},
+                           channels={"ai_signal": False},
+                           credit={"theta": 0.0, "providers": 2, "mortgage": q, "corporate": q},
+                           pd_bias={"requirement_numerator": numerator})
+    breaches = 0.0
+    for seed in range(10):
+        o = run(cfg, s, lending(s), CreditShock.from_config(cfg), seed, irb=cov).pd_outcomes()
+        assert o["HB_min_undetected"] == 0.0 and o["DL_req_never_reported"] == 0.0
+        breaches += o["DL_true_breaches"]
+    assert breaches > 0  # the stress produces true 8% breaches, so the check is not vacuous
+
+
 def test_regulatory_true_equals_reported_while_the_mortgage_floor_binds():
     """At the 2025 anchors, with only mortgage coverage moving (corporate shares 0) and the true mortgage IRB
     RWA below f_m S_m, the regulatory gap is exactly 0 while the economic gap is not (ADR-0057 pt 6)."""
