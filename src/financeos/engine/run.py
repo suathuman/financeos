@@ -587,16 +587,17 @@ class RunResult:
                   "n_irb_A": float((irb & adopt).sum()), "n_irb_H": float((irb & house).sum())}
         # requirement view (ADR-0058; diagnostic thresholds r_i on the regulatory views)
         r = np.asarray(v.requirement, dtype=float)
+        off = np.asarray(v.requirement_offset, dtype=float)  # ADR-0084: regulatory capital - book equity
         has_r = bank & np.isfinite(r)
         rr = np.where(has_r, r, np.nan)
         rep = np.where(bank, v.rwa_rep, 0.0)
         tru = np.where(bank, v.rwa_true, 0.0)
 
         def ts_req(rwa: np.ndarray, nw: np.ndarray) -> float:
-            return float(np.where(has_r, np.maximum(0.0, np.nan_to_num(rr) * rwa - nw), 0.0).sum())
+            return float(np.where(has_r, np.maximum(0.0, np.nan_to_num(rr) * rwa - (nw + off)), 0.0).sum())
 
-        fr_rep = _first_step(breach_flags(nw_path, has_r, rr * rep))
-        fr_true = _first_step(breach_flags(nw_path, has_r, rr * tru))
+        fr_rep = _first_step(breach_flags(nw_path + off, has_r, rr * rep))
+        fr_true = _first_step(breach_flags(nw_path + off, has_r, rr * tru))
         both = (fr_true > 0) & (fr_rep > 0)
         undetected = has_r & (first_true > 0) & ((fr_rep < 0) | (fr_rep > first_true))
         req = {"TS_req_rep_0": ts_req(rep, pb.net_worth_0), "TS_req_true_0": ts_req(tru, pb.net_worth_0),

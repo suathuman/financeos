@@ -106,6 +106,7 @@ def test_base_matches_assumptions_file():
     assert pb.mortgage_floor == ap["mortgage_floor"] == 0.60
     assert ap["mortgage_floor_rows"] == [0.65, 0.70, 0.725]
     assert pb.requirement_view == ap["requirement_view"] == "total_requirement"
+    assert pb.requirement_numerator == ap["requirement_numerator"] == "regulatory_capital"  # ADR-0084
     assert "sa_risk_weight" not in ap
     assert pb.systematic_shift == ap["systematic_shift"] == 0.0
     assert ap["systematic_shift_rows"] == [0.135, 0.498]

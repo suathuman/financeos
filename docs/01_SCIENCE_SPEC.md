@@ -251,10 +251,15 @@ bank, a what-if row). Rest-of-system nodes have no RWA (4.1) and no capital use.
 bank's disclosed total going-concern requirement (decimal of RWA; KM1 12e where only that is disclosed, flagged
 `capital_requirement_lower_bound`; missing -> the bank is left out and counted). `pd_bias.requirement_view`:
 `total_requirement` (main) or `minimum` (r_i = f_E for every bank; the Q-C row "requirement element off").
-TS^v_req(t) = sum_i max(0, r_i RWA^v_i - NW_i(t)) for v in {rep, true (regulatory)}; breach flags NW_i(t) <= r_i
-RWA^v_i after each step's clearing. Never a failure, run or loss input (the failure rule stays f_E, ADR-0051 pt 1).
-NW is model book equity, not regulatory total capital (ADR-0038 pt 6): distances to r_i are approximate; the
-disclosed headroom (`total_capital_ratio` - r_i) is reported next to them as a data fact.
+Numerator (ADR-0084, `pd_bias.requirement_numerator`): K_i(t) = NW_i(t) + (KREG_i - E_i), with KREG_i the bank
+field `regulatory_capital` (going-concern eligible capital where r_i is a going-concern requirement, else KM1 row 3
+total capital) and E_i the bank's book equity, so K_i(0) / RWA_i is the disclosed ratio and losses reduce K one for
+one (`regulatory_capital`, main); `book_equity`: K_i(t) = NW_i(t) (the `pd_pilot_v2` definition, a row). Banks
+without KREG use NW.
+TS^v_req(t) = sum_i max(0, r_i RWA^v_i - K_i(t)) for v in {rep, true (regulatory)}; breach flags K_i(t) <= r_i
+RWA^v_i after each step's clearing. Never a failure, run or loss input (the failure rule stays f_E on NW, ADR-0051
+pt 1). The offset KREG_i - E_i (deductions, AT1, Tier 2) is held at the data [ASSUMPTION: no loss reaches Tier 2
+first; G136].
 
 **2.2.6 Provisions (use `provisions`; off in the main specification; G119, G78).** Bank field `provision_basis`
 in {`expected_loss`, `incurred`}; missing -> `incurred` (the model PD moves no provision). For an expected-loss

@@ -567,6 +567,11 @@
   the group basis would give -52 bn interbank liabilities). No negative rest node in v2 except the v1 Raiffeisen
   equity residual (-94.8); v1 unchanged (parent basis, digest pinned). v2 is usable; the first v2 pilot needs its
   design ADR and a sample config key.
+- 2026-10-08 local (no credit): **G136 closed (ADR-0084)**: requirement view on regulatory capital (book net worth
+  plus each bank's disclosed capital minus book equity; KM1 row 3, going-concern capital for SIBs), config
+  `pd_bias.requirement_numerator` (main `regulatory_capital`, row `book_equity` = pd_pilot_v2, pinned in its
+  config). Build check row 3 / row 4 = row 7 passes for all 30 banks; at the data no bank is below r_i any more
+  (book equity: one); losses unchanged (tested).
 
 ## Next
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.

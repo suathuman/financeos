@@ -291,6 +291,41 @@ def test_requirement_view_on_the_2025_state():
     assert oa["n_req"] == 10.0 and oa["n_req_missing"] == 0.0
 
 
+def test_requirement_numerator_regulatory_capital():
+    """ADR-0084: the requirement view's numerator is net worth plus each bank's disclosed regulatory capital
+    minus its book equity; at t = 0 every bank's capital / RWA is its disclosed ratio, losses move it one
+    for one, and `book_equity` reproduces the pd_pilot_v2 definition; no loss changes."""
+    from golden_pr27 import table_2025
+
+    t = table_2025()
+    cov = IRBCoverage.from_table(t)
+    bank = np.asarray(t.node_type == "bank")
+    off = cov.capital_offset
+    assert np.all(np.isfinite(off[bank])) and np.all(np.isnan(off[~bank]))
+    k0 = t.equity.to_numpy() + off
+    rwa = t.rwa.to_numpy()
+    assert np.allclose((k0 / rwa)[bank], t.regulatory_capital.to_numpy()[bank] / rwa[bank])
+    s, cfg = _cfg_2025()
+    assert cfg.pd_bias.requirement_numerator == "regulatory_capital"
+    reg = run(cfg, s, lending(s), CreditShock.from_config(cfg), 3, irb=cov)
+    s2, cfg2 = _cfg_2025(requirement_numerator="book_equity")
+    book = run(cfg2, s2, lending(s2), CreditShock.from_config(cfg2), 3, irb=cov)
+    assert _eq(_snap(reg), _snap(book))  # the numerator is diagnostic only
+    v, nw0, nwT = reg.pd_bias.views, reg.pd_bias.net_worth_0, reg.net_worth
+    r = np.where(bank & np.isfinite(v.requirement), v.requirement, 0.0)
+    has = bank & np.isfinite(v.requirement)
+    rep = np.where(bank, v.rwa_rep, 0.0)
+    o, ob = reg.pd_outcomes(), book.pd_outcomes()
+    want0 = float(np.where(has, np.maximum(0.0, r * rep - (nw0 + np.nan_to_num(off))), 0.0).sum())
+    wantT = float(np.where(has, np.maximum(0.0, r * rep - (nwT + np.nan_to_num(off))), 0.0).sum())
+    assert o["TS_req_rep_0"] == pytest.approx(want0, rel=1e-12, abs=1e-9)
+    assert o["TS_req_rep_T"] == pytest.approx(wantT, rel=1e-12, abs=1e-9)
+    bwant = float(np.where(has, np.maximum(0.0, r * rep - nw0), 0.0).sum())
+    assert ob["TS_req_rep_0"] == pytest.approx(bwant, rel=1e-12, abs=1e-9)
+    # G136: on book equity one standardised bank is below its r_i at the data; on regulatory capital none is
+    assert ob["TS_req_rep_0"] > 0.0 and o["TS_req_rep_0"] == 0.0
+
+
 def test_regulatory_true_equals_reported_while_the_mortgage_floor_binds():
     """At the 2025 anchors, with only mortgage coverage moving (corporate shares 0) and the true mortgage IRB
     RWA below f_m S_m, the regulatory gap is exactly 0 while the economic gap is not (ADR-0057 pt 6)."""

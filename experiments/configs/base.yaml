@@ -54,6 +54,7 @@ pd_bias:
   output_floor_default: 0.725    # CAO Art. 45a(3)(b): banks without an applied value (SA banks, irb_source all)
   mortgage_floor: 0.60           # CAO Art. 148e let. a (31.12.2025); rows 0.65 / 0.70 / 0.725 = Art. 77(2) final
   requirement_view: total_requirement   # diagnostic threshold r_i (ADR-0058); Q-C row: minimum (f_E)
+  requirement_numerator: regulatory_capital   # ADR-0084; row book_equity (the pd_pilot_v2 definition)
   irb: {confidence: 0.999, mortgage_correlation: 0.15, scaling_factor: 1.0, corporate_maturity: 2.5,
         pd_floor: 0.0005}        # BCBS 2005; Basel III final (d424) as in CAO Art. 77(5) (ADR-0053 pt 1)
   limits: {ccf: null, pd_cut: null}   # no source (G122): the limits use is refused

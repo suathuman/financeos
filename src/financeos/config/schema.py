@@ -385,7 +385,8 @@ class PDBiasConfig:
     (off), output_floor_default 0.725 (CAO Art. 45a; banks without an applied value), mortgage_floor 0.60 (CAO
     Art. 148e let. a, 31.12.2025; rows 0.65 / 0.70 / 0.725) / null (off); SA equivalents come from the bank
     table (CMS2). requirement_view: `total_requirement` (the bank's disclosed requirement, ADR-0058) or
-    `minimum` (f_E); diagnostic only."""
+    `minimum` (f_E); diagnostic only. requirement_numerator (ADR-0084): `regulatory_capital` (book net worth
+    plus each bank's disclosed regulatory capital minus book equity) or `book_equity` (pd_pilot_v2)."""
 
     uses: PDBiasUses
     anchor: Literal["reported_data", "reference_data"]
@@ -399,6 +400,7 @@ class PDBiasConfig:
     output_floor_default: float
     mortgage_floor: float | None
     requirement_view: Literal["total_requirement", "minimum"]
+    requirement_numerator: Literal["regulatory_capital", "book_equity"]
     irb: IRBConstants
     limits: PDLimits
 

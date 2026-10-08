@@ -75,6 +75,7 @@ pd_bias:                                # spec 2.2, ADR-0052 pt 16, ADR-0053; ea
   mortgage_floor: 0.60                  # CAO Art. 148e let. a: 60% from 1.1.2025 (the reporting date's value)
   mortgage_floor_rows: [0.65, 0.70, 0.725]   # Art. 148e let. b, c (2026, 2027); Art. 77 para 2 final 72.5%
   requirement_view: total_requirement   # ADR-0058; Q-C row minimum (f_E)
+  requirement_numerator: regulatory_capital   # ADR-0084: KM1 row 3 / going-concern capital offset; row book_equity
   systematic_shift: 0.0                 # main; rows 0.135 / 0.498 (Behn et al. JF 2022 Table II, ADR-0053 pt 4)
   systematic_shift_rows: [0.135, 0.498]
   partial_ratio: 0.36                   # Berrospide & Edge FEDS 2010-44 p. 12, 36% per year (ADR-0053 pt 6)
