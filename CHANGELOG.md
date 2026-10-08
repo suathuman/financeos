@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- R2 Arm A (ADR-0090): `financeos.empirics.arm_a`, `scripts/r2a_analysis.py`, canton unemployment data (SECO via
+  BFS); result `docs/results/r2a_v1/`: no excess loss comovement in the shared-model group (p 0.60).
 - Data: historical credit-loss panel 2015-2024 for the 30 banks (ADR-0088 Arm A, G154), page-checked.
 - R2 Arm A test (`financeos.empirics.comovement`) and synthetic power check (`scripts/r2_power.py`,
   `docs/results/r2_power/`), ADR-0088 pt 4.
