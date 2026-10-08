@@ -526,6 +526,14 @@
     most negative RG values. One standardised bank's book equity / RWA (0.143) is below its r_i (0.153) at the data
     (disclosed ratio 17.79%): the book-equity proxy (G136), so TS_req in the main row is about 10.8 bn CHF in both
     views and is not a PD-channel quantity. `make check` green (899 tests).
+- 2026-10-08 local review of PR #30 (no credit): merged main (STATUS / CHANGELOG / GAP entries of PR #28 / #29 kept
+  side by side). On macOS arm `tests/test_engine_floors.py::test_golden27_rows_with_floors_null` failed by 2.3e-11
+  CHF mn on an `_econ` RG (a difference of RWA sums; golden written on Linux): the tolerance of that comparison is
+  now abs 1e-9 CHF mn, as other RG comparisons in the suite; no engine change. ADR-0060 read against ADR-0057 /
+  ADR-0058: delta form, nesting, the pt 9 qualification of ADR-0057 pt 5 (correct: my pt 5 argument held per book,
+  not at the total) and G134-G136 accepted. Follow-ups done locally after the merge so that the `pd_pilot_v2`
+  manifest hashes stay valid: G135 (BCV OV1 line 26 reads 72.5%, PDF page 10; same value as the text), G134 (where
+  each IRB bank books its floor), G136 (KM1 rows 1-3), and the G133 module (PR #31) aligned with `data.floors`.
 - 2026-10-07 local (no credit): **bank table extension staged (G43, ADR-0080)**: selection rule written before any
   extraction (SNB categories cantonal / regional; the 15 largest not in the sample + 5 category 4-5 banks below CHF 5 bn
   that publish RWA). 20 banks extracted, 17/17 cited fields page-checked for each (three wrapped labels re-read by
