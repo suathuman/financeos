@@ -580,6 +580,12 @@
   `scripts/model_network_shares.py` (13 banks: 20.2% of sample total assets, 38.3% of the cantonal and regional
   sample banks' due-from-customers). Lines R1-R4 (map, model-error comovement from CR9 / EBA Pillar 3 Data Hub,
   engine on the observed network, research platform): G153-G156.
+- 2026-10-08 local (no credit): **R2 design (ADR-0088) and synthetic power check**: `financeos.empirics.comovement`
+  (two-way residuals, excess within-group correlation, within-category permutation test) and `scripts/r2_power.py`
+  (`docs/results/r2_power/`): on panels of the Arm A size the test holds its level (0.045) and detects an extra
+  group factor of 0.15 / 0.20 of the variance with probability 0.72 / 0.93 (10% missing cells: 0.68 / 0.85), before
+  regional confounding. Historical annual reports 2015-2024 located and checked for 278 of 300 bank-years (PDFs in
+  the git-ignored raw folder); values not yet extracted.
 - 2026-10-08 local (no credit): **corporate floor row (ADR-0085, G134 partly)**: field `corporate_floor_adj` (ZKB
   5,457 = CMS2 a - CR6 over corporate classes; Raiffeisen / BCV not identified: Raiffeisen's 5a fits an
   all-mortgage floor at an effective 70% within 8 CHF mn) and Q-C row `pd_bias.corporate_floor: data` (floor binds

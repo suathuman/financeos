@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- R2 Arm A test (`financeos.empirics.comovement`) and synthetic power check (`scripts/r2_power.py`,
+  `docs/results/r2_power/`), ADR-0088 pt 4.
 - Research programme (ADR-0087): R1 data `model_network_2025.yaml` (rating-model sharing per bank, page-checked
   quotes), `scripts/model_network_shares.py`; gaps G153-G156.
 - Corporate sectoral-floor row (ADR-0085, G134 partly): bank field `corporate_floor_adj`, config

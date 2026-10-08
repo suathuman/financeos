@@ -1,11 +1,11 @@
 """Excess comovement within a group of banks (ADR-0088): statistic, permutation test, synthetic power check.
 
-Panel y[b, t] (NaN = no report), membership m[b] (shares the rating model), category c[b] (permutation stratum).
-Residuals remove year effects (cross-bank mean per year) and bank levels (time mean per bank), alternating until
-stable, so neither a common shock nor a bank's average loss rate creates correlation. Delta = mean pairwise
-correlation of residuals within the group minus mean correlation between group and non-group banks; pairs need at
-least `min_overlap` common years. Inference: membership permuted within categories (counts per category kept).
-"""
+Panel y[b, t] (NaN = no report), membership m[b] (shares the rating model), category c[b] (permutation
+stratum). Residuals remove year effects (cross-bank mean per year) and bank levels (time mean per bank),
+alternating until stable, so neither a common shock nor a bank's average loss rate creates correlation. Delta
+= mean pairwise correlation of residuals within the group minus mean correlation between group and non-group
+banks; pairs need at least `min_overlap` common years. Inference: membership permuted within categories
+(counts per category kept)."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def residuals(y: np.ndarray, iters: int = 50, tol: float = 1e-12) -> np.ndarray:
 
 
 def pair_correlations(r: np.ndarray, min_overlap: int = MIN_OVERLAP) -> np.ndarray:
-    """Matrix of pairwise correlations over common observed years (NaN if overlap < min_overlap or no variance)."""
+    """Pairwise correlations over common observed years (NaN if overlap < min_overlap or no variance)."""
     n = r.shape[0]
     c = np.full((n, n), np.nan)
     for i in range(n):
@@ -66,8 +66,15 @@ class PermutationResult:
     n_cross_pairs: int
 
 
-def permutation_test(y: np.ndarray, m: np.ndarray, category: np.ndarray, *, draws: int = 9999, seed: int,
-                     min_overlap: int = MIN_OVERLAP) -> PermutationResult:
+def permutation_test(
+    y: np.ndarray,
+    m: np.ndarray,
+    category: np.ndarray,
+    *,
+    draws: int = 9999,
+    seed: int,
+    min_overlap: int = MIN_OVERLAP,
+) -> PermutationResult:
     """Delta and its one-sided permutation p-value, membership permuted within categories."""
     m = np.asarray(m, bool)
     cat = np.asarray(category)
@@ -85,15 +92,24 @@ def permutation_test(y: np.ndarray, m: np.ndarray, category: np.ndarray, *, draw
     p = (1 + int(np.sum(null[ok] >= d))) / (1 + int(ok.sum()))
     iu = np.triu_indices(len(m), 1)
     fin = np.isfinite(corr[iu])
-    return PermutationResult(d, p, null, int((m[iu[0]] & m[iu[1]] & fin).sum()),
-                             int(((m[iu[0]] != m[iu[1]]) & fin).sum()))
+    return PermutationResult(
+        d, p, null, int((m[iu[0]] & m[iu[1]] & fin).sum()), int(((m[iu[0]] != m[iu[1]]) & fin).sum())
+    )
 
 
-def synthetic_panel(n_in: int, n_out: int, years: int, rho_extra: float, *, seed: int,
-                    rho_common: float = 0.3, missing: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
-    """Loss-rate panel with a year shock for all banks (share rho_common of the variance), an extra group factor
-    for the n_in members (share rho_extra) and idiosyncratic noise; bank levels drawn; optional missing cells.
-    The within-group residual correlation exceeds the cross-group one by about rho_extra."""
+def synthetic_panel(
+    n_in: int,
+    n_out: int,
+    years: int,
+    rho_extra: float,
+    *,
+    seed: int,
+    rho_common: float = 0.3,
+    missing: float = 0.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Loss-rate panel with a year shock for all banks (share rho_common of the variance), an extra group
+    factor for the n_in members (share rho_extra) and idiosyncratic noise; bank levels drawn; optional
+    missing cells. The within-group residual correlation exceeds the cross-group one by about rho_extra."""
     rng = np.random.default_rng(seed)
     n = n_in + n_out
     m = np.zeros(n, bool)
@@ -102,15 +118,29 @@ def synthetic_panel(n_in: int, n_out: int, years: int, rho_extra: float, *, seed
     grp = rng.standard_normal(years)
     eps = rng.standard_normal((n, years))
     idio = max(0.0, 1.0 - rho_common - rho_extra)
-    y = (np.sqrt(rho_common) * year[None, :] + np.where(m[:, None], np.sqrt(rho_extra) * grp[None, :], 0.0)
-         + np.sqrt(idio + np.where(m, 0.0, rho_extra))[:, None] * eps + rng.normal(0, 1, (n, 1)))
+    y = (
+        np.sqrt(rho_common) * year[None, :]
+        + np.where(m[:, None], np.sqrt(rho_extra) * grp[None, :], 0.0)
+        + np.sqrt(idio + np.where(m, 0.0, rho_extra))[:, None] * eps
+        + rng.normal(0, 1, (n, 1))
+    )
     if missing > 0:
         y[rng.random((n, years)) < missing] = np.nan
     return y, m
 
 
-def power(n_in: int, n_out: int, years: int, rho_extra: float, *, reps: int, draws: int, seed: int,
-          alpha: float = 0.05, missing: float = 0.0) -> float:
+def power(
+    n_in: int,
+    n_out: int,
+    years: int,
+    rho_extra: float,
+    *,
+    reps: int,
+    draws: int,
+    seed: int,
+    alpha: float = 0.05,
+    missing: float = 0.0,
+) -> float:
     """Share of synthetic panels in which the permutation test rejects at alpha (one category)."""
     ss = np.random.SeedSequence(seed)
     hits = 0

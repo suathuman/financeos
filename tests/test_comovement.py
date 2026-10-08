@@ -1,4 +1,4 @@
-"""Excess-comovement test of ADR-0088: residuals, statistic, permutation, size and power on synthetic panels."""
+"""Excess-comovement test of ADR-0088: residuals, statistic, permutation, size and power (synthetic)."""
 
 from __future__ import annotations
 
@@ -19,8 +19,9 @@ def test_residuals_remove_bank_and_year_effects():
 
 
 def test_delta_on_a_known_matrix():
-    corr = np.array([[np.nan, 0.6, 0.1, 0.0], [0.6, np.nan, 0.2, 0.1], [0.1, 0.2, np.nan, 0.3],
-                     [0.0, 0.1, 0.3, np.nan]])
+    corr = np.array(
+        [[np.nan, 0.6, 0.1, 0.0], [0.6, np.nan, 0.2, 0.1], [0.1, 0.2, np.nan, 0.3], [0.0, 0.1, 0.3, np.nan]]
+    )
     m = np.array([True, True, False, False])
     assert C.delta(corr, m) == pytest.approx(0.6 - (0.1 + 0.0 + 0.2 + 0.1) / 4)
 
