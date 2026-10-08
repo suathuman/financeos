@@ -52,8 +52,8 @@ def _econ(pd: dict) -> dict:
 def _close(got: dict, want: dict, where: str) -> None:
     for k, w in want.items():
         g = got[k]
-        # abs 1e-9 CHF mn: RG-type outcomes are differences of RWA sums (~1e5), so platform libm / summation order
-        # (golden written on Linux, also run on macOS arm) moves them by ~1e-11 even when the result is small
+        # abs 1e-9 CHF mn: RG-type outcomes are differences of RWA sums (~1e5), so the platform's libm and
+        # summation order (golden written on Linux, also run on macOS arm) move them by ~1e-11
         assert g == pytest.approx(w, rel=1e-12, abs=1e-9), f"{where}.{k}"
 
 

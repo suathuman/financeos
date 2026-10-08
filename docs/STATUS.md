@@ -546,6 +546,11 @@
   SA-only evidence and OV1 total per bank; every cell found on its page by script except bcge's image OV1). Observed:
   12e from 11.91 (category 5) to 13.68; no Pillar 2 add-on stated at any of the 20; all SA only. What remains for the
   switch ADR: merge, rest-node reconciliation, tests.
+- 2026-10-08 local (no credit): **Pillar 3 disclosure layer (G133, ADR-0082)**: `financeos.data.pillar3` (one loader,
+  units normalised) and cross-table checks run in the test suite on the committed files: KM1 12e = 8% + 12a + 12b,
+  12a -> FINMA category built from the banks that state it (a 12a value never maps to two categories; banks that do
+  not state it get an `inferred` label), KM1 row 4 = OV1 total = extract rwa (the CMS2 / OV1 identities stay in
+  `data.floors` C1-C5). All checks pass on the 10 sample + 20 staged banks; `scripts/pillar3_checks.py` prints them.
 
 ## Next
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.
