@@ -37,3 +37,136 @@ banks:
     approach: unknown
     evidence: "No entity-level OV1 / CR6 (annual report standalone section; UBS Group Pillar 3 2025 book 2 pp. 104-107 has KM1 and SRB only). KM1: RWA 164,062, pre-floor 152,624 (an output-floor add-on applies, so model approaches are used at this entity, but the disclosure does not say which)."
     page: 39
+  # ADR-0081: the 20 banks of ADR-0080, SA only (read 2026-10-07; staging/capital_requirements_2025_additions.yaml)
+  akb:
+    approach: sa_only
+    evidence: • Standardansatz (SA-BIZ)
+    page: 3
+    evidence_context: 'List of approaches under ''Kreditrisiken'' following ''Die AKB berechnet die Eigenmittelanforderungen
+      mit folgenden Ansätzen:'' (p. 2). Overview table p. 5 marks CRE/CR6/CR7/CR8 ''IRB: ...'' as ''Nein 3)''. OV1
+      p. 8 has credit risk only via row 2 SA-BIZ.'
+    rwa_total: {value: 16678.631, page: 8, row_label: 29 Total, cell_text: 16 678 631}
+  alpha_rheintal:
+    approach: sa_only
+    evidence: Standardsatz
+    page: 3
+    rwa_total: {value: 1644.927, page: 3, row_label: 'TOTAL (OV1, unnumbered)', cell_text: 1'644'927}
+  baloise:
+    approach: sa_only
+    evidence: Internationaler Standardansatz
+    page: 31
+    rwa_total: {value: 3728.802, page: 33, row_label: 'Total (OV1, unnumbered)', cell_text: 3’728’802}
+  bancastato:
+    approach: sa_only
+    evidence: Il Gruppo applica l’approccio standard internazionale (AS-BRI) per il calcolo del fabbisogno di fondi
+      propri per il rischio di credito. Non
+    page: 4
+    evidence_context: 'Continues: ''pubblica pertanto le seguenti tabelle, relative alla gestione dei rischi di credito
+      tramite l’approccio IRB ...'' followed by CRE, CR6-CR10, CCR4.'
+    rwa_total: {value: 10520.638, page: 13, row_label: 29 Totale (1 + 6 + 10 + 14a + 20 + 24 + 25), cell_text: 10'520'638}
+  bcf:
+    approach: sa_only
+    evidence: standard internationale (AS-BRI) pour les publications régle-
+    page: 4
+    evidence_context: 'Full sentence wraps over lines: ''La Banque Cantonale de Fribourg (BCF) applique l’approche
+      standard internationale (AS-BRI) pour les publications réglementaires de risque de crédit, l’approche standard
+      simplifiée pour le risque de marché et l’approche standard pour le risque opérationnel.'' OV1 p. 9 row 2 ''déterminé
+      par l’approche standard internationale pour les risques de crédit''.'
+    rwa_total: {value: 15160.249, page: 9, row_label: 29 Total, cell_text: 15’160’249}
+  bcge:
+    approach: sa_only
+    doc: p3
+    evidence: La Banque Cantonale de Genève applique l'approche standard internationale (AS-BRI) pour les
+    page: 7
+    evidence_context: Section 1.2 Chiffres clés essentiels; continues 'publications réglementaires de risque de crédit,
+      l'approche standard simplifiée pour le risque de marché et l’approche standard pour le risque opérationnel.'
+      Same statement in ar p. 65. OV1 (p3 p. 10) rows 3-5 F-IRB/slotting/A-IRB empty.
+    rwa_total: {value: 14960.947, doc: p3, page: 10, row_label: 29 Total (1+6+10+11+12+13+14+14a+15+16+20+23+24+25+28),
+      cell_text: 14'960'947, note: OV1 in P3 is an image without a text layer; value read from the page rendered at
+        110 dpi (cell_text not script-findable). Equals KM1 row 4.}
+  bcj:
+    approach: sa_only
+    evidence: 'Risques de crédit : Approche standard internationale pour les risques de crédit (AS-BRI)'
+    page: 110
+    rwa_total: {value: 1915.034, page: 110, row_label: 27 Total (1 + 20 + 24 + 25), cell_text: 1’915’034}
+  bcn:
+    approach: sa_only
+    evidence: 'Risques de crédit : approche standard internationale (AS-BRI)'
+    page: 4
+    rwa_total: {value: 5321.208, page: 4, row_label: 27 Total (1 + 20 + 24 + 25), cell_text: 5’321’208}
+  bcvs:
+    approach: sa_only
+    evidence: La Banque Cantonale du Valais applique l'approche standard
+    page: 15
+    evidence_context: 'Tableau CRE: ''La Banque Cantonale du Valais applique l''approche standard internationale (AS-BRI)
+      pour le calcul des besoins de fonds propres pour les risques de crédit. Elle ne doit pas publier ce tableau
+      destiné aux établissements appliquant l''approche IRB (Internal Ratings-Based Approach).'' Also ar p. 95 ''Risques
+      de crédit : - Approche standard internationale (AS-BRI)''.'
+    rwa_total: {value: 9575.354, page: 5, row_label: 29 Total, cell_text: 9’575’354}
+  blkb:
+    approach: sa_only
+    evidence: Keine Anwendung des IRB-Ansatzes
+    page: 3
+    evidence_context: Footnote 2) of the table overview; CRE, CR6, CR8, CR9, CR10 are marked 'Nein2)'. OV1 p. 8 credit
+      risk only via row 2 SA-BIZ (12 314 539).
+    rwa_total: {value: 13688.298, page: 8, row_label: 29 Total, cell_text: 13 688 298}
+  gkb:
+    approach: sa_only
+    evidence: '- Davon mit internationalem Standardansatz für Kreditrisiken (SA-BIZ) bestimmt'
+    page: 4
+    evidence_context: OV1 Konzern row 2 equals row 1 (12’947’631); IRB rows 3-5 not printed. No explicit 'kein IRB'
+      sentence found.
+    rwa_total: {value: 14197.687, page: 4, row_label: 29 Total, cell_text: 14’197’687}
+  glkb:
+    approach: sa_only
+    evidence: 'Kreditrisiken: internationaler Standardansatz für Kreditrisiken (SA-BIZ)'
+    page: 89
+    rwa_total: {value: 3603.344, page: 89, row_label: 27 Total (1 + 20 + 24 + 25), cell_text: 3’603’344}
+  regiobank_so:
+    approach: sa_only
+    evidence: SA-BIZ
+    page: 26
+    rwa_total: {value: 1759.716, page: 26, row_label: 27 Total, cell_text: 1 759 716}
+  shkb:
+    approach: sa_only
+    evidence: 'Kreditrisiken:         Standardansatz'
+    page: 4
+    rwa_total: {value: 5473.273, page: 4, row_label: 27 Total, cell_text: 5'473'273}
+  szkb:
+    approach: sa_only
+    evidence: Davon mit internationalem Standardansatz für
+    page: 4
+    evidence_context: OV1 row 2 'Davon mit internationalem Standardansatz für Kredit­risiken (SA-BIZ) bestimmt' (label
+      wraps; soft hyphen in 'Kredit­risiken') = 9′861′350 = row 1; no IRB rows printed. No explicit 'kein IRB' sentence
+      found.
+    rwa_total: {value: 10535.698, page: 4, row_label: 27 Total, cell_text: 10′535′698, note: Total row is numbered
+        '27' in this OV1 (not 29).}
+  tkb:
+    approach: sa_only
+    evidence: Davon mit einfachem IRB (Foundation IRB, F-IRB) bestimmt                        -
+    page: 5
+    evidence_context: 'OV1 rows 3 (F-IRB), 5 (A-IRB) and 5a are printed with ''-'' (p. 3: ''„–“ bedeutet, dass keine
+      Bestände vorhanden sind''); row 2 ''Davon mit Standardansatz (SA-BIZ) bestimmt'' = 12''556''038.'
+    rwa_total: {value: 13996.802, page: 5, row_label: 29 Total (1+6+10+12+13+14+15+16+20+23+24+25+28), cell_text: 13'996'802}
+  urkb:
+    approach: sa_only
+    evidence: '• Kreditrisiken: internationaler Standardansatz (SA-BIZ)'
+    page: 2
+    rwa_total: {value: 1918.844, page: 5, row_label: 'Total (OV1, unnumbered)', cell_text: 1’918’844}
+  valiant:
+    approach: sa_only
+    evidence: SA-BIS standardised approach with simple approach for risk mitigation (offsetting collateral)
+    page: 3
+    evidence_context: Approach table 'Type of risk / Approach', row 'Credit risk'. OV1 p. 5 row 2 'of which determined
+      using the international standardised approach for credit risks (SA-BIS)' equals row 1 (14,324,425).
+    rwa_total: {value: 15480.452, page: 5, row_label: 29 Total (1 + 6 + 10 + ... + 28), cell_text: '15,480,452'}
+  zlb:
+    approach: sa_only
+    evidence: Internationaler Standardansatz
+    page: 4
+    rwa_total: {value: 447.06, page: 4, row_label: 27 Total, cell_text: 447’060}
+  zugerkb:
+    approach: sa_only
+    evidence: Die Berechnung der Mindesteigenmittel erfolgt nach dem internationalen Standardansatz (SA-BIZ).
+    page: 3
+    rwa_total: {value: 7445.431, page: 6, row_label: 29 Total, cell_text: 7’445’431}

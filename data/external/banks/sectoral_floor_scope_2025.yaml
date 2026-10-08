@@ -1,0 +1,509 @@
+# Scope of the Swiss sectoral mortgage floor at the three IRB banks (G134): per-class split of OV1 line 5a and the
+# banks' own scope texts, 31.12.2025. Read 2026-10-08 by a local session; every cell_text (or list of line
+# fragments) found on its stated page by script (82 of 82). Not read by data.build. Summary: only ZKB's split is
+# derivable (CMS2 a - CR6 per class = 4,696 mortgage + 4,298 specialised + 1,159 other corporate = OV1 5a 10,153,
+# about 54% on corporate classes); Raiffeisen and BCV book the whole adjustment in CMS2 row 18; Raiffeisen's OV1
+# footnote says the floor also offsets the corporate F-IRB reduction (line 3). No bank states whether the floor is
+# computed per class or in aggregate, nor the SA-BIZ base of its Swiss mortgage-backed positions per class.
+meta:
+  gap: G134
+  read: '2026-10-08, pdftotext -layout, page = PDF page index (pdftotext -f/-l). Amounts CHF mn unless noted (Raiffeisen ar
+    note 2 and note 19: CHF 1000). cell_text is a verbatim substring of that page''s text; a list means several line fragments
+    of the same page (each a verbatim substring).'
+  self_check: 'check_g134.py: every cell_text fragment found in fresh pdftotext -layout output of its page.'
+banks:
+  zkb:
+    findings:
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 53
+      table_or_text: OV1 row 5a, column a 31.12.2025
+      cell_text:
+      - 'davon: Anpassung aufgrund des sektoriellen Floors für Banken, die den IRB'
+      - anwenden, in Bezug auf grundpfandgesicherte Positionen in der Schweiz                                   10’153
+      value: 10153
+      meaning: Total sectoral-floor adjustment (one aggregate line; OV1 has no class split).
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 55
+      table_or_text: text, table of drivers IRB vs SA-BIZ (row 'Sektorieller Floor')
+      cell_text:
+      - Sektorieller Floor in Bezug auf grundpfand-        Die IRB-RWA für grundpfandgesicherte Positionen
+      - gesicherte Positionen in der Schweiz               in der Schweiz müssen mindestens 72,5 % der
+      - SA-BIZ-RWA für diese Positionen betragen.
+      meaning: 'Scope statement: IRB RWA for mortgage-backed positions in Switzerland must be at least 72.5% of their SA-BIZ
+        RWA. Text names the full rate 72.5% (not the 2025 phase-in rate) and does not restrict the scope to the retail class.'
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 55
+      table_or_text: text below drivers table
+      cell_text:
+      - Der sektorielle Floor greift bei der Zürcher Kantonalbank und führt per 31. Dezember 2025 zu
+      - 'einer RWA-Anpassung von 10’153 Millionen Franken (30. Juni 2025: 9’612 Millionen Franken).'
+      - Diese Anpassung ist in der obenstehenden Tabelle CMS1 in Zeile 1 im Kreditrisiko, ohne Gegen-
+      - partei-Kreditrisiko in den RWA berechnet nach Modellansatz enthalten.
+      value: 10153
+      meaning: Floor binds; the 10,153 adjustment is inside CMS1 row 1 column a (model-approach RWA).
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 55
+      table_or_text: text, differences by class
+      cell_text:
+      - schen den IRB-RWA (vor sektoriellem Floor) und den SA-BIZ-RWA besonders gross.
+      - durchschnittliches Modellrisikogewicht von rund 15 Prozent (vor sektoriellem Floor).
+      value: 0.15
+      meaning: 'Retail mortgage class: average model RW about 15% before the sectoral floor.'
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 55
+      table_or_text: text, SA-BIZ column of drivers table
+      cell_text:
+      - Basierend auf Positionsklasse (Selbstgenutzte Wohn-
+      - und Gewerbeliegenschaften sowie Wohn- und Gewerbe-
+      - renditeliegenschaften) und Belehnungsgrad (LTV-Klasse).
+      meaning: SA-BIZ mortgage-backed positions cover owner-occupied residential/commercial and residential/commercial income-producing
+        property (the SA base of the floor).
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 54
+      table_or_text: CMS1 row 1, column a 31.12.2025
+      cell_text: 1        Kreditrisiko, ohne Gegenpartei-Kreditrisiko                            41’271
+      value: 41271
+      meaning: Model-approach credit RWA including the floor adjustment.
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 56
+      table_or_text: CMS2 row 8, columns a and b
+      cell_text: Spezialfinanzierungen, nach F-IRB                15’301              16’708
+      value:
+        a: 15301
+        b: 16708
+      meaning: 'Specialised lending F-IRB: column a post-floor (a - CR6 = 4,298).'
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 56
+      table_or_text: CMS2 row 11, columns a and b
+      cell_text: übrige Finanzierungen, nach F-IRB                 8’772              13’980
+      value:
+        a: 8772
+        b: 13980
+      meaning: 'Other corporate F-IRB: column a post-floor (a - CR6 = 1,159).'
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 56
+      table_or_text: CMS2 row 14, columns a and b
+      cell_text: gesicherte Positionen                            15’702              25’992
+      value:
+        a: 15702
+        b: 25992
+      meaning: 'Retail mortgage-backed: column a post-floor (a - CR6 = 4,696).'
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 56
+      table_or_text: CMS2 row 18 'Andere'
+      cell_text: 18      Andere                                                      –                   –            3’015
+      value:
+        a: null
+        b: null
+        c: 3015
+      meaning: 'Row 18 has no IRB amount: at ZKB the floor is NOT parked in ''Andere'' but spread over the class rows.'
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 56
+      table_or_text: CMS2 row 19 Total, columns a and b
+      cell_text: 19      Total                                                  41’271              59’211
+      value:
+        a: 41271
+        b: 59211
+      meaning: Total IRB (post-floor) and its SA-BIZ recalculation.
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 95
+      table_or_text: CR6 'Spezialfinanzierungen F-IRB' Subtotal, RWA column
+      cell_text: 26,9 %                       2,4    11’003
+      value: 11003
+      meaning: Pre-floor IRB RWA, specialised lending.
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 95
+      table_or_text: CR6 'übrige Finanzierungen F-IRB' Subtotal, RWA column
+      cell_text: 31,0 %                       1,8     7’613
+      value: 7613
+      meaning: Pre-floor IRB RWA, other corporate.
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 95
+      table_or_text: 'CR6 ''Retail: grundpfandgesicherte Positionen'' Subtotal, RWA column'
+      cell_text: 20,9 %                       2,8    11’006
+      value: 11006
+      meaning: Pre-floor IRB RWA, retail mortgage.
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 95
+      table_or_text: CR6 Total (alle Portfolios), RWA column
+      cell_text: 21,9 %                       2,5    31’119
+      value: 31119
+      meaning: Pre-floor IRB RWA total = OV1 3 + 5.
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 93
+      table_or_text: text, rating models
+      cell_text:
+      - Das Immobilien-Rating-Modell wird für Kunden mit Renditeliegenschafts-
+      - finanzierungen verwendet.
+      meaning: Income-producing real-estate clients are rated with a separate corporate-type model (they sit in the corporate
+        / specialised classes, not retail) - consistent with floor amounts on those classes.
+    - doc: data/raw/banks/2025/zkb/p3.pdf
+      page: 99
+      table_or_text: CR10 text
+      cell_text:
+      - Die Zürcher Kantonalbank wendet den Supervisory Slotting-Ansatz für Spezialfinanzie-
+      - rungen nicht an.
+      meaning: 'No slotting: specialised lending is F-IRB.'
+    - doc: data/raw/banks/2025/zkb/ar.pdf
+      page: 158
+      table_or_text: Note 24 Aktiven nach In- und Ausland gemäss Domizilprinzip, 2025 Inland / Ausland
+      cell_text: Hypothekarforderungen                                                111’174                0
+      value:
+        inland: 111174
+        ausland: 0
+      meaning: 'Mortgage loans by borrower domicile: all domestic. Borrower domicile, not property location; balance-sheet
+        mortgages, not the regulatory mortgage-backed exposure set.'
+    - doc: data/raw/banks/2025/zkb/ar.pdf
+      page: 144
+      table_or_text: Note 2 Deckung, Hypothekarforderungen by property type (hypothekarische Deckung)
+      cell_text: Wohnliegenschaften                                                                         91’380          8                  9      91’397
+      value: 91380
+      meaning: Residential.
+    - doc: data/raw/banks/2025/zkb/ar.pdf
+      page: 144
+      table_or_text: Note 2 Deckung, Hypothekarforderungen by property type
+      cell_text: Büro- und Geschäftshäuser                                                                  13’140          –                  4      13’144
+      value: 13140
+      meaning: Office / commercial.
+    - doc: data/raw/banks/2025/zkb/ar.pdf
+      page: 144
+      table_or_text: Note 2 Deckung, Hypothekarforderungen by property type
+      cell_text: Gewerbe und Industrie                                                                       2’807          –                 20       2’827
+      value: 2807
+      meaning: Trade / industry.
+    - doc: data/raw/banks/2025/zkb/ar.pdf
+      page: 144
+      table_or_text: Note 2 Deckung, Hypothekarforderungen by property type
+      cell_text: Übrige                                                                                      4’201          –                  4       4’206
+      value: 4201
+      meaning: Other.
+    conclusion: 'Per class (derived): CMS2 a (post-floor) minus CR6 RWA (pre-floor) = 4,696 retail mortgage + 4,298 specialised
+      lending + 1,159 other corporate = 10,153 = OV1 5a exactly. So the floor is booked per class and reaches the corporate
+      classes (income-producing / commercial real estate rated with the Immobilien-Rating-Modell sits there). ZKB does not
+      print the floor per class; the split is a difference of two tables. Scope text: ''grundpfandgesicherte Positionen in
+      der Schweiz'', at least 72.5% of SA-BIZ (text quotes the end rate, not the 2025 phase-in). Not a class-level 60% rule:
+      post-floor a / b = 0.604 (mortgage), 0.916 (specialised), 0.627 (other corporate); pre-floor specialised 11,003 already
+      exceeds 0.60 x 16,708 = 10,025, yet 4,298 is added, so the floor base inside each class is a subset (the Swiss mortgage-backed
+      positions), whose SA-BIZ RWA is not disclosed. Whether the computation is per position, per class subset or aggregate
+      cannot be determined. Swiss vs non-Swiss: annual report shows mortgage loans 111,174 domestic / 0 foreign (borrower
+      domicile); no property-location split; residential vs commercial collateral split exists only for balance-sheet mortgage
+      loans (91,380 residential, 13,140 office, 2,807 trade/industry, 4,201 other), not mapped to regulatory classes.'
+  raiffeisen:
+    findings:
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 16
+      table_or_text: OV1 row 5a, column a 31.12.2025
+      cell_text:
+      - '5a      Davon: Anpassung aufgrund des sektoriellen Floors für Banken, die den IRB anwenden, in Bezug auf'
+      - grundpfandgesicherte Positionen in der Schweiz                                                                                         28’516
+      value: 28516
+      meaning: Total sectoral-floor adjustment.
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 16
+      table_or_text: OV1 footnote 2
+      cell_text:
+      - 2 Die RWA für Kreditrisiken reduzierten sich durch die Einführung von Basel III Final per 1. Januar 2025. Die mit
+        dieser Einführung resultierende RWA-Reduktion auf den Kreditpositionen (Ziffern 3
+      - und 5) werden weitgehend durch das neue Floor-Regime mit dem sektoriellen Grundpfand-Floor (Zeile 5a) abgegolten.
+      meaning: The floor offsets the Basel III final RWA reduction on the IRB lines 3 (F-IRB, corporate) and 5 (A-IRB, retail)
+        - no class split given.
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 16
+      table_or_text: OV1 row 28
+      cell_text: 28 Floor-Anpassung nach Anwendung der vorübergehenden Obergrenze                                                                                1’842
+      value: 1842
+      meaning: Output-floor add-on (separate from 5a).
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 17
+      table_or_text: CMS1 row 1, column a, and footnote 1
+      cell_text:
+      - 1     Kreditrisiko (ohne Gegenpartei-Kreditrisiko) 1                                                                73’811
+      - 1 Inklusive Anpassung aufgrund des sektoriellen Floors für Banken, die den IRB anwenden, in Bezug auf grundpfandgesicherte
+        Positionen in der Schweiz.
+      value: 73811
+      meaning: CMS1 model RWA includes the floor at the risk-type level only; CMS1 has no class rows.
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 18
+      table_or_text: CMS2 row 8, columns a and b
+      cell_text: '8        Davon Unternehmen: Spezialfinanzierungen, nach F-IRB                                                       14’115                15’767'
+      value:
+        a: 14115
+        b: 15767
+      meaning: Specialised lending, pre-floor (= CR6 14,115).
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 18
+      table_or_text: CMS2 row 11, columns a and b
+      cell_text: '11       Davon Unternehmen: übrige Finanzierungen nach F-IRB                                                          6’066                 9’167'
+      value:
+        a: 6066
+        b: 9167
+      meaning: Other corporate, pre-floor (= CR6 6,066).
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 18
+      table_or_text: CMS2 row 14, columns a and b
+      cell_text: '14       Davon Retail: grundpfandgesicherte Positionen                                                              24’411                75’622'
+      value:
+        a: 24411
+        b: 75622
+      meaning: Retail mortgage, pre-floor (= CR6 24,411).
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 18
+      table_or_text: CMS2 row 16, columns a and b
+      cell_text: '16       Davon Retail: übrige Positionen                                                                                703                   589'
+      value:
+        a: 703
+        b: 589
+      meaning: Other retail, pre-floor.
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 18
+      table_or_text: CMS2 row 18 'Andere' with footnote 1
+      cell_text:
+      - 18    Andere1                                                                                                       28’516                       –                32’655                  4’140
+      - 1 Inklusive Anpassung aufgrund des sektoriellen Floors für Banken, die den IRB anwenden, in Bezug auf grundpfandgesicherte
+        Positionen in der Schweiz.
+      value:
+        a: 28516
+        b: null
+        c: 32655
+        d: 4140
+      meaning: The whole floor adjustment (28,516 = OV1 5a) is booked in row 18 'Andere', not on any class row; b is '–'.
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 18
+      table_or_text: CMS2 row 19 Total
+      cell_text: 19    Total                                                                                                        73’811               101’144                  87’954               115’288
+      value:
+        a: 73811
+        b: 101144
+        c: 87954
+        d: 115288
+      meaning: Total incl. floor in row 18.
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 39
+      table_or_text: CR6 'Spezialfinanzierungen (F-IRB)' Subtotal, RWA column
+      cell_text: 27,8%                     2,7              14’115
+      value: 14115
+      meaning: Pre-floor RWA specialised lending (equals CMS2 row 8 a).
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 39
+      table_or_text: CR6 'übrige Finanzierungen (F-IRB)' Subtotal, RWA column
+      cell_text: 25,5%                     2,3                6’066
+      value: 6066
+      meaning: Pre-floor RWA other corporate (equals CMS2 row 11 a).
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 39
+      table_or_text: 'CR6 ''Retail: grundpfandgesicherte Positionen'' Subtotal, RWA column'
+      cell_text: 10,1%                                      24’411
+      value: 24411
+      meaning: Pre-floor RWA retail mortgage (equals CMS2 row 14 a).
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 39
+      table_or_text: CR6 Total (alle Portfolios), RWA column
+      cell_text: 12,9%                                      45’295
+      value: 45295
+      meaning: Pre-floor IRB RWA total = OV1 3 + 5 = CMS2 a total - row 18.
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 35
+      table_or_text: text, rating models (RO-Rating)
+      cell_text: Das RO-Rating kommt bei Kunden mit Hypothekar- und/oder Baufinanzierungen von Renditelie-
+      meaning: Income-producing real estate is rated with its own model (RO-Rating); the disclosure does not say whether these
+        exposures are in the floor base.
+    - doc: data/raw/banks/2025/raiffeisen/ar.pdf
+      page: 103
+      table_or_text: text, Regulatorische Vorschriften / Kreditrisiken
+      cell_text:
+      - mittelanforderungen für Kreditrisiken den F-IRB-Ansatz mit einem Floor anzu-
+      - wenden. Dies bedeutet, dass die unter dem IRB-Modellansatz berechneten
+      - risikogewichteten Positionen im Vergleich zum Standardansatz einen festge-
+      - legten Floor (im Verhältnis zum SA-BIZ) nicht unterschreiten dürfen.
+      meaning: Generic statement of the floor (no rate, no class scope).
+    - doc: data/raw/banks/2025/raiffeisen/p3.pdf
+      page: 27
+      table_or_text: CRB Geographische Gebiete, row 1 Forderungen (ausgenommen Schuldtitel)
+      cell_text: 1     Forderungen (ausgenommen Schuldtitel)                                                     248’359                      594                         165   1’242            250’359
+      value:
+        schweiz: 248359
+        total: 250359
+      meaning: 'All loans by geography (not mortgages separately): 99.2% Switzerland.'
+    - doc: data/raw/banks/2025/raiffeisen/ar.pdf
+      page: 134
+      table_or_text: Note 19 Bilanz nach Währungen, Hypothekarforderungen (CHF 1000)
+      cell_text: Hypothekarforderungen                                                            230’912’436         158             –            –    230’912’594
+      value:
+        chf: 230912436
+        eur: 158
+        total: 230912594
+      meaning: Mortgage loans are essentially all CHF (proxy only; no Swiss/non-Swiss property split found).
+    - doc: data/raw/banks/2025/raiffeisen/ar.pdf
+      page: 114
+      table_or_text: Note 2 Deckungen, Hypothekarforderungen by property type (CHF 1000)
+      cell_text: Wohnliegenschaften                                                                          211’638’864                  5’628              75’275     211’719’767
+      value: 211638864
+      meaning: Residential (hypothekarische Deckung).
+    - doc: data/raw/banks/2025/raiffeisen/ar.pdf
+      page: 114
+      table_or_text: Note 2 Deckungen
+      cell_text: Büro- und Geschäftshäuser                                                                      4’447’418                   135               6’750       4’454’303
+      value: 4447418
+      meaning: Office / commercial.
+    - doc: data/raw/banks/2025/raiffeisen/ar.pdf
+      page: 114
+      table_or_text: Note 2 Deckungen
+      cell_text: Gewerbe und Industrie                                                                          7’760’584                   581               6’632       7’767’797
+      value: 7760584
+      meaning: Trade / industry.
+    - doc: data/raw/banks/2025/raiffeisen/ar.pdf
+      page: 114
+      table_or_text: Note 2 Deckungen
+      cell_text: Übrige                                                                                         7’414’462                 3’059              74’172       7’491’693
+      value: 7414462
+      meaning: Other.
+    conclusion: 'Not determinable by class. The whole 28,516 sits in CMS2 row 18 ''Andere'' (footnote: includes the sectoral
+      floor adjustment); class rows 8/11/14/16 are pre-floor and equal CR6 (14,115 + 6,066 + 24,411 + 703 = 45,295 = CR6 total
+      = OV1 3 + 5); CMS1 shows only the risk-type total 73,811 incl. floor. No other table gives a post-floor class view.
+      Footnote 2 of OV1 says the floor compensates the RWA reduction on lines 3 and 5 (F-IRB corporate and A-IRB retail),
+      i.e. both, without amounts. No scope text beyond ''grundpfandgesicherte Positionen in der Schweiz''. Swiss split: only
+      proxies (CRB: 248,359 of 250,359 loans in Switzerland; mortgage loans 230,912,436 of 230,912,594 kCHF in CHF). Arithmetic
+      only (not disclosed): 0.60 x 75,622 - 24,411 = 20,962 (retail mortgage alone, short by 7,554); 0.70 x 75,622 - 24,411
+      = 28,524 (+8 vs 5a); class-aggregate 0.60 x (75,622 + 15,767 + 9,167) - 44,592 = 15,742.'
+  bcv:
+    findings:
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 9
+      table_or_text: OV1 (Tableau 4) row 5a, column 31.12.25
+      cell_text:
+      - 5a     Floor sectoriel pour les banques qui                          1'685
+      - appliquent l’IRB en lien avec les positions
+      - garanties par gage immobilier en Suisse
+      value: 1685
+      meaning: Total sectoral-floor adjustment.
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 83
+      table_or_text: CMS2 (Tableau 40) row 7, columns a and b
+      cell_text: '7     Dont entreprises: financements spécialisés, selon l’approche supervisory slotting                6''776          6''362'
+      value:
+        a: 6776
+        b: 6362
+      meaning: Specialised lending = slotting; RWA a above SA b.
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 83
+      table_or_text: CMS2 row 11, columns a and b
+      cell_text: '11     Dont entreprises: autres financements, selon F-IRB                                               2''217          4''215'
+      value:
+        a: 2217
+        b: 4215
+      meaning: Other corporate F-IRB, pre-floor (= CR6 2,217).
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 83
+      table_or_text: CMS2 row 14, columns a and b
+      cell_text: '14     Dont retail: positions garanties par un gage immobilier                                          1''885          7''270'
+      value:
+        a: 1885
+        b: 7270
+      meaning: Retail mortgage, pre-floor (= CR6 1,885).
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 83
+      table_or_text: CMS2 row 18 'Autres'
+      cell_text: 18 Autres                                                                                               1'685               -      2'158              473
+      value:
+        a: 1685
+        b: null
+        c: 2158
+        d: 473
+      meaning: Floor adjustment 1,685 = OV1 5a sits wholly in row 18; b is '-'.
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 83
+      table_or_text: CMS2 row 19 Total
+      cell_text: 19 Total                                                                                               13'533         19'072     16'151            21'690
+      value:
+        a: 13533
+        b: 19072
+        c: 16151
+        d: 21690
+      meaning: Totals.
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 83
+      table_or_text: text below CMS2
+      cell_text: position « Autres » contient l’effet du floor sectoriel introduit par la FINMA sur le portefeuille des crédits
+        garantis par un gage immobilier en Suisse.
+      meaning: 'Only scope text: the floor applies to the portfolio of credits secured by real estate in Switzerland; no split
+        by class.'
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 83
+      table_or_text: text below CMS2
+      cell_text: aux entreprises, l’approche de slotting tient compte du risque de perte inattendue plus élevé liés aux positions
+        IPRE et Trade Finance.
+      meaning: Specialised lending contains IPRE (income-producing real estate).
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 33
+      table_or_text: CR8 (Tableau 14) footnote 14
+      cell_text: A noter que l’impact du floor sectoriel n’est pas pris en compte dans ce tableau (voir ligne 5a dans le Tableau
+        4)
+      meaning: IRB RWA flow table excludes the floor (pre-floor IRB).
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 32
+      table_or_text: 'CR6 ''Retail: positions couvertes par gage immobilier'' Sous-total, RWA'
+      cell_text: Sous-total             21'238          216             100%         21'453       0.36%       33'549       15%     2.51     1'885
+      value: 1885
+      meaning: Pre-floor IRB RWA retail mortgage.
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 31
+      table_or_text: 'CR6 ''Entreprises: autres financements (IRB-F)'' Sous-total, RWA'
+      cell_text: Sous-total               4'803       2'301           24%        5'345       0.57%     1'107    40%      2.25    2'217
+      value: 2217
+      meaning: Pre-floor IRB RWA other corporate.
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 32
+      table_or_text: CR6 Total, RWA
+      cell_text: Total                     28'734       4'046        40%         30'320          0.38%      39'437        22%     2.44     5'072
+      value: 5072
+      meaning: Pre-floor F-IRB total = OV1 3.
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 36
+      table_or_text: CR10 (Tableau 16) Total row
+      cell_text: Total                   11'152        1'361               1'032   10'703    11'735     6'776
+      value:
+        cf: 1032
+        ipre: 10703
+        total_exposure: 11735
+        rwa: 6776
+      meaning: Slotting exposure split CF vs IPRE; RWA not split by CF / IPRE.
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 36
+      table_or_text: text, slotting
+      cell_text: FINMA a donné l’autorisation à la BCV d’appliquer les pondérations préférentielles
+      meaning: IPRE under slotting with preferential weights (50% / 70%).
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 90
+      table_or_text: glossary (classes)
+      cell_text: Financements immobiliers des contreparties notées avec le
+      meaning: Specialised lending = real-estate financings of counterparties rated with the real-estate-professionals model,
+        plus Trade Finance.
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 5
+      table_or_text: text, capital ratios
+      cell_text: L’output floor global fixé à 72.5%
+      value: 0.725
+      meaning: Output floor 72.5%; the next line says the Art. 148e transition is not used (that sentence concerns the output
+        floor).
+    - doc: data/raw/banks/2025/bcv/p3.pdf
+      page: 5
+      table_or_text: text, capital ratios
+      cell_text: dispositions de transition selon OFR 148e ne sont pas utilisées
+      meaning: Transition (Art. 148e) not used - stated in the output-floor sentence; whether the sectoral floor also uses
+        72.5% is not stated.
+    - doc: data/raw/banks/2025/bcv/ar.pdf
+      page: 156
+      table_or_text: Note 10.21 Répartition du bilan Suisse / étranger (principe du domicile), 31.12.25
+      cell_text: Créances hypothécaires                                                          35 577
+      value:
+        suisse: 35577
+        etranger: null
+      meaning: 'Mortgage loans: all Swiss-domiciled (Étranger column blank). Borrower domicile, not property location.'
+    conclusion: 'Not determinable by class. The 1,685 sits in CMS2 row 18 ''Autres''; the only text: ''Autres'' contains the
+      effect of the FINMA sectoral floor on the portfolio of credits secured by real estate in Switzerland - no split, no
+      rate, no statement on whether IPRE (slotting, exposure 10,703) or corporate F-IRB is in the base. Class rows 11 and
+      14 are pre-floor (= CR6 2,217 and 1,885; CR8 footnote: floor not included). Arithmetic only: 0.60 x 7,270 - 1,885 =
+      2,477 > 1,685, i.e. the disclosed adjustment is smaller than a 60% floor on the retail mortgage class alone (post-floor
+      (1,885 + 1,685) / 7,270 = 0.491). This suggests offsetting within a wider aggregate or a narrower SA base, but the tested
+      aggregates do not reproduce it: 0.60 x (7,270 + 6,362) - (1,885 + 6,776) = -482; 0.60 x (7,270 + 4,215 + 6,362) - (1,885
+      + 2,217 + 6,776) = -170. Swiss split: mortgage loans 35,577 all Swiss-domiciled (balance sheet).'

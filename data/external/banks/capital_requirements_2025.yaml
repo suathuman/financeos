@@ -272,6 +272,1322 @@ banks:
       Going-concern total identical under 'Aktuelle Regeln' and 'Endgültige Regeln ab 2026' (13,8 %). No rebate on
       going concern; gone-concern reduction row shows '–'. Stammhaus table (p. 15) shows 13,8 % / footnote 13,83 %, not used.
 
+  # ADR-0081: the 20 banks of ADR-0080 (KM1 read 2026-10-07, every cell found on its page by script; see the
+  # header of the former staging file in git history). Requirement = KM1 12e, lower bound. Not in `summary` below.
+  akb:
+    scope: parent
+    document: data/raw/banks/2025/akb/p3.pdf
+    table_unit: in 1000 CHF
+    finma_category:
+      value: 3
+      doc: p3
+      page: 2
+      cell_text: sichtskategorie 3 der vollen Offenlegung
+      note: 'Sentence wraps: ''Die AKB unterliegt als nicht systemrelevante Bank der Auf- / sichtskategorie 3 der
+        vollen Offenlegung'''
+    entries:
+    - field: rwa
+      value: 16678.631
+      unit: CHF mn
+      page: 7
+      row_label: 4 RWA
+      cell_text: 16 678 631
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 7
+      row_label: 4a
+      cell_text: null
+      note: row 4a not printed
+    - field: total_capital_ratio
+      value: 19.5
+      unit: pct
+      page: 7
+      row_label: 7 Gesamtkapitalquote
+      cell_text: 19,5 %
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 7
+      row_label: 12a Eigenmittelpuffer nach Anhang 8 ERV
+      cell_text: 4,0 %
+    - field: ccyb_44_44a_12b
+      value: 1.3
+      unit: pct
+      page: 7
+      row_label: 12b Antizyklische Puffer (Art. 44 und 44a ERV)
+      cell_text: 1,3 %
+    - field: cet1_target_12c
+      value: 9.1
+      unit: pct
+      page: 7
+      row_label: 12c CET1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 9,1 %
+    - field: t1_target_12d
+      value: 10.9
+      unit: pct
+      page: 7
+      row_label: 12d Tier-1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 10,9 %
+    - field: total_target_12e
+      value: 13.3
+      unit: pct
+      page: 7
+      row_label: 12e Gesamtkapital-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 13,3 %
+    pillar2_addon:
+      value: null
+      note: none found. Text p. 2 states 'beträgt aktuell 13,3 Prozent' as the risk-weighted capital requirement ('Das
+        risikogewichtete Eigenmittelerfordernis für die AKB'), i.e. equal to KM1 12e; no add-on beyond 12e.
+    notes: KM1 columns printed e 31.12.2024 ... a 31.12.2025; 31.12.2025 is the right-most column. Quarter columns
+      b/d blank except LCR rows.
+  alpha_rheintal:
+    scope: parent
+    document: data/raw/banks/2025/alpha_rheintal/p3.pdf
+    table_unit: CHF 1000 (assumed; KM1 header says only '(CHF)', values match staging CET1/RWA in CHF 1000 scale)
+    finma_category:
+      value: 4
+      document: data/raw/banks/2025/alpha_rheintal/ar.pdf
+      page: 24
+      cell_text: Als Institut der Aufsichtskategorie 4 nimmt die Alpha RHEINTAL Bank
+    entries:
+    - field: rwa
+      value: 1644.927
+      unit: CHF mn
+      page: 2
+      row_label: RWA (unnumbered row)
+      cell_text: 1’644’927
+    - field: rwa_pre_floor
+      value: 1644.927
+      unit: CHF mn
+      page: 2
+      row_label: RWA vor Output Floor (Art. 45a Abs. 3 ERV)
+      cell_text: 1’644’927
+    - field: total_capital_ratio
+      value: 17.26
+      unit: pct
+      page: 2
+      row_label: Gesamtkapitalquote (%)
+      cell_text: 17.26%
+    - field: annex8_buffer_12a
+      value: 3.2
+      unit: pct
+      page: 2
+      row_label: Eigenmittelpuffer gemäss Anhang 8 ERV (%)
+      cell_text: 3.20%
+    - field: ccyb_44_44a_12b
+      value: 1.21
+      unit: pct
+      page: 2
+      row_label: Antizyklische Puffer (Art. 44 und 44 a ERV) (%)
+      cell_text: 1.21%
+    - field: cet1_target_12c
+      value: 8.61
+      unit: pct
+      page: 2
+      row_label: CET1 -Zielquote (in %) gemäss Anhang 8 ERV zzgl. antizyklischer Puffer
+      cell_text: 8.61%
+    - field: t1_target_12d
+      value: 10.21
+      unit: pct
+      page: 2
+      row_label: T1-Zielquote (in %) gemäss Anhang 8 ERV zzgl. antizyklischer Puffer
+      cell_text: 10.21%
+    - field: total_target_12e
+      value: 12.41
+      unit: pct
+      page: 2
+      row_label: Gesamtkapital -Zielquote (in %) gemäss Anhang 8 ERV zzgl. antizyklischer Puffer
+      cell_text: 12.41%
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: 'KM1 rows unnumbered. RWA row and ''RWA vor Output Floor'' row print the same string 1’644’927 (a script
+      matching cell_text will hit row 4 first). Total capital ratio 17.26% equals CET1 ratio (no Tier 2); 17.26% appears
+      four times on the page. IRB evidence: OV1 ''verwendeter Ansatz'' for Kreditrisiko is printed over two lines
+      as ''Internationaler'' / ''Standardsatz'' (sic, typo for Standardansatz); market risk ''einfacher Marktrisiko
+      -'' ''Standardansatz mit De -'' ''Minimis -Ansatz'', op risk ''Standardansatz''. No IRB mention in p3 or ar.
+      OV1 total uses ASCII apostrophes (1''644''927), KM1 typographic (1’644’927). OV1 2024 total 1''510''113 differs
+      from KM1 2024 RWA 1’528’912 (prior year, not used).'
+  baloise:
+    scope: parent
+    document: data/raw/banks/2025/baloise/ar.pdf
+    table_unit: CHF 1000
+    finma_category:
+      value: null
+      note: Not stated in ar.pdf (only ar.pdf available). 12a = 3.20% is consistent with category 4 (inference only).
+    entries:
+    - field: rwa
+      value: 3728.802
+      unit: CHF mn
+      page: 32
+      row_label: RWA (unnumbered row)
+      cell_text: 3’728’802
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 32
+      row_label: 4a
+      cell_text: null
+      note: Row 'RWA vor Output Floor' not printed.
+    - field: total_capital_ratio
+      value: 15.88
+      unit: pct
+      page: 32
+      row_label: Gesamtkapitalquote (unnumbered row)
+      cell_text: 15.88%
+    - field: annex8_buffer_12a
+      value: 3.2
+      unit: pct
+      page: 32
+      row_label: Eigenmittelpuffer gemäss Anhang 8 ERV
+      cell_text: 3.20%
+    - field: ccyb_44_44a_12b
+      value: 1.91
+      unit: pct
+      page: 32
+      row_label: Antizyklischer Puffer (Art. 44 und 44a ERV)
+      cell_text: 1.91%
+    - field: cet1_target_12c
+      value: 9.31
+      unit: pct
+      page: 32
+      row_label: CET1-Zielquote gemäss Anhang 8 ERV zzgl. Antizyklischer Puffer nach Art. 44 und 44a ERV
+      cell_text: 9.31%
+    - field: t1_target_12d
+      value: 10.91
+      unit: pct
+      page: 32
+      row_label: T1-Zielquote gemäss Anhang 8 ERV zzgl. Antizyklischer Puffer nach Art. 44 und 44a ERV
+      cell_text: 10.91%
+    - field: total_target_12e
+      value: 13.11
+      unit: pct
+      page: 32
+      row_label: Gesamtkapital-Zielquote gemäss Anhang 8 ERV zzgl. Antizyklischer Puffer nach Art. 44 und 44a ERV
+      cell_text: 13.11%
+    pillar2_addon:
+      value: null
+      note: none found. The KM1 row 'Zusätzliche Eigenmittelpuffer wegen internationaler oder nationialer Systemrelevanz'
+        (row 10) is 0.00% and is not a Pillar 2 add-on.
+    notes: KM1 rows are unnumbered; current column is headed 'Berichtsjahr' (footnote 1 'Basel III final'), assumed
+      31.12.2025 year-end for capital rows. Disclosure is a chapter of the Geschäftsbericht. Evidence text on p. 31
+      is in a two-column layout; the evidence string is the approach cell of the line '•   Kreditrisiken<BS>   Internationaler
+      Standardansatz' (pdftotext emits a backspace control char after 'Kreditrisiken', so only the approach text is
+      quoted). CR1 header on p. 33 contains a generic 'aus IRB-Positionen' column label (template text, not usage).
+  bancastato:
+    scope: group
+    document: data/raw/banks/2025/bancastato/p3.pdf
+    table_unit: Importi in migliaia di franchi
+    finma_category:
+      value: 3
+      doc: ar
+      page: 7
+      cell_text: appartiene alla categoria di vigilanza 3 (“Partecipante al
+      note: 'Sentence: ''Dal 2021 BancaStato appartiene alla categoria di vigilanza 3 (“Partecipante al mercato grande
+        e complesso – Rischio significativo”)6.'''
+    entries:
+    - field: rwa
+      value: 10520.638
+      unit: CHF mn
+      page: 6
+      row_label: 4 RWA
+      cell_text: 10'520'638
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 6
+      row_label: 4a
+      cell_text: null
+      note: row 4a not printed
+    - field: total_capital_ratio
+      value: 17.7
+      unit: pct
+      page: 6
+      row_label: 7 Quota di capitale complessivo (%)
+      cell_text: 17.7%
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 6
+      row_label: 12a Cuscinetto di fondi propri secondo l’allegato 8 OFoP (%)
+      cell_text: 4.0%
+    - field: ccyb_44_44a_12b
+      value: 1.0
+      unit: pct
+      page: 6
+      row_label: 12b Cuscinetto anticiclico (art. 44 e 44a OFoP) (%)
+      cell_text: 1.0%
+    - field: cet1_target_12c
+      value: 8.8
+      unit: pct
+      page: 6
+      row_label: 12c Quota prevista di CET1 (%) secondo l’allegato 8 OFoP, maggiorata del cuscinetto anticiclico
+      cell_text: 8.8%
+    - field: t1_target_12d
+      value: 10.6
+      unit: pct
+      page: 6
+      row_label: 12d Quota prevista di Tier 1 (%) secondo l’allegato 8 OFoP, maggiorata del cuscinetto anticiclico
+      cell_text: 10.6%
+    - field: total_target_12e
+      value: 13.0
+      unit: pct
+      page: 6
+      row_label: 12e Quota prevista di capitale complessivo (%) secondo l’allegato 8 OFoP, maggiorata del cuscinetto
+        anticiclico
+      cell_text: 13.0%
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: Gruppo BancaStato consolidated (page footer 'Gruppo ∙ Obblighi di pubblicazione prudenziali al 31 dicembre
+      2025'). KM1 columns a 31.12.2025 ... e 31.12.2024; b/d blank except LCR. In rows 12c-12e the number is on its
+      own line between the wrapped label lines. OV1 row 2 label is missing from the text layer (only the numbers 9'569'102
+      print).
+  bcf:
+    scope: parent
+    document: data/raw/banks/2025/bcf/p3.pdf
+    table_unit: en milliers de francs
+    finma_category:
+      value: 3
+      doc: p3
+      page: 18
+      cell_text: En tant que banque de catégorie 3 selon l’annexe 3 OB, la
+    entries:
+    - field: rwa
+      value: 15160.249
+      unit: CHF mn
+      page: 5
+      row_label: 4 RWA
+      cell_text: 15’160’249
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 5
+      row_label: 4a
+      cell_text: null
+      note: row 4a not printed
+    - field: total_capital_ratio
+      value: 18.04
+      unit: pct
+      page: 5
+      row_label: 7 Ratio de fonds propres Totaux (%)
+      cell_text: 18,04%
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 5
+      row_label: 12a Volant de fonds propres selon l'annexe 8 OFR (%)
+      cell_text: 4,00%
+    - field: ccyb_44_44a_12b
+      value: 1.24
+      unit: pct
+      page: 5
+      row_label: 12b Volant anticyclique (art. 44 et 44a OFR) (%)
+      cell_text: 1,24%
+    - field: cet1_target_12c
+      value: 9.04
+      unit: pct
+      page: 5
+      row_label: 12c Ratio-cible en CET1 (en %) selon l'annexe 8 de l'OFR majoré par les volants anticycliques
+      cell_text: 9,04%
+    - field: t1_target_12d
+      value: 10.84
+      unit: pct
+      page: 5
+      row_label: 12d Ratio-cible en Tier 1 (en %) selon l'annexe 8 de l'OFR majoré par les volants anticycliques
+      cell_text: 10,84%
+    - field: total_target_12e
+      value: 13.24
+      unit: pct
+      page: 5
+      row_label: 12e Ratio-cible global de fonds propres (en %) selon l'annexe 8 de l'OFR majoré par les volants anticycliques
+      cell_text: 13,24%
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: Single entity. KM1 columns a 31.12.2025, c 30.06.2025, e 31.12.2024. Category sentence also in ar p. 62.
+  bcge:
+    scope: group
+    document: data/raw/banks/2025/bcge/ar.pdf
+    table_unit: en CHF 1’000
+    finma_category:
+      value: 3
+      doc: p3
+      page: 6
+      cell_text: La BCGE est classée dans la catégorie 3 selon la circulaire de la FINMA 2011/2
+    entries:
+    - field: rwa
+      value: 14960.947
+      unit: CHF mn
+      page: 65
+      row_label: 4 RWA3
+      cell_text: 14’960’947
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 65
+      row_label: 4a Exigences minimales de fonds propres
+      cell_text: 1’196’876
+      note: Row 4a is printed but is minimum capital requirements (= 8% of RWA; equals OV1 col c total), not pre-floor
+        RWA. Pre-floor RWA not disclosed.
+    - field: total_capital_ratio
+      value: 16.9
+      unit: pct
+      page: 65
+      row_label: 7 Ratio de fonds propres globaux
+      cell_text: 16.9%
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 65
+      row_label: 12a Volant de fonds propres selon l’annexe 8 OFR4
+      cell_text: 4.0%
+    - field: ccyb_44_44a_12b
+      value: 0.7
+      unit: pct
+      page: 65
+      row_label: 12b Volants anticycliques (art. 44 et 44a OFR4)
+      cell_text: 0.7%
+    - field: cet1_target_12c
+      value: 8.5
+      unit: pct
+      page: 65
+      row_label: 12c Ratio-cible en CET11 (en %) selon l’annexe 8 de l’OFR4 majoré par les volants anticycliques
+      cell_text: 8.5%
+    - field: t1_target_12d
+      value: 10.3
+      unit: pct
+      page: 65
+      row_label: 12d Ratio-cible en T12 (en %) selon l’annexe 8 de l’OFR4 majoré par les volants anticycliques
+      cell_text: 10.3%
+    - field: total_target_12e
+      value: 12.7
+      unit: pct
+      page: 65
+      row_label: 12e Ratio-cible global de fonds propres (en %) selon l’annexe 8 de l’OFR4 majoré par les volants
+        anticycliques
+      cell_text: 12.7%
+    pillar2_addon:
+      value: null
+      note: 'none found. P3 p. 6: ''le seuil minimal de son ratio de couverture en fonds propres est de 12% (note
+        : le volant anticyclique conduit à un seuil minimal de 12.73%, ...)''; P3 p. 7: ''au-dessus du minimum réglementaire
+        de 12.7% (banque de catégorie 3)''. Consistent with 12e, no add-on.'
+    notes: 'KM1 values taken from the annual report text extract ''Chiffres-clés essentiels réglementaires en matière
+      prudentielle, Consolidé'' (ar PDF p. 65, printed p. 63; column ''2025''), because the P3 KM1 tables (p3 p. 8
+      consolidated, p. 9 parent) are images without text layer. Row labels carry footnote digits (CET11, T12, RWA3,
+      OFR4). Notable: 12b only 0.7% -> 12e 12.7%.'
+  bcj:
+    scope: parent
+    document: data/raw/banks/2025/bcj/ar.pdf
+    table_unit: CHF 1000
+    finma_category:
+      value: null
+      note: Not stated in ar.pdf (only ar.pdf available; searched catégorie de surveillance / catégorie N). 12a =
+        3.20 % is consistent with category 4 (inference only).
+    entries:
+    - field: rwa
+      value: 1915.034
+      unit: CHF mn
+      page: 109
+      row_label: 4 RWA
+      cell_text: 1'915'034
+    - field: rwa_pre_floor
+      value: 1915.034
+      unit: CHF mn
+      page: 109
+      row_label: 4a RWA avant output floor (art. 45a, al. 3, OFR)
+      cell_text: 1'915'034
+    - field: total_capital_ratio
+      value: 17.58
+      unit: pct
+      page: 109
+      row_label: 7 Ratio des fonds propres totaux (%)
+      cell_text: 17.58 %
+    - field: annex8_buffer_12a
+      value: 3.2
+      unit: pct
+      page: 109
+      row_label: 12a Volant de fonds propres selon l'annexe 8 OFR (%)
+      cell_text: 3.20 %
+    - field: ccyb_44_44a_12b
+      value: 1.45
+      unit: pct
+      page: 109
+      row_label: 12b Volants anticycliques (art. 44 et 44a OFR) (%)
+      cell_text: 1.45 %
+    - field: cet1_target_12c
+      value: 8.85
+      unit: pct
+      page: 109
+      row_label: 12c Ratio-cible en CET1 (%) selon l’annexe 8 de l’OFR majoré par les volants anticycliques
+      cell_text: 8.85 %
+    - field: t1_target_12d
+      value: 10.45
+      unit: pct
+      page: 109
+      row_label: 12d Ratio-cible en Tier 1 (%) selon l’annexe 8 de l’OFR majoré par les volants anticycliques
+      cell_text: 10.45 %
+    - field: total_target_12e
+      value: 12.65
+      unit: pct
+      page: 109
+      row_label: 12e Ratio-cible du capital total (%) selon l’annexe 8 de l’OFR majoré par les volants anticycliques
+      cell_text: 12.65 %
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: OV1 total uses a typographic apostrophe (1’915’034) while KM1 uses ASCII (1'915'034). OV1 col c total minimum
+      capital 153’230 differs from KM1 14e 153'203 (= 8 % of RWA); likely a print error in OV1, not used.
+  bcn:
+    scope: parent
+    document: data/raw/banks/2025/bcn/p3.pdf
+    table_unit: CHF 1000
+    finma_category:
+      value: 4
+      document: data/raw/banks/2025/bcn/ar.pdf
+      page: 52
+      cell_text: La banque appartient à la catégorie de surveillance 4.
+    entries:
+    - field: rwa
+      value: 5321.208
+      unit: CHF mn
+      page: 3
+      row_label: 4 RWA
+      cell_text: 5’321’208
+    - field: rwa_pre_floor
+      value: 5321.208
+      unit: CHF mn
+      page: 3
+      row_label: 4a RWA avant output floor (art. 45a, al. 3, OFR)
+      cell_text: 5’321’208
+    - field: total_capital_ratio
+      value: 20.21
+      unit: pct
+      page: 3
+      row_label: 7 Ratio de fonds propres totaux (%)
+      cell_text: 20,21%
+    - field: annex8_buffer_12a
+      value: 3.2
+      unit: pct
+      page: 3
+      row_label: 12a Volant de fonds propres selon l'annexe 8 OFR (%)
+      cell_text: 3,20%
+    - field: ccyb_44_44a_12b
+      value: 1.38
+      unit: pct
+      page: 3
+      row_label: 12b Volants anticycliques (art. 44 et 44a OFR) (%)
+      cell_text: 1,38%
+    - field: cet1_target_12c
+      value: 8.78
+      unit: pct
+      page: 3
+      row_label: 12c Ratio-cible en CET1 (%) selon l'annexe 8 de l'OFR majoré par les volants anticycliques
+      cell_text: 8,78%
+    - field: t1_target_12d
+      value: 10.38
+      unit: pct
+      page: 3
+      row_label: 12d Ratio-cible en Tier 1 (%) selon l'annexe 8 de l'OFR majoré par les volants anticycliques
+      cell_text: 10,38%
+    - field: total_target_12e
+      value: 12.58
+      unit: pct
+      page: 3
+      row_label: 12e Ratio-cible du capital total (%) selon l’annexe 8 de l’OFR majoré par les volants anticycliques
+      cell_text: 12,58%
+    pillar2_addon:
+      value: null
+      note: none found (p3.pdf and ar.pdf searched for pilier 2 / exigence supplémentaire / supplément de fonds propres).
+    notes: Category also stated on ar p. 58 ('La FINMA a classé la banque dans la catégorie de surveillance' / '4.',
+      split over two lines). OV1 'Méthodes utilisées' (p3 p. 4) lists AS-BRI, market risk de minimis, op risk 'approche
+      de l’indicateur de base' (sic, as printed). KM1 row 4a printed and equal to row 4.
+  bcvs:
+    scope: parent
+    document: data/raw/banks/2025/bcvs/p3.pdf
+    table_unit: en milliers de francs
+    finma_category:
+      value: 3
+      doc: ar
+      page: 4
+      cell_text: catégorie de surveillance 3 de la FINMA, celle des acteurs du
+      note: 'Sentence: ''La BCVS appartient, depuis 2019, à la catégorie de surveillance 3 de la FINMA, celle des
+        acteurs du marché grands et complexes.'''
+    entries:
+    - field: rwa
+      value: 9575.354
+      unit: CHF mn
+      page: 4
+      row_label: 4 RWA
+      cell_text: 9’575’354
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 4
+      row_label: 4a
+      cell_text: null
+      note: row 4a not printed
+    - field: total_capital_ratio
+      value: 17.9
+      unit: pct
+      page: 4
+      row_label: 7 Ratio de fonds propres totaux (%)
+      cell_text: 17,9 %
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 4
+      row_label: 12a Volant de fonds propres selon l’annexe 8 de l’OFR (%)
+      cell_text: 4,0 %
+    - field: ccyb_44_44a_12b
+      value: 1.2
+      unit: pct
+      page: 4
+      row_label: 12b Volants anticycliques (art. 44 et 44a OFR) (%)
+      cell_text: 1,2 %
+    - field: cet1_target_12c
+      value: 9.0
+      unit: pct
+      page: 4
+      row_label: 12c Ratio-cible en CET1 (%) selon l’annexe 8 de l’OFR majoré par les volants anticycliques
+      cell_text: 9,0 %
+    - field: t1_target_12d
+      value: 10.8
+      unit: pct
+      page: 4
+      row_label: 12d Ratio-cible en Tier 1 (%) selon l’annexe 8 de l’OFR majoré par les volants anticycliques
+      cell_text: 10,8 %
+    - field: total_target_12e
+      value: 13.2
+      unit: pct
+      page: 4
+      row_label: 12e Ratio-cible du capital total (%) selon l’annexe 8 de l’OFR majoré par les volants anticycliques
+      cell_text: 13,2 %
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: Single entity. KM1 columns a 31.12.2025, b 30.09.2025 (n/a), c 30.06.2025, d 31.03.2025 (n/a), e 31.12.2024.
+  blkb:
+    scope: group
+    document: data/raw/banks/2025/blkb/p3.pdf
+    table_unit: Werte in CHF 1000
+    finma_category:
+      value: null
+      note: No supervisory category statement found in p3.pdf or ar.pdf (searched Kategorie/Aufsichtskategorie, incl.
+        de-hyphenated full text).
+    entries:
+    - field: rwa
+      value: 13688.298
+      unit: CHF mn
+      page: 6
+      row_label: 4 RWA
+      cell_text: 13 688 298
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 6
+      row_label: 4a
+      cell_text: null
+      note: row 4a not printed
+    - field: total_capital_ratio
+      value: 21.21
+      unit: pct
+      page: 6
+      row_label: 7 Gesamtkapitalquote (%)
+      cell_text: 21.21%
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 6
+      row_label: 12a Eigenmittelpuffer nach Anhang 8 ERV (%)
+      cell_text: 4.00%
+    - field: ccyb_44_44a_12b
+      value: 1.45
+      unit: pct
+      page: 6
+      row_label: 12b Antizyklische Puffer (Art. 44 und 44a ERV) (%)
+      cell_text: 1.45%
+    - field: cet1_target_12c
+      value: 9.25
+      unit: pct
+      page: 6
+      row_label: 12c CET1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 9.25%
+    - field: t1_target_12d
+      value: 11.05
+      unit: pct
+      page: 6
+      row_label: 12d Tier-1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 11.05%
+    - field: total_target_12e
+      value: 13.45
+      unit: pct
+      page: 6
+      row_label: 12e Gesamtkapital-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 13.45%
+    pillar2_addon:
+      value: null
+      note: none found. Introduction p. 2 cites 'einer Gesamtkapital-Zielquote gemäss Anhang 8 der Eigenmittelverordnung
+        (ERV) inkl. antizyklischem Puffer von 13.45 Prozent' = KM1 12e.
+    notes: KM1 columns 31.12.2025 / 30.06.2025 / 31.12.2024 (no letter headers); 31.12.2025 is the first column. Disclosure
+      covers the BLKB-Konzern (p. 2).
+  gkb:
+    scope: group
+    document: data/raw/banks/2025/gkb/p3.pdf
+    table_unit: in CHF 1'000
+    finma_category:
+      value: 3
+      doc: ar
+      page: 85
+      cell_text: Die GKB als Bank der Kategorie 3 bildet wie vorgeschrieben Wertberichtigungen und Rückstellungen
+    entries:
+    - field: rwa
+      value: 14197.687
+      unit: CHF mn
+      page: 3
+      row_label: 4 RWA
+      cell_text: 14’197’687
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 3
+      row_label: 4a Mindesteigenmittel gemäss FINMA-Rundschreiben 2016/1
+      cell_text: n.v.
+      note: Row 4a is printed but is a legacy minimum-capital line (FINMA-RS 2016/1), 'n.v.' at 31.12.2025 (only 31.12.2024
+        = 1’189’249); not a pre-floor RWA.
+    - field: total_capital_ratio
+      value: 20.0
+      unit: pct
+      page: 3
+      row_label: 7 Gesamtkapitalquote
+      cell_text: 20.0%
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 3
+      row_label: 12a Eigenmittelpuffer nach Anhang 8 ERV
+      cell_text: 4.0%
+    - field: ccyb_44_44a_12b
+      value: 1.2
+      unit: pct
+      page: 3
+      row_label: 12b Antizyklische Puffer (Art. 44 und 44a ERV)
+      cell_text: 1.2%
+    - field: cet1_target_12c
+      value: 9.0
+      unit: pct
+      page: 3
+      row_label: 12c CET1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 9.0%
+    - field: t1_target_12d
+      value: 10.8
+      unit: pct
+      page: 3
+      row_label: 12d Tier-1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 10.8%
+    - field: total_target_12e
+      value: 13.2
+      unit: pct
+      page: 3
+      row_label: 12e Gesamtkapital-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 13.2%
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: KM1 Konzern on p. 3 (columns a 31.12.2025, c 30.06.2025, e 31.12.2024); KM1 Stammhaus is on p. 17 (not
+      used). Thousands separator is U+2019. 12e at 30.06.2025 also 13.2%.
+  glkb:
+    scope: parent
+    document: data/raw/banks/2025/glkb/ar.pdf
+    table_unit: CHF 1000
+    finma_category:
+      value: 4
+      page: 51
+      cell_text: Als Institut der FINMA-Aufsichtskategorie 4 ist die Bank ver-
+    entries:
+    - field: rwa
+      value: 3603.344
+      unit: CHF mn
+      page: 88
+      row_label: 4 RWA
+      cell_text: 3’603’344
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 88
+      row_label: 4a RWA vor Output Floor (Art. 45a Abs. 3 ERV)
+      cell_text: n. a.
+      note: 'Printed ''n. a.''; footnote 1 (p. 89): bank uses no model approaches, so Art. 45a Abs. 3 does not apply.'
+    - field: total_capital_ratio
+      value: 19.33
+      unit: pct
+      page: 88
+      row_label: 7 Gesamtkapitalquote (%)
+      cell_text: 19,33
+    - field: annex8_buffer_12a
+      value: 3.2
+      unit: pct
+      page: 88
+      row_label: 12a Eigenmittelpuffer gemäss Anhang 8 ERV (%)
+      cell_text: 3,20
+    - field: ccyb_44_44a_12b
+      value: 1.44
+      unit: pct
+      page: 88
+      row_label: 12b Antizyklische Puffer (Art. 44 und 44a ERV) (%)
+      cell_text: 1,44
+    - field: cet1_target_12c
+      value: 8.84
+      unit: pct
+      page: 88
+      row_label: 12c CET1-Zielquote (in %) gemäss Anhang 8 ERV zzgl. antizyklischer Puffer
+      cell_text: 8,84
+    - field: t1_target_12d
+      value: 10.44
+      unit: pct
+      page: 88
+      row_label: 12d T1-Zielquote (in %) gemäss Anhang 8 ERV zzgl. antizyklischer Puffer
+      cell_text: 10,44
+    - field: total_target_12e
+      value: 12.64
+      unit: pct
+      page: 88
+      row_label: 12e Gesamtkapital-Zielquote (in %) gemäss Anhang 8 ERV
+      cell_text: 12,64
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: 'Partial disclosure per Art. 6 OffV-FINMA. Percent cells printed without ''%'' sign. Also p. 89 footnote
+      1: ''Die Glarner Kantonalbank verwendet keinen der Modellansätze gem. Art. 45a Abs. 1 ERV an, weshalb der Art.
+      45a Abs. 3''.'
+  regiobank_so:
+    scope: parent
+    document: data/raw/banks/2025/regiobank_so/ar.pdf
+    table_unit: CHF 1000 (in 1 000 CHF)
+    finma_category:
+      value: 4
+      page: 27
+      cell_text: Als Institut der Aufsichtskategorie 4 verzichtet die Bank auf weitergehende Methoden zur Messung
+        und Überwa-
+    entries:
+    - field: rwa
+      value: 1759.716
+      unit: CHF mn
+      page: 26
+      row_label: 4 RWA
+      cell_text: 1 759 716
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 26
+      row_label: 4a
+      cell_text: null
+      note: Row 4a not printed.
+    - field: total_capital_ratio
+      value: 17.32
+      unit: pct
+      page: 26
+      row_label: 7 Gesamtkapitalquote
+      cell_text: 17,32 %
+    - field: annex8_buffer_12a
+      value: 3.2
+      unit: pct
+      page: 26
+      row_label: 12a Eigenmittelpuffer gemäss Anhang 8 ERV
+      cell_text: 3,20 %
+    - field: ccyb_44_44a_12b
+      value: 1.34
+      unit: pct
+      page: 26
+      row_label: 12b Antizyklische Puffer (Art. 44 und 44a ERV)
+      cell_text: 1,34 %
+    - field: cet1_target_12c
+      value: 8.74
+      unit: pct
+      page: 26
+      row_label: 12c CET1-Zielquote gemäss Anhang 8 ERV zzgl. der antizyklischen Puffer nach Art. 44 und 44a ERV
+      cell_text: 8,74 %
+    - field: t1_target_12d
+      value: 10.34
+      unit: pct
+      page: 26
+      row_label: 12d T1-Zielquote gemäss Anhang 8 der ERV zzgl. der antizyklischen Puffer nach Art. 44 und 44a ERV
+      cell_text: 10,34 %
+    - field: total_target_12e
+      value: 12.54
+      unit: pct
+      page: 26
+      row_label: 12e Gesamtkapital-Zielquote gemäss Anhang 8 ERV zzgl. der antizyklischen Puffer nach Art. 44 und
+        44a ERV
+      cell_text: 12,54 %
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: 'KM1 current column headed ''2025'' (not ''31.12.2025''); partial disclosure per Art. 6 OffV-FINMA. IRB
+      evidence is the OV1 ''verwendeter Ansatz'' cell for row 1 Kreditrisiken (pdftotext line: ''1    Kreditrisiken
+      ... SA-BIZ ... 1 676 971''); market risk ''De-Minimis-Ansatz'', op risk ''Verlustmultiplikator = 1''. Category
+      also on p. 16 (''Als Institut der Aufsichtskategorie 4 ist die'', two-column layout). Page is a two-page spread
+      (printed pp. 50-51).'
+  shkb:
+    scope: parent
+    document: data/raw/banks/2025/shkb/p3.pdf
+    table_unit: CHF 1000
+    finma_category:
+      value: null
+      note: Not stated in p3.pdf or ar.pdf (searched Aufsichtskategorie / Kategorie). 12a = 3.2% is consistent with
+        category 4 (inference only).
+    entries:
+    - field: rwa
+      value: 5473.273
+      unit: CHF mn
+      page: 3
+      row_label: 4 RWA
+      cell_text: 5'473'273
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 3
+      row_label: 4a
+      cell_text: null
+      note: Row 4a not printed.
+    - field: total_capital_ratio
+      value: 22.5
+      unit: pct
+      page: 3
+      row_label: 7 Gesamtkapitalquote
+      cell_text: 22.5%
+    - field: annex8_buffer_12a
+      value: 3.2
+      unit: pct
+      page: 3
+      row_label: 12a Eigenmittelpuffer nach Anhang 8 ERV
+      cell_text: 3.2%
+    - field: ccyb_44_44a_12b
+      value: 1.4
+      unit: pct
+      page: 3
+      row_label: 12b Antizyklische Puffer (Art. 44 und 44a ERV)
+      cell_text: 1.4%
+    - field: cet1_target_12c
+      value: 8.8
+      unit: pct
+      page: 3
+      row_label: 12c CET1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 8.8%
+    - field: t1_target_12d
+      value: 10.4
+      unit: pct
+      page: 3
+      row_label: 12d Tier-1-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 10.4%
+    - field: total_target_12e
+      value: 12.6
+      unit: pct
+      page: 3
+      row_label: 12e Gesamtkapital-Zielquote nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 12.6%
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: Ratios printed with one decimal only. OV1 p. 4 'Verwendete Ansätze zur Bestimmung der Mindesteigenmittel:'
+      Kreditrisiken Standardansatz, Marktrisiken De-Minimis-Ansatz, Operationelle Risiken Standardansatz (evidence
+      string keeps the run of spaces exactly as in pdftotext output). CR4/CR5 titled 'nach dem SA-BIZ'.
+  szkb:
+    scope: parent
+    document: data/raw/banks/2025/szkb/p3.pdf
+    table_unit: in 1'000 CHF
+    finma_category:
+      value: null
+      note: No supervisory category statement found in p3.pdf or ar.pdf (searched Kategorie/Aufsichtskategorie, incl.
+        de-hyphenated full text).
+    entries:
+    - field: rwa
+      value: 10535.698
+      unit: CHF mn
+      page: 3
+      row_label: 4 RWA
+      cell_text: 10′535′698
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 3
+      row_label: 4a
+      cell_text: null
+      note: row 4a not printed
+    - field: total_capital_ratio
+      value: 23.8
+      unit: pct
+      page: 3
+      row_label: 7 Gesamtkapitalquote (%)
+      cell_text: '23.8'
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 3
+      row_label: 12a Eigenmittelpuffer gemäss Anhang 8 ERV (%)
+      cell_text: '4.0'
+    - field: ccyb_44_44a_12b
+      value: 1.4
+      unit: pct
+      page: 3
+      row_label: 12b Antizyklische Puffer (Art. 44 und 44a ERV) (%)
+      cell_text: '1.4'
+    - field: cet1_target_12c
+      value: 9.2
+      unit: pct
+      page: 3
+      row_label: 12c CET1-Zielquote (in %) gemäss Anhang 8 der ERV zzgl. antizyklischer Puffer
+      cell_text: '9.2'
+    - field: t1_target_12d
+      value: 11.0
+      unit: pct
+      page: 3
+      row_label: 12d T1-Zielquote (in %) gemäss Anhang 8 der ERV zzgl. antizyklischer Puffer
+      cell_text: '11.0'
+    - field: total_target_12e
+      value: 13.4
+      unit: pct
+      page: 3
+      row_label: 12e Gesamtkapital-Zielquote (in %) gemäss Anhang 8 der ERV zzgl. antizyklischer Puffer
+      cell_text: '13.4'
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: Single entity. Thousands separator is U+2032 (prime). Ratios printed without % sign, one decimal; 12a-12e
+      identical in all three columns (31.12.25, 30.06.25, 31.12.24). Short cell_text like '4.0' occurs several times
+      on the page; the first occurrence on the row line is column a.
+  tkb:
+    scope: parent
+    document: data/raw/banks/2025/tkb/p3.pdf
+    table_unit: in 1000 Franken (gerundet)
+    finma_category:
+      value: 3
+      doc: ar
+      page: 87
+      cell_text: Finma-Aufsichtskategorie 3 ist die Bank verpflichtet,
+      note: 'Sentence wraps: ''Als Institut der / Finma-Aufsichtskategorie 3 ist die Bank verpflichtet, ...'''
+    entries:
+    - field: rwa
+      value: 13996.802
+      unit: CHF mn
+      page: 4
+      row_label: 4 RWA
+      cell_text: 13'996'802
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 4
+      row_label: 4a
+      cell_text: null
+      note: row 4a not printed
+    - field: total_capital_ratio
+      value: 21.01
+      unit: pct
+      page: 4
+      row_label: 7 Gesamtkapitalquote (%)
+      cell_text: 21.01%
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 4
+      row_label: 12a Eigenmittelpuffer gemäss Anhang 8 ERV (%)
+      cell_text: 4.00%
+    - field: ccyb_44_44a_12b
+      value: 1.39
+      unit: pct
+      page: 4
+      row_label: 12b Antizyklische Puffer und erweiterter antizyklischer Puffer (Art. 44 und 44a ERV) (%)
+      cell_text: 1.39%
+    - field: cet1_target_12c
+      value: 9.19
+      unit: pct
+      page: 4
+      row_label: 12c CET1-Zielquote (in %) gemäss Anhang 8 ERV zzgl. antizyklischer Puffer
+      cell_text: 9.19%
+    - field: t1_target_12d
+      value: 10.99
+      unit: pct
+      page: 4
+      row_label: 12d T1-Zielquote (in %) gemäss Anhang 8 ERV zzgl. antizyklischer Puffer
+      cell_text: 10.99%
+    - field: total_target_12e
+      value: 13.39
+      unit: pct
+      page: 4
+      row_label: 12e Gesamtkapital-Zielquote (in %) gemäss Anhang 8 ERV zzgl. antizyklischer Puffer
+      cell_text: 13.39%
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: KM1 label row 4 is 'Risikogewichtete Positionen (RWA)' section, row '4 RWA'. In the 12c-12e rows the number
+      sits on the row-number line while the label wraps around it.
+  urkb:
+    scope: parent
+    document: data/raw/banks/2025/urkb/p3.pdf
+    table_unit: CHF 1000 (TCHF)
+    finma_category:
+      value: 4
+      page: 2
+      cell_text: Die UKB ist eine Bank der Aufsichtskategorie 4 und hat ein einfa-
+    entries:
+    - field: rwa
+      value: 1918.844
+      unit: CHF mn
+      page: 4
+      row_label: RWA (unnumbered row)
+      cell_text: 1’918’844
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 4
+      row_label: 4a
+      cell_text: null
+      note: Row not printed (reduced KM1, rows unnumbered).
+    - field: total_capital_ratio
+      value: 19.4
+      unit: pct
+      page: 4
+      row_label: Gesamtkapitalquote
+      cell_text: 19.4%
+    - field: annex8_buffer_12a
+      value: 3.2
+      unit: pct
+      page: 4
+      row_label: Eigenmittelpuffer gemäss Anhang 8 der ERV
+      cell_text: 3.2%
+    - field: ccyb_44_44a_12b
+      value: 1.2
+      unit: pct
+      page: 4
+      row_label: Antizyklische Puffer (Art. 44 und 44a ERV)
+      cell_text: 1.2%
+    - field: cet1_target_12c
+      value: 8.6
+      unit: pct
+      page: 4
+      row_label: CET1-Zielquote gemäss Anhang 8 der ERV zzgl. antizyklischer Puffer
+      cell_text: 8.6%
+    - field: t1_target_12d
+      value: 10.2
+      unit: pct
+      page: 4
+      row_label: T1-Zielquote gemäss Anhang 8 der ERV zzgl. antizyklischer Puffer
+      cell_text: 10.2%
+    - field: total_target_12e
+      value: 12.4
+      unit: pct
+      page: 4
+      row_label: Gesamtkapital-Zielquote gemäss Anhang 8 der ERV zzgl. antizyklischer Puffer
+      cell_text: 12.4%
+    pillar2_addon:
+      value: null
+      note: none found. p. 2 text 'zusätzliche Eigen-' / 'mittel von 2.5 % für Wohnbauhypotheken' refers to the sectoral
+        countercyclical buffer (12b), not a Pillar 2 add-on; same page restates 'Gesamt-' / 'kapital-Zielquote per
+        31. Dezember 2025 von 12.4 %'.
+    notes: 'Rows unnumbered; ratios printed with one decimal. KM1 also prints an extra row ''Mindesteigenmittel 153’507''.
+      p. 2 also: ''einfaches Geschäftsmodell ohne spezifische Modellansätze'' (split over lines). OV1 p. 5 rows labelled
+      ''Kreditrisiko (internationaler Standardansatz SA-BIZ)''.'
+  valiant:
+    scope: group
+    document: data/raw/banks/2025/valiant/p3.pdf
+    table_unit: in CHF thousands
+    finma_category:
+      value: null
+      note: No supervisory category statement found in p3.pdf or ar.pdf (searched Kategorie/category/Aufsichtskategorie,
+        incl. de-hyphenated full text).
+    entries:
+    - field: rwa
+      value: 15480.452
+      unit: CHF mn
+      page: 4
+      row_label: 4 RWA
+      cell_text: 15,480,452
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 4
+      row_label: 4a
+      cell_text: null
+      note: row 4a not printed
+    - field: total_capital_ratio
+      value: 17.23
+      unit: pct
+      page: 4
+      row_label: 7 Total capital ratio
+      cell_text: '17.23'
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 4
+      row_label: 12a Capital buffer in accordance with Annex 8 of CAO
+      cell_text: '4.00'
+    - field: ccyb_44_44a_12b
+      value: 1.68
+      unit: pct
+      page: 4
+      row_label: 12b Countercyclical buffer (Art. 44 and 44a CAO)
+      cell_text: '1.68'
+    - field: cet1_target_12c
+      value: 9.48
+      unit: pct
+      page: 4
+      row_label: 12c CET1 minimum requirement in accordance with Annex 8 of CAO plus the countercyclical capital buffer
+      cell_text: '9.48'
+    - field: t1_target_12d
+      value: 11.28
+      unit: pct
+      page: 4
+      row_label: 12d Tier1 minimum requirement in accordance with Annex 8 of CAO plus the countercyclical capital
+        buffer
+      cell_text: '11.28'
+    - field: total_target_12e
+      value: 13.68
+      unit: pct
+      page: 4
+      row_label: 12e Total capital minimum requirement in accordance with Annex 8 of CAO plus the countercyclical
+        capital buffer
+      cell_text: '13.68'
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: Document is the English Regulatory Disclosure of Valiant Holding AG (consolidated). KM1 columns are a =
+      T (31.12.2025) and e = T-1. Ratio cells are printed with a trailing soft hyphen (U+00AD) and no % sign, e.g.
+      '13.68­'; cell_text given without the soft hyphen (substring match).
+  zlb:
+    scope: parent
+    document: data/raw/banks/2025/zlb/p3.pdf
+    table_unit: CHF 1000
+    finma_category:
+      value: 5
+      document: data/raw/banks/2025/zlb/ar.pdf
+      page: 33
+      cell_text: Als Institut der Aufsichtskategorie 5 ist die Bank im Sinne
+    entries:
+    - field: rwa
+      value: 447.06
+      unit: CHF mn
+      page: 3
+      row_label: 4 RWA
+      cell_text: 447’060
+    - field: rwa_pre_floor
+      value: 447.06
+      unit: CHF mn
+      page: 3
+      row_label: 4a RWA vor Output Floor (Art. 45a Abs. 3 ERV)
+      cell_text: 447’060
+    - field: total_capital_ratio
+      value: 17.68
+      unit: pct
+      page: 3
+      row_label: 7 Gesamtkapitalquote (%)
+      cell_text: 17,68%
+    - field: annex8_buffer_12a
+      value: 2.5
+      unit: pct
+      page: 3
+      row_label: 12a Eigenmittelpuffer gemäss Anhang 8 ERV
+      cell_text: 2,50%
+    - field: ccyb_44_44a_12b
+      value: 1.41
+      unit: pct
+      page: 3
+      row_label: 12b Antizyklischer Puffer (Art 44 und 44a ERV)
+      cell_text: 1,41%
+    - field: cet1_target_12c
+      value: 8.41
+      unit: pct
+      page: 3
+      row_label: 12c CET1–Zielquote gemäss Anhang 8 ERV zzgl. Antizyklischer Puffer nach Art. 44 und 44a ERV
+      cell_text: 8,41%
+    - field: t1_target_12d
+      value: 9.91
+      unit: pct
+      page: 3
+      row_label: 12d T1–Zielquote gemäss Anhang 8 ERV zzgl. Antizyklischer Puffer nach Art. 44 und 44a ERV
+      cell_text: 9,91%
+    - field: total_target_12e
+      value: 11.91
+      unit: pct
+      page: 3
+      row_label: 12e Gesamtkapital-Zielquote gemäss Anhang 8 ERV zzgl. Antizyklischer Puffer nach Art. 44 und 44a
+        ERV
+      cell_text: 11,91%
+    pillar2_addon:
+      value: null
+      note: none found
+    notes: KM1 page index 3 (printed page 4). 12a = 2,50 % consistent with stated category 5. Category also on ar
+      p. 27 ('kategorie 5 ist die Bank im Sinne von Art. 25 RelV-FINMA', hyphenated over lines). IRB evidence is the
+      OV1 'Verwendeter Ansatz' cell for row 1 Kreditrisiko; CR4/CR5 titled 'nach dem SA-BIZ'. OV1 prior-year total
+      473’003 differs from KM1 prior-year RWA 475’556 (not used).
+  zugerkb:
+    scope: group
+    document: data/raw/banks/2025/zugerkb/p3.pdf
+    table_unit: CHF 1000
+    finma_category:
+      value: null
+      note: Not stated in p3.pdf or ar.pdf. p3 p. 38 only says 'Banken der Aufsichtskategorie 1 bis 3 sind verpflichtet,
+        diverse Informationen aus der «Richtlinie betreffend Informationen zur' (RLCG context, not a self-classification).
+        12a = 4,0 % is consistent with category 3 (inference only).
+    entries:
+    - field: rwa
+      value: 7445.431
+      unit: CHF mn
+      page: 5
+      row_label: 4 RWA (in 1’000 Franken)
+      cell_text: 7’445’431
+    - field: rwa_pre_floor
+      value: null
+      unit: CHF mn
+      page: 5
+      row_label: 4a
+      cell_text: null
+      note: Row 4a not printed in KM1 (Konzern).
+    - field: total_capital_ratio
+      value: 23.3
+      unit: pct
+      page: 5
+      row_label: 7 Gesamtkapitalquote (in %)
+      cell_text: 23,3 %
+    - field: annex8_buffer_12a
+      value: 4.0
+      unit: pct
+      page: 5
+      row_label: 12a Eigenmittelpuffer gemäss Anhang 8 ERV (in %)
+      cell_text: 4,0 %
+    - field: ccyb_44_44a_12b
+      value: 1.6
+      unit: pct
+      page: 5
+      row_label: 12b Antizyklische Puffer (Art. 44 und 44a ERV) (in %)
+      cell_text: 1,6 %
+    - field: cet1_target_12c
+      value: 9.4
+      unit: pct
+      page: 5
+      row_label: 12c CET1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 9,4 %
+    - field: t1_target_12d
+      value: 11.2
+      unit: pct
+      page: 5
+      row_label: 12d Tier-1-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 11,2 %
+    - field: total_target_12e
+      value: 13.6
+      unit: pct
+      page: 5
+      row_label: 12e Gesamtkapital-Zielquote (%) nach Anhang 8 ERV zuzüglich der antizyklischen Puffer
+      cell_text: 13,6 %
+    pillar2_addon:
+      value: null
+      note: 'none found. p3 p. 3 text: ''Die risikogewichtete Eigenmittelanforderung beträgt für die Zuger Kantonalbank
+        12,0 Prozent.'' and ''Die Gesamtkapital-Zielquote beträgt für die Zuger Kantonalbank'' / ''per 31. Dezember
+        2025 13,6 Prozent.'' 12,0 = 8 % minimum + 4,0 % Annex-8 buffer (12a), i.e. no add-on beyond 12e implied.'
+    notes: All ratios printed with one decimal only. OV1 (p. 6) lists only SA lines (row 2 'davon mit internationalem
+      Standardansatz für ... (SA-BIZ)', row 20a simple market-risk SA). OV1 row 29 Total equals KM1 row 4. A Stammhaus
+      KM1 exists on p. 39 (not used).
+
 summary:
   # total requirement = KM1 12e for non-SIB; SRB going-concern total for SIB. total_capital_ratio = KM1 row 7.
   - {bank: bcv,         total_requirement_pct: 13.0,   req_page: 72, req_source: "KM1 12e", total_capital_ratio_pct: 18.1,  tcr_page: 72}

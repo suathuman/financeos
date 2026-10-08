@@ -1,0 +1,855 @@
+# Regulatory capital amounts at 31.12.2025 (G136): KM1 rows 1-3 (CET1, Tier 1, total capital) for the 30 banks of
+# sample 2025_v2 (ADR-0081), and the going-concern capital of the systemically important banks where printed.
+# Every value copied from a cell read with `pdftotext -f N -l N -layout`; page = 1-based PDF page index; values in
+# CHF mn (source unit recorded). Read 2026-10-08 by a local session; every cell_text found on its stated page by an
+# independent script (103 of 103); total capital / KM1 RWA reproduces KM1 row 7 within print rounding (<= 0.05 pp)
+# at every bank. bcge read from its annual report (ar p. 65; its Pillar 3 KM1 is an image). alpha_rheintal: header
+# "(CHF)", read as CHF 1000 (the ratio check confirms the scale). Not read by data.build yet: G136 needs an ADR on
+# the requirement-view numerator before any use.
+banks:
+  bcv:
+    document: data/raw/banks/2025/bcv/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 3528.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 72
+      row_label: 1 Fonds propres de base durs (CET1)
+      cell_text: 3'528
+    - field: tier1_capital_km1
+      value: 3528.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 72
+      row_label: 2 Fonds propres de base (Tier 1)
+      cell_text: 3'528
+    - field: total_capital_km1
+      value: 3550.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 72
+      row_label: 3 Fonds propres totaux
+      cell_text: 3'550
+    notes: Groupe BCV; KM1 in CHF millions; column a 31.12.25.
+  bekb:
+    document: data/raw/banks/2025/bekb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 2954.48
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 6
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 2 954 480
+    - field: tier1_capital_km1
+      value: 2954.48
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 6
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 2 954 480
+    - field: total_capital_km1
+      value: 3294.883
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 6
+      row_label: 3 Gesamtkapital total
+      cell_text: 3 294 883
+    notes: KM1 in CHF 1000; column a 31.12.2025.
+  bkb:
+    document: data/raw/banks/2025/bkb/ar.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 4553.532
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 258
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 4 553 532
+    - field: tier1_capital_km1
+      value: 4623.045
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 258
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 4 623 045
+    - field: total_capital_km1
+      value: 4705.578
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 258
+      row_label: 3 Gesamtkapital total
+      cell_text: 4 705 578
+    notes: Annual report (Geschaeftsbericht) Offenlegung chapter; KM1 rows carry 'in 1000 CHF'; column a 31.12.2025.
+  lukb:
+    document: data/raw/banks/2025/lukb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 4090.9
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 7
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 4 090.9
+    - field: tier1_capital_km1
+      value: 5050.6
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 7
+      row_label: 2 Kernkapital (T1)
+      cell_text: 5 050.6
+    - field: total_capital_km1
+      value: 5740.2
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 7
+      row_label: 3 Gesamtkapital total
+      cell_text: 5 740.2
+    notes: Konzern; values in Mio. CHF with one decimal.
+  migros:
+    document: data/raw/banks/2025/migros/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 5365.494
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 5’365’494
+    - field: tier1_capital_km1
+      value: 5365.494
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 5’365’494
+    - field: total_capital_km1
+      value: 5382.063
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 3 Gesamtkapital total
+      cell_text: 5’382’063
+    notes: CHF 1000; columns unlettered, first value column 31.12.2025 (30.09/31.03 blank for capital rows).
+  postfinance:
+    document: data/raw/banks/2025/postfinance/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 6322.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 8
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 6 322
+    - field: tier1_capital_km1
+      value: 6990.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 8
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 6 990
+    - field: total_capital_km1
+      value: 7010.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 8
+      row_label: 3 Gesamtkapital total (T1 + T2)2
+      cell_text: 7 010
+    - field: going_concern_cet1_km1
+      value: 4401.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 8
+      row_label: davon Going Concern (CET1)1
+      cell_text: 4 401
+    - field: going_concern_tier1_km1
+      value: 5069.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 8
+      row_label: davon Going Concern (Tier 1)1
+      cell_text: 5 069
+    notes: Mio. CHF; pdftotext prints a leading soft hyphen (U+00AD) before each cell, excluded from cell_text. KM1 also prints 'davon Going Concern' sub-rows (footnote 1) for CET1 and Tier 1, recorded
+      as going_concern_*_km1. Separate SRB going-concern requirement table not in repo (see capital_requirements_2025.yaml).
+  raiffeisen:
+    document: data/raw/banks/2025/raiffeisen/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 24811.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 10
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 24’811
+    - field: tier1_capital_km1
+      value: 25735.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 10
+      row_label: 2 Kernkapital (T1)
+      cell_text: 25’735
+    - field: total_capital_km1
+      value: 27179.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 10
+      row_label: 3 Gesamtkapital total
+      cell_text: 27’179
+    - field: going_concern_cet1_srb_km1
+      value: 21275.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 10
+      row_label: 11 Hartes Kernkapital (CET1) Systemrelevanz-Regime
+      cell_text: 21’275
+    - field: going_concern_tier1_srb_km1
+      value: 21275.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 10
+      row_label: 21 Kernkapital (T1) Systemrelevanz-Regime
+      cell_text: 21’275
+    - field: going_concern_capital_eligible
+      value: 21275.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 76
+      row_label: 11 Kernkapital (Tier1) und wie AT1-Wandlungskapital mit hohem Trigger anrechenbares Wandlungskapital (label wraps; value on 2nd line)
+      cell_text: 21’275
+    - field: going_concern_cet1_eligible
+      value: 21275.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 76
+      row_label: 12 Davon CET1
+      cell_text: 21’275
+    - field: going_concern_requirement_amount
+      value: 14889.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 76
+      row_label: 4 Total (Risikobasierte Eigenmittelanforderungen auf Basis von Kapitalquoten, Going concern; Übergangsregeln column)
+      cell_text: 14’889
+    notes: 'Raiffeisen Gruppe; Mio. CHF. KM1 p.10 also prints ''Systemrelevanz-Regime'' rows (printed row numbers 11/21/31, presumably rows 1/2/3 with footnote 1 appended; footnote not checked). Anhang
+      3 (p.76) going-concern table: eligible Tier 1 incl. high-trigger AT1 = 21''275 (all CET1), requirement 14''889 (14,602%). Going-concern capital is lower than KM1 CET1 because part of CET1 (3''536
+      per row 22) is used for gone-concern.'
+  sgkb:
+    document: data/raw/banks/2025/sgkb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 2992.287
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 2
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 2 992 287
+    - field: tier1_capital_km1
+      value: 2992.287
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 2
+      row_label: 2 Kernkapital (T1)
+      cell_text: 2 992 287
+    - field: total_capital_km1
+      value: 3557.288
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 2
+      row_label: 3 Gesamtkapital total1
+      cell_text: 3 557 288
+    notes: CHF 1000; row 3 label carries footnote 1 ('Gesamtkapital total1').
+  ubs_ch:
+    document: data/raw/banks/2025/ubs_ch/ar.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 21188.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 39
+      row_label: 1 Common Equity Tier 1 (CET1)
+      cell_text: 21,188
+    - field: tier1_capital_km1
+      value: 29182.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 39
+      row_label: 2 Tier 1
+      cell_text: 29,182
+    - field: total_capital_km1
+      value: 29182.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 39
+      row_label: 3 Total capital
+      cell_text: 29,182
+    - field: going_concern_capital_eligible
+      value: 29182.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 40
+      row_label: Eligible going concern capital / Total going concern capital (CHF m column, RWA)
+      cell_text: 29,182
+    - field: going_concern_cet1_eligible
+      value: 21188.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 40
+      row_label: Eligible going concern capital / Common equity tier 1 capital (CHF m column, RWA)
+      cell_text: 21,188
+    - field: going_concern_requirement_amount
+      value: 25042.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 40
+      row_label: Required going concern capital / Total going concern capital (CHF m column, RWA; 15.26%)
+      cell_text: 25,042
+    notes: 'UBS Switzerland AG standalone, ar.pdf; CHF m. Going-concern (Swiss SRB table, ar p.40): eligible total going concern capital 29,182 (= KM1 Tier 1), of which CET1 21,188; required 25,042 (15.26%).'
+  zkb:
+    document: data/raw/banks/2025/zkb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 15347.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 33
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 15’347
+    - field: tier1_capital_km1
+      value: 16400.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 33
+      row_label: 2 Kernkapital (T1)
+      cell_text: 16’400
+    - field: total_capital_km1
+      value: 16882.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 33
+      row_label: 3 Gesamtkapital total 1
+      cell_text: 16’882
+    - field: going_concern_capital_eligible
+      value: 16400.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 13
+      row_label: 11 Kernkapital (Tier 1) und wie AT1-Wandlungskapital mit hohem Trigger anrechenbares Wandlungskapital (label wraps; value on 2nd line)
+      cell_text: 16’400
+    - field: going_concern_cet1_eligible
+      value: 12952.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 13
+      row_label: 12 – davon CET1
+      cell_text: 12’952
+    - field: going_concern_requirement_amount
+      value: 10011.0
+      unit: CHF mn
+      source_unit: CHF mn
+      page: 13
+      row_label: 4 Total 1 (Risikobasierte Eigenmittelanforderungen, Going concern; Aktuelle Regeln column)
+      cell_text: 10’011
+    notes: 'Konzern; Mio. CHF; row 3 label carries footnote 1. Going-concern table 4.1 (p.13, Konzern, ''Aktuelle Regeln'' column): eligible going concern Tier 1 incl. high-trigger AT1 16''400 of which
+      CET1 12''952 (a further 2''395 CET1 covers AT1 requirements; 1''053 high-trigger AT1); requirement 10''011 (13,8%).'
+  akb:
+    document: data/raw/banks/2025/akb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 3162.657
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 7
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 3 162 657
+    - field: tier1_capital_km1
+      value: 3162.657
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 7
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 3 162 657
+    - field: total_capital_km1
+      value: 3259.425
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 7
+      row_label: 3 Gesamtkapital total
+      cell_text: 3 259 425
+    notes: CHF 1000; columns printed e..a, column a 31.12.2025 is right-most (30.09/31.03 blank).
+  valiant:
+    document: data/raw/banks/2025/valiant/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 2664.217
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 1 Common Equity Tier 1 (CET1)
+      cell_text: 2,664,217
+    - field: tier1_capital_km1
+      value: 2664.217
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 2 Tier 1 capital
+      cell_text: 2,664,217
+    - field: total_capital_km1
+      value: 2666.581
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 3 Total capital
+      cell_text: 2,666,581
+    notes: English KM1; CHF thousands; column T = 31.12.2025.
+  blkb:
+    document: data/raw/banks/2025/blkb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 2872.776
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 6
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 2 872 776
+    - field: tier1_capital_km1
+      value: 2872.776
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 6
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 2 872 776
+    - field: total_capital_km1
+      value: 2903.03
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 6
+      row_label: 3 Gesamtkapital total
+      cell_text: 2 903 030
+    notes: Werte in CHF 1000.
+  gkb:
+    document: data/raw/banks/2025/gkb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 2840.407
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 2’840’407
+    - field: tier1_capital_km1
+      value: 2840.407
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 2’840’407
+    - field: total_capital_km1
+      value: 2840.407
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 3 Gesamtkapital total
+      cell_text: 2’840’407
+    notes: Konzern; in CHF 1'000; CET1 = T1 = total capital (no AT1/T2).
+  tkb:
+    document: data/raw/banks/2025/tkb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 2886.54
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 2'886'540
+    - field: tier1_capital_km1
+      value: 2886.54
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 2 Kernkapital (T1)
+      cell_text: 2'886'540
+    - field: total_capital_km1
+      value: 2941.163
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 3 Gesamtkapital total
+      cell_text: 2'941'163
+    notes: in 1000 Franken (gerundet).
+  bcge:
+    document: data/raw/banks/2025/bcge/ar.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 2406.119
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 65
+      row_label: 1 Fonds propres de base durs (CET11)
+      cell_text: 2’406’119
+    - field: tier1_capital_km1
+      value: 2406.119
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 65
+      row_label: 2 Fonds propres de base (T12)
+      cell_text: 2’406’119
+    - field: total_capital_km1
+      value: 2528.338
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 65
+      row_label: 3 Fonds propres totaux
+      cell_text: 2’528’338
+    notes: p3 KM1 is an image; read from ar.pdf p.65 'Chiffres-clés essentiels réglementaires en matière prudentielle, Consolidé', column 2025, en CHF 1'000. Row labels carry footnote digits (CET11, T12).
+  bcf:
+    document: data/raw/banks/2025/bcf/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 2731.333
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 5
+      row_label: 1 Fonds propres de base durs (CET1)
+      cell_text: 2’731’333
+    - field: tier1_capital_km1
+      value: 2731.333
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 5
+      row_label: 2 Fonds propres de base (Tier 1)
+      cell_text: 2’731’333
+    - field: total_capital_km1
+      value: 2735.378
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 5
+      row_label: 3 Fonds propres totaux
+      cell_text: 2’735’378
+    notes: en milliers de francs.
+  szkb:
+    document: data/raw/banks/2025/szkb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 2380.759
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 2′380′759
+    - field: tier1_capital_km1
+      value: 2380.759
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 2 Kernkapital (T1)
+      cell_text: 2′380′759
+    - field: total_capital_km1
+      value: 2505.218
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 3 Gesamtkapital total
+      cell_text: 2′505′218
+    notes: in 1'000 CHF; uses U+2032 prime as thousands separator.
+  bcvs:
+    document: data/raw/banks/2025/bcvs/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 1646.719
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 1 Fonds propres de base durs (CET1)
+      cell_text: 1’646’719
+    - field: tier1_capital_km1
+      value: 1646.719
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 2 Fonds propres de base (Tier 1)
+      cell_text: 1’646’719
+    - field: total_capital_km1
+      value: 1713.719
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: 3 Fonds propres totaux
+      cell_text: 1’713’719
+    notes: en milliers de francs; column a 31.12.2025.
+  bancastato:
+    document: data/raw/banks/2025/bancastato/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 1573.213
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 6
+      row_label: 1 Fondi propri di base di qualità primaria (CET1)
+      cell_text: 1'573'213
+    - field: tier1_capital_km1
+      value: 1623.213
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 6
+      row_label: 2 Fondi propri di base (Tier 1)
+      cell_text: 1'623'213
+    - field: total_capital_km1
+      value: 1867.26
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 6
+      row_label: 3 Totale capitale complessivo
+      cell_text: 1'867'260
+    notes: Importi in migliaia di franchi; Italian labels.
+  zugerkb:
+    document: data/raw/banks/2025/zugerkb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 1532.467
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 5
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 1’532’467
+    - field: tier1_capital_km1
+      value: 1532.467
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 5
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 1’532’467
+    - field: total_capital_km1
+      value: 1734.674
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 5
+      row_label: 3 Gesamtkapital total
+      cell_text: 1’734’674
+    notes: in 1'000 Franken.
+  bcn:
+    document: data/raw/banks/2025/bcn/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 1047.895
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 1 Fonds propres de base durs (CET1)
+      cell_text: 1’047’895
+    - field: tier1_capital_km1
+      value: 1047.895
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 2 Fonds propres de base (Tier 1)
+      cell_text: 1’047’895
+    - field: total_capital_km1
+      value: 1075.625
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 3 Fonds propres totaux
+      cell_text: 1’075’625
+    notes: en milliers de CHF.
+  shkb:
+    document: data/raw/banks/2025/shkb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 1211.121
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 1'211'121
+    - field: tier1_capital_km1
+      value: 1211.121
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 1'211'121
+    - field: total_capital_km1
+      value: 1231.567
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 3 Gesamtkapital total
+      cell_text: 1'231'567
+    notes: in CHF 1'000.
+  baloise:
+    document: data/raw/banks/2025/baloise/ar.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 484.841
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 32
+      row_label: Hartes Kernkapital (CET1)
+      cell_text: 484’841
+    - field: tier1_capital_km1
+      value: 524.841
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 32
+      row_label: Kernkapital (T1)
+      cell_text: 524’841
+    - field: total_capital_km1
+      value: 592.07
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 32
+      row_label: Gesamtkapital Total
+      cell_text: 592’070
+    notes: Annual report p.32; KM1 rows unnumbered; in tausend CHF; column 'Berichtsjahr' = 2025.
+  glkb:
+    document: data/raw/banks/2025/glkb/ar.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 431.508
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 88
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 431’508
+    - field: tier1_capital_km1
+      value: 531.508
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 88
+      row_label: 2 Kernkapital (T1)
+      cell_text: 531’508
+    - field: total_capital_km1
+      value: 696.538
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 88
+      row_label: 3 Gesamtkapital total
+      cell_text: 696’538
+    notes: Annual report p.88; in CHF 1'000.
+  urkb:
+    document: data/raw/banks/2025/urkb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 361.063
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: Hartes Kernkapital (CET1)
+      cell_text: 361’063
+    - field: tier1_capital_km1
+      value: 361.063
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: Kernkapital (T1)
+      cell_text: 361’063
+    - field: total_capital_km1
+      value: 371.721
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 4
+      row_label: Gesamtkapital total
+      cell_text: 371’721
+    notes: KM1 rows unnumbered; TCHF.
+  bcj:
+    document: data/raw/banks/2025/bcj/ar.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 334.569
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 109
+      row_label: 1 Fonds propres de base durs (CET1)
+      cell_text: 334'569
+    - field: tier1_capital_km1
+      value: 334.569
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 109
+      row_label: 2 Fonds propres de base (Tier 1)
+      cell_text: 334'569
+    - field: total_capital_km1
+      value: 336.802
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 109
+      row_label: 3 Fonds propres totaux
+      cell_text: 336'802
+    notes: Annual report p.109; en milliers de CHF.
+  regiobank_so:
+    document: data/raw/banks/2025/regiobank_so/ar.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 292.135
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 26
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 292 135
+    - field: tier1_capital_km1
+      value: 292.135
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 26
+      row_label: 2 Kernkapital (Tier 1)
+      cell_text: 292 135
+    - field: total_capital_km1
+      value: 304.754
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 26
+      row_label: 3 Gesamtkapital total
+      cell_text: 304 754
+    notes: Annual report p.26; in 1 000 CHF; column 2025.
+  alpha_rheintal:
+    document: data/raw/banks/2025/alpha_rheintal/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 283.968
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 2
+      row_label: Hartes Kernkapital (CET1)
+      cell_text: 283’968
+    - field: tier1_capital_km1
+      value: 283.968
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 2
+      row_label: Kernkapital (T1)
+      cell_text: 283'968
+    - field: total_capital_km1
+      value: 283.968
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 2
+      row_label: Gesamtkapital total
+      cell_text: 283'968
+    notes: KM1 rows unnumbered; header says only '(CHF)', unit CHF 1000 assumed (as in staging file; 283'968/1'644'927 = 17.26% matches row 7). CET1 cell uses typographic apostrophe, T1/total cells ASCII
+      apostrophe. CET1 = T1 = total.
+  zlb:
+    document: data/raw/banks/2025/zlb/p3.pdf
+    entries:
+    - field: cet1_capital_km1
+      value: 74.028
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 1 Hartes Kernkapital (CET1)
+      cell_text: 74’028
+    - field: tier1_capital_km1
+      value: 74.028
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 2 Kernkapital (T1)
+      cell_text: 74’028
+    - field: total_capital_km1
+      value: 79.04
+      unit: CHF mn
+      source_unit: CHF 1000
+      page: 3
+      row_label: 3 Gesamtkapital Total
+      cell_text: 79’040
+    notes: in CHF 1'000; column 31.12.2025.

@@ -551,6 +551,17 @@
   12a -> FINMA category built from the banks that state it (a 12a value never maps to two categories; banks that do
   not state it get an `inferred` label), KM1 row 4 = OV1 total = extract rwa (the CMS2 / OV1 identities stay in
   `data.floors` C1-C5). All checks pass on the 10 sample + 20 staged banks; `scripts/pillar3_checks.py` prints them.
+- 2026-10-08 local (no credit): **sample switch built (ADR-0081)**: the 20 extracts and their SNB, IRB-coverage and
+  requirement entries merged into the committed files; named samples `samples/2025_v1.yaml` (10 banks, default,
+  bank-table digest unchanged and pinned) and `2025_v2.yaml` (30 banks); `scope_uid` in the SNB list for Valiant
+  (group head = extract scope). **v2 builds but its rest node "cantonal banks" is negative** (group-scope banks vs
+  the parent-company SNB aggregate; G152), so no v2 run until the scope ADR. G135 closed (BCV OV1 line 26 = 72.5%,
+  page 10). G136 data: `regulatory_capital_2025.yaml` (KM1 rows 1-3 for 30 banks, SIB going-concern capital; every
+  cell page-checked; total capital / RWA = KM1 row 7 within 0.05 pp everywhere).
+  G134 data: `sectoral_floor_scope_2025.yaml`: ZKB books 54% of its sectoral floor adjustment on corporate classes
+  (CMS2 a - CR6 per class sums to OV1 5a exactly); Raiffeisen states the floor also offsets corporate F-IRB; BCV
+  gives no split. Reading for Q-C: the floor reaches corporate mortgage-backed exposures, which `pd_pilot_v2` keeps
+  unfloored, so its regulatory corporate pass-through is an upper bound at ZKB (ADR before a corporate-floor row).
 
 ## Next
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.

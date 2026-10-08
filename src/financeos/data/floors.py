@@ -95,10 +95,10 @@ def load_capital_requirements(path: Path, banks: set[str]) -> dict[str, dict[str
     raw = data.get("banks") if isinstance(data, dict) else None
     if not isinstance(raw, dict):
         raise FloorDataError(f"{path.name}: no `banks` mapping")
-    if set(raw) != banks:
-        raise FloorDataError(f"{path.name}: banks {sorted(raw)} != sample {sorted(banks)}")
+    if not banks <= set(raw):
+        raise FloorDataError(f"{path.name}: no entry for sample banks {sorted(banks - set(raw))}")
     out = {}
-    for b, e in raw.items():
+    for b, e in ((b, raw[b]) for b in sorted(banks)):
         entries = e.get("entries") or []
         rwa, _ = _entry_value(entries, "rwa")
         pre, _ = _entry_value(entries, "rwa_pre_floor")

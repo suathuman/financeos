@@ -35,7 +35,9 @@ banks:
     note: "Class rows of CMS2 column a are before the sectoral floor (rows 6 + 10 + 13 = 45,295 = OV1 lines 3 + 5); the total row a 73,811 = 45,295 + 28,516 (OV1 line 5a)."
   bcv:
     cms2_class_rows_prefloor: true    # note on cms2_other_floor: the floor effect sits in row 18 "Autres"
-    output_floor_applied_text: {value: 0.725, page: 5, source: "irb_coverage_2025.yaml bcv note (local reading 2026-10-06): 'output floor 72.5% applied directly (p. 5: transition of OFR 148e not used)'; OV1 line 26 cell not copied (G135)"}
+    ov1_output_floor_applied: {value: 0.725, table: OV1, row: "26 «Plancher» (output floor) utilisé (%)", cell: "72.5%", page: 10}
+    ov1_output_floor_adjustment: {value: 0, table: OV1, row: "28 Ajustement pour le «plancher» après ...", cell: "-", page: 10}
+    output_floor_applied_text: {value: 0.725, page: 5, source: "irb_coverage_2025.yaml bcv note (local reading 2026-10-06): 'output floor 72.5% applied directly (p. 5: transition of OFR 148e not used)'; the OV1 line 26 cell (page 10) gives the same value (G135 closed 2026-10-08)"}
     ov1_sectoral_floor_adjustment: {value: 1685, table: OV1, row: "5a Floor sectoriel pour les banques qui appliquent l'IRB en lien avec les positions ...", column: "31.12.2025", page: 9}
     cms2_mortgage: {a: 1885, b: 7270, table: CMS2, row: "14 Dont retail: positions garanties par un gage immobilier", page: 83}
     cms2_corporate_other: {a: 2217, b: 4215, table: CMS2, row: "11 Dont entreprises: autres financements, selon F-IRB", page: 83}

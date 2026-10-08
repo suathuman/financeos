@@ -59,6 +59,18 @@ from financeos.network.reconstruct import IntragroupPosition, InterbankMarginals
 
 REPO = Path(__file__).resolve().parents[3]
 DEFAULT_BANKS_DIR = REPO / "data" / "external" / "banks" / "2025"
+# Named bank samples (ADR-0081): which extracts of the year directory are sample banks. v1 = the 10 banks of
+# ADR-0012 (every result up to pd_pilot_v2); v2 = v1 + the 20 banks of ADR-0080.
+SAMPLES_DIR = REPO / "data" / "external" / "banks" / "samples"
+DEFAULT_SAMPLE = "2025_v1"
+
+
+def sample_path(name: str) -> Path:
+    """The sample file of a named sample (``2025_v1``, ``2025_v2``)."""
+    path = SAMPLES_DIR / f"{name}.yaml"
+    if not path.exists():
+        raise BuildError(f"unknown bank sample {name!r} ({path} not found)")
+    return path
 DEFAULT_SNB_LIST = REPO / "data" / "external" / "banks" / "snb_list_2025.yaml"
 DEFAULT_SNB_DIR = REPO / "data" / "external" / "snb" / "2026-10-03"
 
@@ -226,6 +238,7 @@ INTRAGROUP_KINDS = ("parent", "subsidiary", "affiliated")
 def _intragroup_positions(
     extracts: dict[str, BankExtract], verified: dict[str, dict[str, float | None]],
     uid_of: dict[str, str | None], listed: dict[str, ListedBank],
+    scope_uid: dict[str, str] | None = None,
 ) -> tuple[dict[str, tuple[IntragroupPosition, ...]], pd.DataFrame, dict[str, list[str]]]:
     """Intragroup positions per mode from verified extract fields and the SNB list (ADR-0022, ADR-0023).
 
@@ -234,8 +247,11 @@ def _intragroup_positions(
     entity"). A cited parent position for a bank without such a link, or a structural zero for a bank with
     one, is a ``BuildError``. A missing or unverified value makes the mode unavailable (listed in the
     third return value), never 0. Subsidiary / affiliated positions (robustness b) have the bank's own
-    category as counterpart category (ADR-0022 point 4).
+    category as counterpart category (ADR-0022 point 4). ``scope_uid``: banks whose group-scope extract is
+    the consolidated group headed by the SNB's highest group entity (SNB-list key ``scope_uid``, ADR-0081);
+    the parent link is then inside the extract and the parent pair is a structural zero.
     """
+    scope_uid = scope_uid or {}
     parent: list[IntragroupPosition] = []
     group: list[IntragroupPosition] = []
     missing: dict[str, list[str]] = {"parent_removed": [], "group_removed": []}
@@ -246,6 +262,9 @@ def _intragroup_positions(
         uid = uid_of[b]
         lb = listed.get(uid) if uid is not None else None
         has_parent = lb is not None and lb.has_parent
+        in_scope = lb is not None and scope_uid.get(b) == lb.parent_uid
+        if has_parent and in_scope and ex.consolidation == "group":
+            has_parent = False  # the highest group entity is the extract's own consolidation scope
         parent_code = CODE_BY_GROUP[lb.parent_group] if lb is not None and has_parent else None
         row: dict[str, Any] = {"label": label, "category": code,
                                "snb_list": "no UID" if lb is None else ("parent" if has_parent else "none"),
@@ -279,8 +298,8 @@ def _intragroup_positions(
     return modes, pd.DataFrame(rows), missing
 
 
-def load_irb_coverage(path: Path, extracts: dict[str, BankExtract],
-                      verified: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+def load_irb_coverage(path: Path, extracts: dict[str, BankExtract], verified: dict[str, dict[str, Any]],
+                      known: set[str] | None = None) -> dict[str, dict[str, Any]]:
     """Read `irb_coverage_<year>.yaml` (ADR-0053 pt 2). Every sample bank must have an entry with an approach
     in IRB_APPROACHES; IRB banks need rwa_irb and both IRB EAD values; every stated total RWA must equal the
     verified extract's RWA (rtol RECONCILE_RTOL), so the file belongs to the same snapshot."""
@@ -304,9 +323,10 @@ def load_irb_coverage(path: Path, extracts: dict[str, BankExtract],
                 if not isinstance(v, dict) or not isinstance(v.get("value"), int | float) or v["value"] < 0:
                     raise BuildError(f"{path.name}: IRB bank {b} needs a non-negative {k}.value")
         out[b] = e
-    extra = sorted(set(banks) - set(extracts))
+    # entries of banks outside the sample are allowed only for banks with a verified extract (ADR-0081)
+    extra = sorted(set(banks) - set(extracts) - (known or set()))
     if extra:
-        raise BuildError(f"{path.name}: entries for banks not in the sample: {extra}")
+        raise BuildError(f"{path.name}: entries for banks without a verified extract: {extra}")
     return out
 
 
@@ -380,6 +400,7 @@ def build(
     irb_coverage: str | Path | None = None,
     irb_floor: str | Path | None = None,
     capital_requirements: str | Path | None = None,
+    sample: str | Path | None = DEFAULT_SAMPLE,
 ) -> BankBuild:
     """Build the bank table, reconciliation report and cross-category list from committed inputs.
 
@@ -387,10 +408,21 @@ def build(
     it exists, otherwise every sample bank is `unknown` (standardised, status `assumption`).
     irb_floor / capital_requirements: `irb_floor_<year>.yaml` / `capital_requirements_<year>.yaml` (ADR-0060
     pt 1); None = next to the coverage file if it exists, otherwise the floor and requirement fields are
-    missing."""
+    missing.
+    sample: a named sample (``2025_v1``), a sample file, or None = every extract in ``banks_dir``
+    (ADR-0081)."""
     banks_dir, snb_dir, snb_list = Path(banks_dir), Path(snb_dir), Path(snb_list)
     inputs = {f"snb/{k}": v for k, v in verify_snapshot(snb_dir).items()}
     verified = load_verified(banks_dir)  # raises if any YAML changed since verification
+    known = set(verified)
+    if sample is not None:
+        spath = Path(sample) if Path(sample).suffix == ".yaml" else sample_path(str(sample))
+        listed = yaml.safe_load(spath.read_text(encoding="utf-8"))["banks"]
+        unknown = sorted(set(listed) - set(verified))
+        if unknown or len(set(listed)) != len(listed):
+            raise BuildError(f"{spath.name}: banks without a verified extract or listed twice: {unknown}")
+        verified = {b: verified[b] for b in sorted(listed)}
+        inputs[f"banks/samples/{spath.name}"] = hashlib.sha256(spath.read_bytes()).hexdigest()
     extracts = {b: load_extract(banks_dir / f"{b}.yaml") for b in verified}
     for b, ex in extracts.items():
         inputs[f"banks/{b}.yaml"] = ex.file_sha256()
@@ -408,7 +440,7 @@ def build(
     irb_path = banks_dir.parent / f"irb_coverage_{year}.yaml" if irb_coverage is None else Path(irb_coverage)
     coverage: dict[str, dict[str, Any]] = {}
     if irb_path.exists():
-        coverage = load_irb_coverage(irb_path, extracts, verified)
+        coverage = load_irb_coverage(irb_path, extracts, verified, known)
         inputs[f"banks/{irb_path.name}"] = hashlib.sha256(irb_path.read_bytes()).hexdigest()
     elif irb_coverage is not None:
         raise BuildError(f"IRB coverage file {irb_path} not found")
@@ -441,6 +473,7 @@ def build(
     if not match["sheet"].startswith(year):
         raise BuildError(f"{snb_list.name}: sheet {match['sheet']!r} is not for {year}")
     uid_of: dict[str, str | None] = {}
+    scope_uid: dict[str, str] = {}
     for b, ex in extracts.items():
         entry = match["banks"].get(b)
         if entry is None:
@@ -455,6 +488,8 @@ def build(
         elif not entry.get("reason"):
             raise BuildError(f"{snb_list.name}: {b} has no UID and no reason")
         uid_of[b] = uid
+        if entry.get("scope_uid"):
+            scope_uid[b] = str(entry["scope_uid"])
 
     parent = load_cube(snb_dir / "babilpobgua.csv")
     group_cube = load_cube(snb_dir / "babilpobgka.csv")
@@ -545,8 +580,8 @@ def build(
         }
         for field, (_, _, item) in SNB_BACKED.items():
             snb_v = _cube_value(parent, year, item, code)
-            sample = [r[field] for r in members]
-            sample_sum = math.nan if any(math.isnan(x) for x in sample) else float(sum(sample))
+            in_sample = [r[field] for r in members]
+            sample_sum = math.nan if any(math.isnan(x) for x in in_sample) else float(sum(in_sample))
             rest = snb_v - sample_sum
             row[field] = rest
             status[field] = "missing" if math.isnan(rest) else "derived"
@@ -605,7 +640,7 @@ def build(
     home_df = pd.DataFrame(home, columns=["label", "canton", "mortgages", "home_alloc", "home_share",
                                           "capped"])
     ib_shares = domestic_shares(snb_dir / "babilpobgua.csv", snapshot.year)
-    intragroup, ig_check, ig_missing = _intragroup_positions(extracts, verified, uid_of, listed)
+    intragroup, ig_check, ig_missing = _intragroup_positions(extracts, verified, uid_of, listed, scope_uid)
     interbank: dict[str, InterbankMarginals] = {}
     interbank_error = None
     try:
