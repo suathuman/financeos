@@ -572,6 +572,10 @@
   `pd_bias.requirement_numerator` (main `regulatory_capital`, row `book_equity` = pd_pilot_v2, pinned in its
   config). Build check row 3 / row 4 = row 7 passes for all 30 banks; at the data no bank is below r_i any more
   (book equity: one); losses unchanged (tested).
+- 2026-10-08 local (no credit): **corporate floor row (ADR-0085, G134 partly)**: field `corporate_floor_adj` (ZKB
+  5,457 = CMS2 a - CR6 over corporate classes; Raiffeisen / BCV not identified: Raiffeisen's 5a fits an
+  all-mortgage floor at an effective 70% within 8 CHF mn) and Q-C row `pd_bias.corporate_floor: data` (floor binds
+  at the data, absorbs the first a_c of an increase; with the main form it brackets the corporate containment).
 
 ## Next
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.

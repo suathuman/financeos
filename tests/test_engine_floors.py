@@ -128,6 +128,30 @@ def _one(rwa, pm, pc, sm, sc, x0, a, f_of, fm, dm, dc):
 
 
 @invariant
+@settings(max_examples=200, deadline=None)
+@given(pc=POS, ac=st.floats(0.0, 2e4), dc=FIN)
+def test_corporate_floor_row_absorbs_the_first_a_c(pc, ac, dc):
+    """ADR-0085: with the corporate book floored at P_c + a_c (the disclosed adjustment), a corporate change D
+    reaches the RWA only as max(P_c + D, 0, P_c + a_c) - (P_c + a_c) when a_c > 0; a_c = 0, NaN or None is the
+    main form (the floor's level is then unknown and at most P_c)."""
+
+    def one(adj):
+        out, _ = floored_rwa(np.array([1e5]), np.array([[0.0, dc]]), has_book=np.array([True]),
+                             prefloor=np.array([[1e3, pc]]), sa_book=np.array([[2e3, pc]]),
+                             rwa_pre_of=np.array([1e5]), rwa_sa_total=np.array([1e5]),
+                             f_of=np.array([np.nan]), mortgage_floor=None, lo_total=np.array([-np.inf]),
+                             corporate_floor_adj=adj)
+        return float(out[0])
+
+    base = one(None)
+    assert base == pytest.approx(1e5 + max(pc + dc, 0.0) - pc, rel=1e-12, abs=1e-9)
+    assert one(np.array([0.0])) == base
+    want = 1e5 + max(pc + dc, 0.0, pc + ac) - (pc + ac) if ac > 0 else base
+    assert one(np.array([ac])) == pytest.approx(want, rel=1e-12, abs=1e-9)
+    assert one(np.array([np.nan])) == base  # not identified (ADR-0085 pt 2): no corporate floor
+
+
+@invariant
 @settings(max_examples=300, deadline=None)
 @given(pm=POS, pc=POS, ratio_m=st.floats(1.0, 4.0), ratio_c=st.floats(1.0, 2.0), dm=FIN, dc=FIN,
        fm=st.sampled_from([None, 0.60, 0.65, 0.70, 0.725]), f_of=st.sampled_from([np.nan, 0.725, 0.80]),

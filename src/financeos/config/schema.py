@@ -386,7 +386,9 @@ class PDBiasConfig:
     Art. 148e let. a, 31.12.2025; rows 0.65 / 0.70 / 0.725) / null (off); SA equivalents come from the bank
     table (CMS2). requirement_view: `total_requirement` (the bank's disclosed requirement, ADR-0058) or
     `minimum` (f_E); diagnostic only. requirement_numerator (ADR-0084): `regulatory_capital` (book net worth
-    plus each bank's disclosed regulatory capital minus book equity) or `book_equity` (pd_pilot_v2)."""
+    plus each bank's disclosed regulatory capital minus book equity) or `book_equity` (pd_pilot_v2).
+    corporate_floor (ADR-0085): `none` (main) or `data` (Q-C row: the corporate book floored at the disclosed
+    sectoral-floor adjustment on corporate classes)."""
 
     uses: PDBiasUses
     anchor: Literal["reported_data", "reference_data"]
@@ -401,6 +403,7 @@ class PDBiasConfig:
     mortgage_floor: float | None
     requirement_view: Literal["total_requirement", "minimum"]
     requirement_numerator: Literal["regulatory_capital", "book_equity"]
+    corporate_floor: Literal["none", "data"]
     irb: IRBConstants
     limits: PDLimits
 

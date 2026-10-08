@@ -225,7 +225,11 @@ bank, a what-if row). Rest-of-system nodes have no RWA (4.1) and no capital use.
   banks without one `pd_bias.output_floor_default` = 0.725, CAO Art. 45a para 3 let. b), a number for every bank,
   or null. So the reported view under `reported_data` is the data bit for bit, theta = 0 nests exactly, and a
   mortgage increase reaches the requirement only above f_m S_m. Other IRB classes, floor adjustments booked on
-  corporate classes and SA lines are held at the data (ADR-0060 pt 3, G134). Banks without book anchors (SA banks
+  corporate classes and SA lines are held at the data (ADR-0060 pt 3, G134). Row `pd_bias.corporate_floor: data`
+  (ADR-0085; main `none`): where the bank's sectoral-floor adjustment on its corporate classes a_c (bank field
+  `corporate_floor_adj`, CMS2 a - CR6 per class) is identified and positive, B_c(D) = max(max(P_c + D, 0), P_c +
+  a_c): the floor binds at the data and absorbs the first a_c of a corporate increase (an upper bound on the
+  floor's corporate containment, since the floor covers only the mortgage-backed part of the class). Banks without book anchors (SA banks
   under `irb_source: all`): one book anchored at rwa with the total bound below, no sectoral floor, the output
   floor with A_i = rwa where the bank is SA only. The theta = 0 reconstruction max(X_0 - OV1 5a + max(0, f_m S_m -
   P_m), f_OF A) is compared with rwa in `data.build` (reported, never substituted; ADR-0060 pt 4).
