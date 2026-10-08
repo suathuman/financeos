@@ -572,6 +572,14 @@
   `pd_bias.requirement_numerator` (main `regulatory_capital`, row `book_equity` = pd_pilot_v2, pinned in its
   config). Build check row 3 / row 4 = row 7 passes for all 30 banks; at the data no bank is below r_i any more
   (book equity: one); losses unchanged (tested).
+- 2026-10-08 local (no credit): **research programme (ADR-0087) and R1 model-sharing map (G153)**. Suat's goal:
+  researchers should want to take the project up and develop it. Found in the banks' own 2025 reports: 13 of the 30
+  sample banks state one shared provider (RSN Risk Solution Network AG) as their corporate / SME rating system or PD
+  data source, several with a common default-data pool; 3 IRB banks state own models; no bank states AI / ML in
+  rating or PD models. `model_network_2025.yaml` (179 quote fragments page-checked); shares by
+  `scripts/model_network_shares.py` (13 banks: 20.2% of sample total assets, 38.3% of the cantonal and regional
+  sample banks' due-from-customers). Lines R1-R4 (map, model-error comovement from CR9 / EBA Pillar 3 Data Hub,
+  engine on the observed network, research platform): G153-G156.
 - 2026-10-08 local (no credit): **corporate floor row (ADR-0085, G134 partly)**: field `corporate_floor_adj` (ZKB
   5,457 = CMS2 a - CR6 over corporate classes; Raiffeisen / BCV not identified: Raiffeisen's 5a fits an
   all-mortgage floor at an effective 70% within 8 CHF mn) and Q-C row `pd_bias.corporate_floor: data` (floor binds
