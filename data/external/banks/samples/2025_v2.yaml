@@ -4,3 +4,6 @@ year: 2025
 banks: [bcv, bekb, bkb, lukb, migros, postfinance, raiffeisen, sgkb, ubs_ch, zkb,
         akb, valiant, blkb, gkb, tkb, bcge, bcf, szkb, bcvs, bancastato, zugerkb, bcn, shkb, baloise, glkb,
         urkb, bcj, regiobank_so, alpha_rheintal, zlb]
+# Rest nodes (ADR-0083): a category with a group-scope sample bank uses the SNB group-basis aggregate (babilpobgka),
+# the others the parent-company aggregate (babilpobgua). v1 keeps `parent` for every category (its results).
+rest_basis: by_scope

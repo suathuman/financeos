@@ -562,6 +562,11 @@
   (CMS2 a - CR6 per class sums to OV1 5a exactly); Raiffeisen states the floor also offsets corporate F-IRB; BCV
   gives no split. Reading for Q-C: the floor reaches corporate mortgage-backed exposures, which `pd_pilot_v2` keeps
   unfloored, so its regulatory corporate pass-through is an upper bound at ZKB (ADR before a corporate-floor row).
+- 2026-10-08 local (no credit): **G152 closed (ADR-0083)**: v2 rest nodes use the SNB group-basis aggregate in
+  categories with a group-scope sample bank (cantonal, regional, Raiffeisen), the parent basis elsewhere (big banks:
+  the group basis would give -52 bn interbank liabilities). No negative rest node in v2 except the v1 Raiffeisen
+  equity residual (-94.8); v1 unchanged (parent basis, digest pinned). v2 is usable; the first v2 pilot needs its
+  design ADR and a sample config key.
 
 ## Next
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.

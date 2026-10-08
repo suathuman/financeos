@@ -63,6 +63,7 @@ DEFAULT_BANKS_DIR = REPO / "data" / "external" / "banks" / "2025"
 # ADR-0012 (every result up to pd_pilot_v2); v2 = v1 + the 20 banks of ADR-0080.
 SAMPLES_DIR = REPO / "data" / "external" / "banks" / "samples"
 DEFAULT_SAMPLE = "2025_v1"
+REST_BASES = ("parent", "by_scope")  # ADR-0083
 
 
 def sample_path(name: str) -> Path:
@@ -415,9 +416,14 @@ def build(
     inputs = {f"snb/{k}": v for k, v in verify_snapshot(snb_dir).items()}
     verified = load_verified(banks_dir)  # raises if any YAML changed since verification
     known = set(verified)
+    rest_basis = "parent"  # ADR-0083: without a sample file, the historical parent-company basis
     if sample is not None:
         spath = Path(sample) if Path(sample).suffix == ".yaml" else sample_path(str(sample))
-        listed = yaml.safe_load(spath.read_text(encoding="utf-8"))["banks"]
+        sample_doc = yaml.safe_load(spath.read_text(encoding="utf-8"))
+        listed = sample_doc["banks"]
+        rest_basis = sample_doc.get("rest_basis", "parent")
+        if rest_basis not in REST_BASES:
+            raise BuildError(f"{spath.name}: rest_basis {rest_basis!r} not in {REST_BASES}")
         unknown = sorted(set(listed) - set(verified))
         if unknown or len(set(listed)) != len(listed):
             raise BuildError(f"{spath.name}: banks without a verified extract or listed twice: {unknown}")
@@ -502,9 +508,16 @@ def build(
         if not math.isclose(parts, total, rel_tol=RECONCILE_RTOL, abs_tol=1e-6):
             raise BuildError(f"SNB categories do not sum to A30 for {field}: {parts} vs {total}")
 
+    # Rest-node basis per category (ADR-0083): `by_scope` uses the SNB group-basis aggregate for a category
+    # with a group-scope sample bank, else the parent-company aggregate; `parent` always the latter.
+    group_scope_codes = {CODE_BY_GROUP[ex.category] for ex in extracts.values()
+                         if ex.consolidation == "group"}
+    cube_of = {code: (group_cube if rest_basis == "by_scope" and code in group_scope_codes else parent)
+               for code, _, _ in SNB_CATEGORIES}
+
     # Canton room per category: share_{c,k} x SNB_c mortgages; sample allocations draw it down and the
     # remainder is the rest node's regional split (ADR-0014 point 5).
-    room = {code: {k: _cube_value(parent, year, "HYP", code) * s for k, s in sh.items()}
+    room = {code: {k: _cube_value(cube_of[code], year, "HYP", code) * s for k, s in sh.items()}
             for code, sh in shares.items() if code in CODE_BY_GROUP.values()}
     home: list[dict[str, Any]] = []
     home_of: dict[str, str] = {}
@@ -576,10 +589,12 @@ def build(
         status = {}
         row = {
             "node_type": "rest_of_system", "bank_id": f"rest_{group}", "label_public": f"ROS-{code}",
-            "group": group, "snb_category": code, "scope": "snb_parent_aggregate", "snapshot_date": snapshot,
+            "group": group, "snb_category": code,
+            "scope": "snb_group_aggregate" if cube_of[code] is group_cube else "snb_parent_aggregate",
+            "snapshot_date": snapshot,
         }
         for field, (_, _, item) in SNB_BACKED.items():
-            snb_v = _cube_value(parent, year, item, code)
+            snb_v = _cube_value(cube_of[code], year, item, code)
             in_sample = [r[field] for r in members]
             sample_sum = math.nan if any(math.isnan(x) for x in in_sample) else float(sum(in_sample))
             rest = snb_v - sample_sum
@@ -587,13 +602,15 @@ def build(
             status[field] = "missing" if math.isnan(rest) else "derived"
             grp_v = _cube_value(group_cube, year, item, code)
             flags = []
-            if any(r["scope"] == "group" for r in members):
+            if any(r["scope"] == "group" for r in members) and cube_of[code] is parent:
                 flags.append("scope_mix")
             if rest < -RECONCILE_RTOL * abs(snb_v):
                 flags.append("negative_rest")
             recon.append({
-                "snb_category": code, "field": field, "snb_parent": snb_v, "snb_group": grp_v,
-                "sample_sum": sample_sum, "rest": rest, "group_minus_parent": grp_v - snb_v,
+                "snb_category": code, "field": field, "basis": row["scope"], "snb_used": snb_v,
+                "snb_parent": _cube_value(parent, year, item, code), "snb_group": grp_v,
+                "sample_sum": sample_sum, "rest": rest,
+                "group_minus_parent": grp_v - _cube_value(parent, year, item, code),
                 "n_sample": len(members), "sample_labels": ",".join(r["label_public"] for r in members),
                 "sample_scopes": ",".join(r["scope"] for r in members), "issues": ",".join(flags),
             })
@@ -731,13 +748,16 @@ def render_report(bb: BankBuild, manifest: dict[str, Any]) -> str:
     lines += ["", "## 2. Reconciliation per SNB category", "",
               "`scope_mix`: a group-scope bank is subtracted from a parent-company aggregate (G45). "
               "`negative_rest`: residual below zero, kept as is. `negative_region`: a canton of the rest "
-              "node is negative.", "",
-              "| category | field | SNB parent | SNB group | group - parent | sample | rest | n | issues |",
-              "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
+              "node is negative. `basis`: the SNB aggregate the rest node is computed from (ADR-0083).",
+              "",
+              "| category | field | basis | SNB parent | SNB group | group - parent | sample | rest | n "
+              "| issues |",
+              "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
     rec = bb.reconciliation
     for _, r in rec[rec.field.isin(REPORT_FIELDS)].iterrows():
         lines.append(
-            f"| {r.snb_category} | {r.field} | {_fmt(r.snb_parent)} | {_fmt(r.snb_group)} | "
+            f"| {r.snb_category} | {r.field} | {r.basis.removeprefix('snb_')} | {_fmt(r.snb_parent)} | "
+            f"{_fmt(r.snb_group)} | "
             f"{_fmt(r.group_minus_parent)} | {_fmt(r.sample_sum)} | {_fmt(r.rest)} | {r.n_sample} | "
             f"{r['issues']} |")
     flagged = rec[rec["issues"].str.contains("negative")]
@@ -980,7 +1000,7 @@ def write_outputs(
     a30 = {}
     for f in SNB_BACKED:
         nodes = float(t[f].sum())
-        snb = float(bb.reconciliation.loc[bb.reconciliation.field == f, "snb_parent"].sum())
+        snb = float(bb.reconciliation.loc[bb.reconciliation.field == f, "snb_used"].sum())  # ADR-0083
         a30[f] = {"nodes": nodes, "snb": snb, "rel_diff": abs(nodes - snb) / abs(snb) if snb else 0.0}
     manifest: dict[str, Any] = {
         "table": "bank", "spec": "docs/03_DATA_SPEC.md section 7", "adr": "ADR-0014",

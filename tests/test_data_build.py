@@ -45,7 +45,7 @@ def test_schema_columns_and_rows(built: B.BankBuild) -> None:
     assert list(t.loc[t.node_type == "bank", "bank_id"]) == sorted(t.loc[t.node_type == "bank", "bank_id"])
     for f in B.VALUE_FIELDS:
         assert t[f].dtype == "float64", f
-    assert set(t.scope) <= {"group", "parent", "snb_parent_aggregate"}
+    assert set(t.scope) <= {"group", "parent", "snb_parent_aggregate", "snb_group_aggregate"}
     assert t.snapshot_date.astype(str).unique().tolist() == ["2025-12-31"]
 
 
@@ -502,17 +502,28 @@ def test_sample_v1_is_the_default_and_unchanged(built: B.BankBuild) -> None:
     assert "banks/samples/2025_v1.yaml" in built.inputs
 
 
-def test_sample_v2_builds_and_reports_negative_rest(banks_dir: Path) -> None:
+def test_sample_v2_builds_with_rest_basis_by_scope(banks_dir: Path) -> None:
+    """ADR-0083: v2 uses the SNB group-basis aggregate for categories with a group-scope sample bank. With 21
+    cantonal banks the parent basis left a negative cantonal rest node (G152); the group basis does not."""
     bb = B.build(banks_dir, SNB, SNB_LIST, sample="2025_v2")
     t = bb.table
     assert (t.node_type == "bank").sum() == 30
     assert set(t.loc[t.node_type == "bank", "bank_id"]) >= {"valiant", "baloise", "zlb"}
+    rec = bb.reconciliation
+    basis = dict(zip(rec.snb_category, rec.basis, strict=True))
+    assert basis["G10"] == basis["G20"] == basis["G25"] == "snb_group_aggregate"
+    assert basis["G15"] == "snb_parent_aggregate"  # no group-scope sample bank among the big banks
     rest = t[t.node_type == "rest_of_system"].set_index("bank_id")
-    negative = {b for b in rest.index for f in B.VALUE_FIELDS if rest.loc[b, f] < -0.05}
-    # G152: with 21 of the cantonal banks in v2 the group-scope sample banks exceed the SNB parent-company
-    # aggregate of the category; reported here, not clipped (ADR-0081 consequences). The raiffeisen equity
-    # residual (-94.8) is the v1 one.
-    assert negative == {"rest_cantonal", "rest_raiffeisen"}
+    negative = {(b, f) for b in rest.index for f in B.VALUE_FIELDS if rest.loc[b, f] < -0.05}
+    assert negative == {("rest_raiffeisen", "equity")}  # -94.8, the same residual as in v1
+    # nodes sum to the aggregates the rest nodes were computed from
+    for f in B.SNB_BACKED:
+        used = rec.loc[rec.field == f, "snb_used"].sum()
+        assert t[f].sum() == pytest.approx(used, rel=1e-9), f
+
+
+def test_v1_keeps_the_parent_basis(built: B.BankBuild) -> None:
+    assert set(built.reconciliation.basis) == {"snb_parent_aggregate"}
 
 
 def test_unknown_sample_and_unlisted_bank_are_rejected(banks_dir: Path, tmp_path: Path) -> None:

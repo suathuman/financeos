@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Rest-node basis by category scope (ADR-0083, G152 closed): `rest_basis: by_scope` in sample 2025_v2; reconciliation
+  records `basis` / `snb_used`; v1 unchanged.
 - Sample switch (ADR-0081): 20 banks merged into the committed bank files, named samples 2025_v1 (default,
   unchanged) / 2025_v2 (30 banks; rest node "cantonal banks" negative, G152), `build(sample=)`, SNB-list
   `scope_uid`. Data: `regulatory_capital_2025.yaml` (G136), BCV OV1 line 26 (G135 closed).
