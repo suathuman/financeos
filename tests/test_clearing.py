@@ -34,7 +34,10 @@ def test_payments_bounded_and_fixed_point():
 @given(seed=st.integers(0, 10_000), n=st.integers(2, 12))
 def test_matches_picard_reference(seed, n):
     L, e = _random_system(seed, n)
-    assert np.allclose(eisenberg_noe(L, e), picard_clearing(L, e), rtol=1e-9, atol=1e-9)
+    # Picard stops on the step size; with a contraction factor near 1 its error is step / (1 - factor), so
+    # the default stop left 1e-8 at seed 1407, n 10 (EN fixed-point residual 9e-16 there): tighter reference
+    ref = picard_clearing(L, e, rtol=1e-15, max_iter=10_000_000)
+    assert np.allclose(eisenberg_noe(L, e), ref, rtol=1e-9, atol=1e-9)
 
 
 @pytest.mark.invariant
