@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Research programme (ADR-0087): R1 data `model_network_2025.yaml` (rating-model sharing per bank, page-checked
+  quotes), `scripts/model_network_shares.py`; gaps G153-G156.
 - Corporate sectoral-floor row (ADR-0085, G134 partly): bank field `corporate_floor_adj`, config
   `pd_bias.corporate_floor` (main none, row data), `floored_rwa(corporate_floor_adj=)`; spec 2.2.5.
 - Requirement-view numerator on regulatory capital (ADR-0084, G136 closed): bank field `regulatory_capital`,
