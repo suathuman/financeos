@@ -44,12 +44,17 @@ ANY_FAILURE = "any_failure"  # 1[F_n > 0] per run (TTF summary, ADR-0041 pt 7)
 # MIN_GROUP_BANKS (ADR-0054 pt 7; `suppressed_outcomes`). The same holds for F_a_true with 1 or 2 true-view
 # failures (the ADR-0045 pt 10 rule for F_a).
 MIN_GROUP_BANKS = 3
+_IRB_AGG = ("RG", "RG_share", "HS", "HF", "DL_true_breaches", "DL_never_reported", "DL_lag_sum", "Req_true",
+            "Req_uncovered")
+# both measures (ADR-0060 pt 5: economic with suffix _econ) and the requirement view's aggregates (ADR-0058)
 PD_SUPPRESSION_RULES = (
-    ("n_irb", ("RG", "RG_share", "HS", "HF", "DL_true_breaches", "DL_never_reported", "DL_lag_sum", "PG",
-               "Req_true", "Req_uncovered", "dE")),
-    ("n_irb_A", ("RG_A", "HS_A")),
-    ("n_irb_H", ("RG_H", "HS_H")),
+    ("n_irb", (*_IRB_AGG, "PG", "dE", *(f"{k}_econ" for k in _IRB_AGG))),
+    ("n_irb_A", ("RG_A", "HS_A", "RG_A_econ", "HS_A_econ")),
+    ("n_irb_H", ("RG_H", "HS_H", "RG_H_econ", "HS_H_econ")),
     ("F_n_true", ("F_a_true",)),
+    ("F_n_true_econ", ("F_a_true_econ",)),
+    ("n_req", ("TS_req_rep_0", "TS_req_true_0", "TS_req_rep_T", "TS_req_true_T", "HS_req",
+               "DL_req_true_breaches", "DL_req_never_reported", "DL_req_lag_sum", "HB_min_undetected")),
 )
 
 Array = np.ndarray

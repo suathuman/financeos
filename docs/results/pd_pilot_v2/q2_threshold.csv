@@ -1,0 +1,3 @@
+theta,E[HS] (main),E[HS_req] (main),E[DL_req_never_reported] (main),E[HS] (stress_corner),E[HS_req] (stress_corner),E[DL_req_never_reported] (stress_corner),E[L_sys] (trigger_true),E[L_sys] (stress_corner_true),E[L_sys] (reference_none),E[L_sys] (reference_partial),E[L_sys] (reference_constant)
+0.037,none,none,none,none,none,none,none,none,none,none,none
+0.2,none,none,none,none,none,none,none,none,none,none,none

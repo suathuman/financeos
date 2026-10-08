@@ -30,7 +30,7 @@ from financeos.experiments import runner as X
 from financeos.experiments import runtime as T
 from financeos.experiments import size as S
 from financeos.experiments import stress as STRESS
-from financeos.experiments.registry import check_seeds, load_registry
+from financeos.experiments.registry import check_bootstrap_seed, check_seeds, load_registry
 from financeos.provenance import REPO_ROOT, git_hash
 
 CONFIG_DIR = REPO_ROOT / "experiments" / "configs"
@@ -517,7 +517,10 @@ def cmd_pd_pilot(args: argparse.Namespace) -> int:
         st = X.settings_of(cfg)
         todo = PD.cells_of(cfg)
         seeds = st.seeds(todo[0][1].config.seeds)
-        check_seeds(st.role, seeds, load_registry())
+        blocks = load_registry()
+        check_seeds(st.role, seeds, blocks)
+        check_bootstrap_seed(st.bootstrap.seed, blocks)  # G129, ADR-0061 pt 5
+        PD.diagnostics_of(cfg)  # refuse a diagnostic row that is not a pure diagnostic before any run
         out_dir = Path(args.out or X.RESULTS_DIR) / st.run_id
         if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
             print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
@@ -530,7 +533,11 @@ def cmd_pd_pilot(args: argparse.Namespace) -> int:
     run_dir = Path(args.config).resolve()
     manifest = __import__("json").loads((run_dir / "manifest.json").read_text())
     dest = ARCHIVE_DIR / run_dir.name
-    PD.report(run_dir, dest, resamples=manifest["bootstrap"]["resamples"], seed=manifest["bootstrap"]["seed"])
+    meta = __import__("json").loads((run_dir / "cells.json").read_text())
+    rep = PD.report
+    if any("diagnostic_of" in m for m in meta):  # floors / requirement view / diagnostic rows (ADR-0061)
+        from financeos.experiments.pdreport import report as rep
+    rep(run_dir, dest, resamples=manifest["bootstrap"]["resamples"], seed=manifest["bootstrap"]["seed"])
     print(f"wrote {_rel(dest)}")
     return 0
 

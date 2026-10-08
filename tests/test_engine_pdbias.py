@@ -35,21 +35,39 @@ ROWS = [  # (anchor, trigger_view, capital_response)
     ("reference_data", "true", "constant_ratio"),
 ]
 NO_FLOORS = {"output_floor": None, "mortgage_floor": None}
+FLOORS = {"output_floor": "bank", "mortgage_floor": 0.60}
+GROUP_KEYS = (*(k + e for k in ("RG_A", "RG_H", "HS_A", "HS_H") for e in ("", "_econ")), "n_irb_A",
+              "n_irb_H")
 
 
-def coverage(state, seed: int = 0, full: bool = False) -> IRBCoverage:
+def coverage(state, seed: int = 0, full: bool = False, books: bool = True) -> IRBCoverage:
     """Random IRB coverage (TEST VALUES): about half the sample banks covered, EAD of each segment at most
     15% of the bank's RWA (so that an IRB gap stays below RWA, as for the 2025 IRB banks, G128), rwa_irb a
-    share of RWA; rest nodes 0."""
-    rng = np.random.default_rng(5000 + seed)
-    bank = state.is_bank
-    on = rng.uniform(size=state.n) < 0.6 if not full else np.ones(state.n, bool)
-    books = np.column_stack([state.mortgages, state.corporate_loans])
-    cap = np.where(books > 0, 0.15 * np.nan_to_num(state.rwa)[:, None] / np.where(books > 0, books, 1.0), 0.0)
-    share = np.where((bank & on)[:, None], np.minimum(1.0, cap * rng.uniform(0.3, 1.0, (state.n, 2))), 0.0)
-    rwa_irb = np.where(bank, np.where(on, 0.4, 0.0) * np.nan_to_num(state.rwa), np.nan)
-    basis = tuple(("expected_loss" if rng.uniform() < 0.5 else "incurred") if b else None for b in bank)
-    return IRBCoverage(labels=state.labels, share=share, rwa_irb=rwa_irb, provision_basis=basis)
+    share of RWA; rest nodes 0. books=True adds book anchors for the covered banks (pre-floor IRB RWA 0.15 /
+    0.2 of RWA, SA equivalents 1.5-3.5 times that, KM1 4a = RWA, output-floor base 1.0-1.3 RWA, applied floor
+    0.725) and a requirement r in [0.08, 0.16] for every sample bank (one bank missing): all TEST VALUES with
+    the 2025 orders of magnitude (ADR-0057 table), so floors bind for some draws and not for others."""
+    from golden_pr27 import coverage_test
+
+    base = coverage_test(state, seed, full)
+    if not books:
+        return base
+    rng = np.random.default_rng(7000 + seed)
+    n, bank = state.n, state.is_bank
+    on = bank & (base.share.sum(axis=1) > 0)
+    rwa = np.nan_to_num(state.rwa)
+    pre = np.column_stack([0.15 * rwa, 0.2 * rwa])
+    sa = pre * rng.uniform(1.5, 3.5, (n, 2))
+    req = np.where(bank, rng.uniform(0.08, 0.16, n), np.nan)
+    if bank.sum() > 1:
+        req[np.flatnonzero(bank)[-1]] = np.nan
+    return IRBCoverage(labels=base.labels, share=base.share, rwa_irb=base.rwa_irb,
+                       provision_basis=base.provision_basis,
+                       prefloor=np.where(on[:, None], pre, np.nan), sa_book=np.where(on[:, None], sa, np.nan),
+                       rwa_pre_of=np.where(on, rwa, np.nan),
+                       rwa_sa_total=np.where(on, rwa * rng.uniform(1.0, 1.3, n), np.nan),
+                       output_floor_applied=np.where(on, 0.725, np.nan), requirement=req,
+                       requirement_lower_bound=np.zeros(n, bool))
 
 
 def pd_config(state, *, on: bool = True, pd: dict | None = None, ai_on: bool = False, **kw):
@@ -200,22 +218,28 @@ def test_main_spec_on_equals_off_bit_for_bit(seed, n, run_seed, stype, ai_on, pr
 
 @invariant
 @settings(max_examples=20, deadline=None)
-@given(**STATE, r=st.sampled_from(ROWS), provisions=st.booleans())
-def test_theta_zero_every_row_equals_off_and_hides_nothing(seed, n, run_seed, r, provisions):
-    """theta = 0: RWA^true = RWA^rep = data bit for bit in every anchor x trigger x response row, so the run
-    equals the channel-off run and every hidden quantity is 0 (PG to rounding: two code paths)."""
+@given(**STATE, r=st.sampled_from(ROWS), provisions=st.booleans(), floors=st.booleans(),
+       req=st.sampled_from(["total_requirement", "minimum"]))
+def test_theta_zero_every_row_equals_off_and_hides_nothing(seed, n, run_seed, r, provisions, floors, req):
+    """theta = 0: RWA^true = RWA^rep = data bit for bit in every anchor x trigger x response row, with and
+    without floors (ADR-0060), in both measures, so the run equals the channel-off run and every hidden
+    quantity is 0 (PG to rounding: two code paths)."""
     s = random_state(seed, n, k=2, n_rest=1)
     kw = {**KW, "theta": 0.0, "macro_sd": 0.5}
-    pd = row(*r, uses={"capital": True, "provisions": provisions, "limits": False})
+    pd = row(*r, uses={"capital": True, "provisions": provisions, "limits": False},
+             **(FLOORS if floors else NO_FLOORS), requirement_view=req)
     on = _run(pd_config(s, pd=pd, **kw), s, run_seed, coverage(s, seed))
     off = _run(pd_config(s, on=False, **kw), s, run_seed)
     assert _eq(_snap(on), _snap(off))
     v = on.pd_bias.views
     bank = s.is_bank
-    assert np.array_equal(v.rwa_true[bank], s.rwa[bank]) and np.array_equal(v.rwa_rep[bank], s.rwa[bank])
+    for x in (v.rwa_true, v.rwa_rep, v.rwa_true_econ, v.rwa_rep_econ):
+        assert np.array_equal(x[bank], s.rwa[bank])
     assert np.all(v.equity_change == 0.0)
     o = on.pd_outcomes()
-    for key in ("RG", "RG_share", "HS", "HF", "DL_never_reported", "DL_lag_sum", "Req_uncovered", "dE"):
+    for key in ("RG", "RG_share", "HS", "HF", "DL_never_reported", "DL_lag_sum", "Req_uncovered"):
+        assert o[key] == 0.0 and o[key + "_econ"] == 0.0, key
+    for key in ("dE", "HS_req", "DL_req_never_reported", "DL_req_lag_sum", "HB_min_undetected"):
         assert o[key] == 0.0, key
     assert o["TS_true_T"] == o["TS_rep_T"] and o["F_n_true"] == on.n_failed
     assert np.array_equal(on.pd_bias.breach_rep, on.pd_bias.breach_true)
@@ -255,7 +279,7 @@ def test_identical_technologies_alpha_irrelevant_for_every_new_outcome(seed, n, 
     x = _run(pd_config(s, pd=row(*r), **{**kw, "alpha": a1, "providers": p}), s, run_seed, cov)
     y = _run(pd_config(s, pd=row(*r), **{**kw, "alpha": a2, "providers": p}), s, run_seed, cov)
     ox, oy = _all_outputs(x), _all_outputs(y)
-    for k in ("RG_A", "RG_H", "HS_A", "HS_H", "n_irb_A", "n_irb_H"):  # group splits depend on alpha by design
+    for k in GROUP_KEYS:  # group splits depend on alpha by design
         ox["pd"].pop(k)
         oy["pd"].pop(k)
     assert _eq(ox, oy)
@@ -376,8 +400,6 @@ def test_refusals():
     with pytest.raises(EngineConfigError, match="G122"):
         uses = {"capital": True, "provisions": False, "limits": True}
         _run(pd_config(s, pd={"uses": uses}, **KW), s, 0, cov)
-    with pytest.raises(EngineConfigError, match="G127"):
-        _run(pd_config(s, pd=row("reference_data", "reported", "none", output_floor=0.725), **KW), s, 0, cov)
     with pytest.raises(EngineConfigError, match="G120"):
         _run(pd_config(s, pd={"irb": {"pd_floor": None}}, **KW), s, 0, cov)
     # null constants are fine when no bank is on IRB
@@ -390,20 +412,22 @@ def test_refusals():
     assert other.n == s.n
 
 
-def test_floors_bind_on_the_reported_side_only():
-    """reference_data with TEST SA weights: RWA^rep >= f_OF RWA^SA for IRB banks; the truth has no floor."""
+def test_floors_act_in_both_views_under_reference_data():
+    """reference_data with book anchors (TEST VALUES): both regulatory views are floored (ADR-0057 pt 2), the
+    economic views are the unfloored ones (equal to the floors-null run), and RWA^rep >= the floors-null
+    regulatory RWA^rep whenever the reported change is negative (a floor only limits falls)."""
     s = random_state(5, 7, k=2, n_rest=1)
     cov = coverage(s, 5, full=True)
-    pd = row("reference_data", "reported", "none", output_floor=0.725, mortgage_floor=0.725,
-             sa_risk_weight={"mortgage": 0.35, "corporate": 1.0})  # TEST VALUES (G127)
-    r = _run(pd_config(s, pd=pd, **{**KW, "theta": 0.6}), s, 2, cov)
-    v, bank = r.pd_bias.views, s.is_bank
-    rwa_sa = s.rwa - np.nan_to_num(cov.rwa_irb) + v.ead @ np.array([0.35, 1.0])
-    assert np.all(v.rwa_rep[bank] >= 0.725 * rwa_sa[bank] - 1e-9)
-    plain = pd_config(s, pd=row("reference_data", "reported", "none"), **{**KW, "theta": 0.6})
-    nofloor = _run(plain, s, 2, cov)
-    assert np.array_equal(nofloor.pd_bias.views.rwa_true, v.rwa_true, equal_nan=True)
-    assert np.all(v.rwa_rep[bank] >= nofloor.pd_bias.views.rwa_rep[bank] - 1e-9)
+    kw = {**KW, "theta": 0.6}
+    fl = _run(pd_config(s, pd=row("reference_data", "reported", "none", **FLOORS), **kw), s, 2, cov)
+    nf = _run(pd_config(s, pd=row("reference_data", "reported", "none"), **kw), s, 2, cov)
+    a, b, bank = fl.pd_bias.views, nf.pd_bias.views, s.is_bank
+    for f in ("rwa_rep_econ", "rwa_true_econ", "gap_econ"):
+        assert np.array_equal(getattr(a, f), getattr(b, f), equal_nan=True)
+    down = bank & (a.book_change_rep.sum(axis=1) < 0)
+    assert np.all(a.rwa_rep[down] >= b.rwa_rep[down] - 1e-9)
+    assert not np.array_equal(a.rwa_rep[bank], b.rwa_rep[bank]) or not np.array_equal(a.rwa_true[bank],
+                                                                                         b.rwa_true[bank])
 
 
 def test_systematic_shift_hides_at_theta_zero_and_keeps_alpha_neutrality():

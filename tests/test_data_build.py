@@ -397,3 +397,93 @@ def test_without_coverage_file_every_bank_is_standardised(tmp_path: Path, banks_
     b = t[t.node_type == "bank"]
     assert (b.irb_approach == "unknown").all() and (b.irb_share_mortgage == 0.0).all()
     assert all(r["irb_share_corporate"] == "assumption" for r in b.field_status)
+
+
+# --- floors and requirements (ADR-0057, ADR-0058, ADR-0060) -------------------------------------------------
+
+FLOOR_FILE = ROOT / "data" / "external" / "banks" / "irb_floor_2025.yaml"
+REQ_FILE = ROOT / "data" / "external" / "banks" / "capital_requirements_2025.yaml"
+
+
+def test_floor_and_requirement_fields(built: B.BankBuild) -> None:
+    """ADR-0060 pt 1: book anchors from CR6 / CMS2 (observed cells, derived sums), OV1 5a, KM1 4a, the
+    output-floor base, the applied output floor, and the requirement with its lower-bound flag; SA banks:
+    base = RWA; rest nodes missing."""
+    fl = yaml.safe_load(FLOOR_FILE.read_text())["banks"]
+    t = built.table
+    for _, r in t.iterrows():
+        st = r.field_status
+        if r.node_type != "bank":
+            assert all(st[f] == "missing" for f in (*B.FLOOR_FIELDS, *B.REQUIREMENT_FIELDS))
+            continue
+        if r.irb_approach == "irb":
+            e = fl[r.bank_id]
+            mort = e["cr6_rwa_mortgage"]["value"] if "cr6_rwa_mortgage" in e else e["cms2_mortgage"]["a"]
+            assert r.rwa_irb_mortgage_prefloor == mort and st["rwa_irb_mortgage_prefloor"] == "observed"
+            assert r.rwa_sa_mortgage == e["cms2_mortgage"]["b"]
+            assert r.sectoral_floor_adj == e["ov1_sectoral_floor_adjustment"]["value"]
+            tot = e["cms2_total"]
+            assert r.rwa_sa_total == r.rwa_pre_output_floor + tot["d"] - tot["c"]
+            assert st["rwa_sa_total"] == "derived"
+            assert 0.7 <= r.output_floor_applied <= 0.8
+            # pre-floor books below the OV1 IRB lines, floor binding on mortgages at 60% (ADR-0057)
+            assert r.rwa_irb_mortgage_prefloor + r.rwa_irb_corporate_prefloor <= r.rwa_irb + 2
+            assert r.rwa_irb_mortgage_prefloor < 0.6 * r.rwa_sa_mortgage
+        elif r.irb_approach == "sa_only":
+            assert r.rwa_sa_total == r.rwa and math.isnan(r.rwa_irb_mortgage_prefloor)
+    req = t.set_index("bank_id")
+    want = {"bcv": (0.14, False), "zkb": (0.1384, False), "raiffeisen": (0.14602, False),
+            "ubs_ch": (0.1526, False), "bekb": (0.1346, True), "bkb": (0.131, True), "lukb": (0.1321, True),
+            "migros": (0.1373, True), "sgkb": (0.133, True)}
+    for b, (r_i, lb) in want.items():  # ADR-0058 pt 1 values
+        assert req.loc[b, "capital_requirement"] == pytest.approx(r_i, abs=1e-12)
+        assert bool(req.loc[b, "capital_requirement_lower_bound"]) is lb
+    assert math.isnan(req.loc["postfinance", "capital_requirement"])
+    assert req.loc["postfinance", "field_status"]["capital_requirement"] == "missing"
+    for k in (FLOOR_FILE.name, REQ_FILE.name):
+        assert f"banks/{k}" in built.inputs
+
+
+def test_cross_table_checks_pass_and_are_reported(built: B.BankBuild) -> None:
+    ck = built.floor_checks
+    hard = ck[ck.hard]
+    assert hard.passed.all()
+    irb = set(built.table.loc[built.table.irb_approach == "irb", "label_public"])
+    for c in ("C1", "C2", "C4"):
+        assert set(hard.loc[hard.check == c, "label"]) == irb
+    assert (hard.check == "C3").sum() == 1  # only one bank discloses both CR6 and CMS2 class rows
+    assert (hard.check == "C5").sum() == 10
+    rep = B.render_report(built, {"snapshot_date": "2025-12-31", "git_hash": "x", "table_digest": "0" * 16,
+                                  "reconciliation_a30": {}})
+    assert "## 8. Floors, requirements" in rep and "Theta = 0 reconciliation" in rep
+
+
+def test_pass_through_factor_table_of_adr_0057(built: B.BankBuild) -> None:
+    """ADR-0057: the mortgage IRB RWA must rise by f_m S_m / P_m before the floor stops binding:
+    1.417 / 1.859 / 2.314 at 60% and 1.712 / 2.246 / 2.796 at 72.5% (zkb / raiffeisen / bcv), from the
+    data."""
+    t = built.table.set_index("bank_id")
+    want = {"zkb": (1.417, 1.712), "raiffeisen": (1.859, 2.246), "bcv": (2.314, 2.796)}
+    rc = built.floor_reconciliation
+    for b, (f60, f725) in want.items():
+        r = t.loc[b]
+        assert round(0.60 * r.rwa_sa_mortgage / r.rwa_irb_mortgage_prefloor, 3) == f60
+        assert round(0.725 * r.rwa_sa_mortgage / r.rwa_irb_mortgage_prefloor, 3) == f725
+        got = rc[(rc.label == r.label_public) & (rc.mortgage_floor == 0.60)].pass_through_factor.item()
+        assert round(got, 3) == f60
+
+
+def test_floor_file_inconsistency_fails_the_build(tmp_path: Path, banks_dir: Path) -> None:
+    """A changed OV1 5a breaks C1 (CMS2 total a = OV1 3 + 5 + slotting + 5a); a missing IRB entry is
+    refused."""
+    data = yaml.safe_load(FLOOR_FILE.read_text())
+    bad = json.loads(json.dumps(data))
+    bad["banks"]["raiffeisen"]["ov1_sectoral_floor_adjustment"]["value"] = 28000
+    (tmp_path / "f.yaml").write_text(yaml.safe_dump(bad))
+    with pytest.raises(B.BuildError, match="C1"):
+        B.build(banks_dir, SNB, SNB_LIST, irb_floor=tmp_path / "f.yaml")
+    bad = json.loads(json.dumps(data))
+    del bad["banks"]["bcv"]
+    (tmp_path / "g.yaml").write_text(yaml.safe_dump(bad))
+    with pytest.raises(B.BuildError, match="bcv"):
+        B.build(banks_dir, SNB, SNB_LIST, irb_floor=tmp_path / "g.yaml")

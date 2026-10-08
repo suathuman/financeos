@@ -175,14 +175,25 @@ def level_draws(seed: int, n: int, providers: int) -> tuple[np.ndarray, np.ndarr
 
 @dataclass(frozen=True)
 class IRBCoverage:
-    """Bank-table fields of the channel per node (spec 2.2.4, 2.2.6): labels (anonymous), IRB coverage
-    share[i, s] (0 for standardised and rest nodes), rwa_irb[i] (CHF mn; NaN where unknown), provision basis
-    per node (None for rest nodes). Built from `data.build` (ADR-0052 pt 9, ADR-0053 pt 2)."""
+    """Bank-table fields of the channel per node (spec 2.2.4, 2.2.5, 2.2.5a, 2.2.6): labels (anonymous), IRB
+    coverage share[i, s] (0 for standardised and rest nodes), rwa_irb[i] (CHF mn; NaN where unknown),
+    provision basis per node (None for rest nodes); book anchors (ADR-0060 pt 1; NaN where not disclosed):
+    prefloor[i, s] = pre-floor IRB RWA of the book, sa_book[i, s] = its SA-BIZ recalculation (CHF mn),
+    rwa_pre_of[i] = RWA before the output floor, rwa_sa_total[i] = the output-floor base,
+    output_floor_applied[i] (decimal); requirement[i] = disclosed going-concern requirement (decimal of RWA),
+    requirement_lower_bound[i]. Built from `data.build` (ADR-0052 pt 9, ADR-0053 pt 2, ADR-0060)."""
 
     labels: tuple[str, ...]
     share: np.ndarray
     rwa_irb: np.ndarray
     provision_basis: tuple[str | None, ...]
+    prefloor: np.ndarray | None = None
+    sa_book: np.ndarray | None = None
+    rwa_pre_of: np.ndarray | None = None
+    rwa_sa_total: np.ndarray | None = None
+    output_floor_applied: np.ndarray | None = None
+    requirement: np.ndarray | None = None
+    requirement_lower_bound: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         n = len(self.labels)
@@ -200,16 +211,46 @@ class IRBCoverage:
         object.__setattr__(self, "rwa_irb", rw)
         object.__setattr__(self, "labels", tuple(str(x) for x in self.labels))
         object.__setattr__(self, "provision_basis", tuple(self.provision_basis))
+        for name, shape in (("prefloor", (n, len(SEGMENTS))), ("sa_book", (n, len(SEGMENTS))),
+                            ("rwa_pre_of", (n,)), ("rwa_sa_total", (n,)), ("output_floor_applied", (n,)),
+                            ("requirement", (n,))):
+            v = getattr(self, name)
+            a = np.full(shape, np.nan) if v is None else np.array(v, dtype=float, copy=True)
+            if a.shape != shape:
+                raise ValueError(f"{name} needs shape {shape}")
+            if np.any(a[np.isfinite(a)] < 0):
+                raise ValueError(f"{name} must be >= 0")
+            a.setflags(write=False)
+            object.__setattr__(self, name, a)
+        lb = self.requirement_lower_bound
+        b = np.zeros(n, bool) if lb is None else np.array(lb, dtype=bool, copy=True)
+        if b.shape != (n,):
+            raise ValueError("requirement_lower_bound needs one value per node")
+        b.setflags(write=False)
+        object.__setattr__(self, "requirement_lower_bound", b)
 
     @classmethod
     def from_table(cls, table: pd.DataFrame) -> IRBCoverage:
-        """From the bank table (rows in node order); NaN shares (rest nodes) -> 0 (no capital use)."""
+        """From the bank table (rows in node order); NaN shares (rest nodes) -> 0 (no capital use); floor and
+        requirement columns NaN where missing (or absent from an older table)."""
         share = np.column_stack([np.nan_to_num(table[f"irb_share_{s}"].to_numpy(dtype=float), nan=0.0)
                                  for s in SEGMENTS])
         basis = tuple(None if (p is None or (isinstance(p, float) and math.isnan(p))) else str(p)
                       for p in table["provision_basis"])
+
+        def col(name: str) -> np.ndarray:
+            return (table[name].to_numpy(dtype=float) if name in table
+                    else np.full(len(table), np.nan))
+
+        lb = (table["capital_requirement_lower_bound"].fillna(False).to_numpy(dtype=bool)
+              if "capital_requirement_lower_bound" in table else None)
         return cls(labels=tuple(table["label_public"]), share=share,
-                   rwa_irb=table["rwa_irb"].to_numpy(dtype=float), provision_basis=basis)
+                   rwa_irb=table["rwa_irb"].to_numpy(dtype=float), provision_basis=basis,
+                   prefloor=np.column_stack([col(f"rwa_irb_{s}_prefloor") for s in SEGMENTS]),
+                   sa_book=np.column_stack([col(f"rwa_sa_{s}") for s in SEGMENTS]),
+                   rwa_pre_of=col("rwa_pre_output_floor"), rwa_sa_total=col("rwa_sa_total"),
+                   output_floor_applied=col("output_floor_applied"), requirement=col("capital_requirement"),
+                   requirement_lower_bound=lb)
 
     @classmethod
     def standardised(cls, state: SystemState) -> IRBCoverage:
@@ -217,6 +258,12 @@ class IRBCoverage:
         return cls(labels=state.labels, share=np.zeros((state.n, len(SEGMENTS))),
                    rwa_irb=np.full(state.n, np.nan),
                    provision_basis=tuple("incurred" if b else None for b in state.is_bank))
+
+    @property
+    def has_book(self) -> np.ndarray:
+        """Nodes with both book anchors of both segments (pre-floor IRB RWA and SA equivalent)."""
+        assert self.prefloor is not None and self.sa_book is not None
+        return np.asarray(np.isfinite(self.prefloor).all(axis=1) & np.isfinite(self.sa_book).all(axis=1))
 
     def check_state(self, state: SystemState) -> None:
         if self.labels != state.labels:
@@ -228,8 +275,11 @@ class IRBCoverage:
 
 @dataclass(frozen=True)
 class PDBiasParams:
-    """Everything the channel reads from one config (spec 2.2, ADR-0052 pt 16). irb is None when a constant is
-    null (then no bank may have IRB coverage); f_e = solvency threshold f_E (decimal)."""
+    """Everything the channel reads from one config (spec 2.2, ADR-0052 pt 16, ADR-0060). irb is None when a
+    constant is null (then no bank may have IRB coverage); f_e = solvency threshold f_E (decimal);
+    output_floor: `bank` (each bank's applied value, else output_floor_default), a number, or None (off);
+    mortgage_floor: f_m or None (off); requirement_view: `total_requirement` (r_i from the data) or `minimum`
+    (r_i = f_E)."""
 
     capital: bool
     provisions: bool
@@ -240,9 +290,10 @@ class PDBiasParams:
     level_link: str
     irb_source: str
     systematic_shift: float
-    output_floor: float | None
+    output_floor: float | str | None
+    output_floor_default: float
     mortgage_floor: float | None
-    sa_risk_weight: tuple[float | None, float | None]
+    requirement_view: str
     irb: IRBParams | None
     f_e: float
 
@@ -259,20 +310,32 @@ class PDBiasParams:
             irb = IRBParams(confidence=k.confidence, mortgage_correlation=k.mortgage_correlation,
                             scaling_factor=k.scaling_factor, corporate_maturity=k.corporate_maturity,
                             pd_floor=k.pd_floor)
-        floors = pb.output_floor is not None or pb.mortgage_floor is not None
-        sa = (pb.sa_risk_weight.mortgage, pb.sa_risk_weight.corporate)
-        if pb.uses.capital and pb.anchor == "reference_data" and floors:
-            need = [s for s, w in zip(SEGMENTS, sa, strict=True) if w is None
-                    and (pb.output_floor is not None or s == "mortgage")]
-            if need:
-                raise PDBiasConfigError(f"pd_bias floors with anchor reference_data need sa_risk_weight "
-                                        f"{need}: SA-BIZ weights not read yet (G127); set the floors to null "
-                                        "(labelled row) or give the weights")
         return cls(capital=pb.uses.capital, provisions=pb.uses.provisions, anchor=pb.anchor,
                    trigger_view=pb.trigger_view, capital_response=pb.capital_response,
                    partial_ratio=pb.partial_ratio, level_link=pb.level_link, irb_source=pb.irb_source,
                    systematic_shift=pb.systematic_shift, output_floor=pb.output_floor,
-                   mortgage_floor=pb.mortgage_floor, sa_risk_weight=sa, irb=irb, f_e=f_e)
+                   output_floor_default=pb.output_floor_default, mortgage_floor=pb.mortgage_floor,
+                   requirement_view=pb.requirement_view, irb=irb, f_e=f_e)
+
+    def output_floor_of(self, coverage: IRBCoverage) -> np.ndarray:
+        """f_OF per node (NaN = no output floor): ADR-0060 pt 6."""
+        assert coverage.output_floor_applied is not None and coverage.rwa_sa_total is not None
+        n = len(coverage.labels)
+        if self.output_floor is None:
+            f = np.full(n, np.nan)
+        elif self.output_floor == "bank":
+            f = np.where(np.isfinite(coverage.output_floor_applied), coverage.output_floor_applied,
+                         self.output_floor_default)
+        else:
+            f = np.full(n, float(self.output_floor))
+        return np.where(np.isfinite(coverage.rwa_sa_total), f, np.nan)
+
+    def requirement_of(self, coverage: IRBCoverage, bank: np.ndarray) -> np.ndarray:
+        """r_i per node (NaN = missing, rest nodes): ADR-0058 pt 1, ADR-0060 pt 7."""
+        assert coverage.requirement is not None
+        if self.requirement_view == "minimum":
+            return np.where(bank, self.f_e, np.nan)
+        return np.where(bank, coverage.requirement, np.nan)
 
     @property
     def main_view(self) -> bool:
@@ -295,11 +358,15 @@ def _ro(x: Any, dtype: Any = float) -> np.ndarray:
 class CapitalViews:
     """One run's PD-bias quantities per node (rest nodes: NaN PDs, zero EAD / gap / change). level[i, s]: y;
     pd_true, pd_rep[i, s]: TTC PDs (pd_rep after the systematic shift); pd_ref[i, s]: reference PD at b = y =
-    0 (NaN unless anchor reference_data); coverage[i, s]: c; ead[i, s] = c x t = 0 book; rwa_rep, rwa_true[i]:
-    reported and true RWA (NaN for rest nodes); gap = rwa_true - rwa_rep; equity_change[i]: capital-response
-    change of t = 0 equity (0 with `none`); provision_rep / provision_true[i]: provision stocks at M = 0 for
-    expected-loss banks (0 otherwise; NaN when the use is off); adopter[i]; gap_bound[i]: the lower bound of
-    the IRB gap (true IRB RWA >= 0) bound in this run."""
+    0 (NaN unless anchor reference_data); coverage[i, s]: c; ead[i, s] = c x t = 0 book; book_change_rep /
+    book_change_true[i, s]: D^v_s, the IRB RWA change of book s against the data in view v (CHF mn, ADR-0060
+    pt 3); rwa_rep, rwa_true[i]: regulatory reported and true RWA (floors in both views, ADR-0057; NaN for
+    rest nodes); rwa_rep_econ, rwa_true_econ[i]: the economic (unfloored) measure of `pd_pilot_v1` (ADR-0057
+    pt 4); gap = rwa_true - rwa_rep, gap_econ likewise; requirement[i]: r_i (NaN where missing, ADR-0058);
+    equity_change[i]: capital-response change of t = 0 equity (0 with `none`); provision_rep /
+    provision_true[i]: provision stocks at M = 0 for expected-loss banks (0 otherwise; NaN when the use is
+    off); adopter[i]; gap_bound[i] / gap_bound_econ[i]: the non-negativity bound of IRB RWA bound in this run
+    (book level / total level)."""
 
     level: np.ndarray
     pd_true: np.ndarray
@@ -307,14 +374,21 @@ class CapitalViews:
     pd_ref: np.ndarray
     coverage: np.ndarray
     ead: np.ndarray
+    book_change_rep: np.ndarray
+    book_change_true: np.ndarray
     rwa_rep: np.ndarray
     rwa_true: np.ndarray
+    rwa_rep_econ: np.ndarray
+    rwa_true_econ: np.ndarray
     gap: np.ndarray
+    gap_econ: np.ndarray
+    requirement: np.ndarray
     equity_change: np.ndarray
     provision_rep: np.ndarray
     provision_true: np.ndarray
     adopter: np.ndarray
     gap_bound: np.ndarray
+    gap_bound_econ: np.ndarray
 
     @property
     def irb_bank(self) -> np.ndarray:
@@ -322,16 +396,55 @@ class CapitalViews:
         return np.asarray(self.coverage.sum(axis=1) > 0)
 
 
-def _floored(rw: np.ndarray, floor: float | None, sa: float | None) -> np.ndarray:
-    if floor is None:
-        return rw
-    assert sa is not None
-    return np.maximum(rw, floor * sa)
+def floored_rwa(rwa: np.ndarray, change: np.ndarray, *, has_book: np.ndarray, prefloor: np.ndarray,
+                sa_book: np.ndarray, rwa_pre_of: np.ndarray, rwa_sa_total: np.ndarray, f_of: np.ndarray,
+                mortgage_floor: float | None, lo_total: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Regulatory RWA (ADR-0060 pt 3) for book changes `change`[i, s] against the data, and the bound flags.
+
+    Banks with book anchors: B_m(D) = max(max(P_m + D, 0), f_m S_m), B_c(D) = max(P_c + D, 0), X(D) = X_0 +
+    sum_s [B_s(D_s) - B_s(0)] (X_0 = KM1 4a, rwa where missing), F(D) = max(X(D), f_OF A); RWA = rwa + F(D) -
+    F(0). Other banks: D = sum_s D_s bounded below by lo_total; with an output floor F(D) = max(rwa + D, f_OF
+    A), else RWA = rwa + D (the economic value, bit for bit). Changes of 0 return rwa exactly."""
+    n = rwa.shape[0]
+    out = np.array(rwa, dtype=float, copy=True)
+    hit = np.zeros(n, bool)
+    of_on = np.isfinite(f_of)
+    jm, jc = SEGMENTS.index("mortgage"), SEGMENTS.index("corporate")
+    hb = np.flatnonzero(has_book)
+    if hb.size:
+        p, sa, d = prefloor[hb], sa_book[hb], change[hb]
+        raw = p + d
+        hit[hb] = np.any(raw < 0, axis=1)
+        floor_m = (mortgage_floor * sa[:, jm]) if mortgage_floor is not None else np.zeros(hb.size)
+
+        def book_m(x: np.ndarray) -> np.ndarray:
+            v = np.maximum(x, 0.0)
+            return np.maximum(v, floor_m) if mortgage_floor is not None else v
+
+        dm = book_m(raw[:, jm]) - book_m(p[:, jm])
+        dc = np.maximum(raw[:, jc], 0.0) - np.maximum(p[:, jc], 0.0)
+        x0 = np.where(np.isfinite(rwa_pre_of[hb]), rwa_pre_of[hb], rwa[hb])
+        x = x0 + dm + dc
+        base = np.where(of_on[hb], f_of[hb] * rwa_sa_total[hb], -np.inf)
+        out[hb] = rwa[hb] + (np.maximum(x, base) - np.maximum(x0, base))
+    ob = np.flatnonzero(~has_book)
+    if ob.size:
+        total = np.zeros(ob.size)
+        for j in range(change.shape[1]):
+            total = total + change[ob, j]
+        hit[ob] = total < lo_total[ob]
+        total = np.maximum(total, lo_total[ob])
+        on = of_on[ob]
+        base = np.where(on, f_of[ob] * rwa_sa_total[ob], -np.inf)
+        floored = rwa[ob] + (np.maximum(rwa[ob] + total, base) - np.maximum(rwa[ob], base))
+        out[ob] = np.where(on, floored, rwa[ob] + total)
+    return out, hit
 
 
 def capital_views(params: PDBiasParams, credit: CreditParams, realization: CreditRealization,
                   state: SystemState, coverage: IRBCoverage, seed: int) -> CapitalViews:
-    """Reported and true RWA, capital response and provisions of every sample bank (spec 2.2.4-2.2.6).
+    """Reported and true RWA in both measures, requirement, capital response and provisions of every sample
+    bank (spec 2.2.4-2.2.6, ADR-0060).
 
     state: the run's t = 0 state (books, RWA, book equity); realization: the 2.1 draws of the run (technology,
     providers, b); seed: the run seed (level-draw stream). Raises PDBiasConfigError when a needed constant is
@@ -357,8 +470,8 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
         c = np.where(bank[:, None], coverage.share, 0.0)
     elif params.irb_source == "none":
         c = np.zeros((n, ns))
-    else:  # all: every sample bank fully on IRB (what-if row)
-        c = np.where(bank[:, None], 1.0, 0.0)
+    else:  # all: every sample bank fully on IRB (what-if row); shape (n, segments)
+        c = np.where(bank[:, None], np.ones((n, ns)), 0.0)
     if not params.capital:
         c = np.zeros((n, ns))
     books = np.column_stack([np.maximum(np.asarray(getattr(state, BOOK_FIELD[s]), dtype=float), 0.0)
@@ -383,8 +496,8 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
             pd_ref[idx, j] = keep * pool_pd(zero, zero, sj, theta=credit.theta, segment=seg, reported=True)
 
     rwa = np.asarray(state.rwa, dtype=float)
-    gap_true = np.zeros(n)
-    gap_rep = np.zeros(n)
+    d_true = np.zeros((n, ns))
+    d_rep = np.zeros((n, ns))
     if np.any(c > 0):
         if params.irb is None:
             raise PDBiasConfigError("pd_bias.irb scaling_factor / corporate_maturity / pd_floor are null "
@@ -399,38 +512,49 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
             rw_r = risk_weight(pd_rep[on, j], name, lgd, params.irb)
             if reference:
                 rw_0 = risk_weight(pd_ref[on, j], name, lgd, params.irb)
-                mf = params.mortgage_floor if name == "mortgage" else None
-                sa = params.sa_risk_weight[j]
-                gap_true[on] += ead[on, j] * (rw_t - rw_0)
-                gap_rep[on] += ead[on, j] * (_floored(rw_r, mf, sa) - _floored(rw_0, mf, sa))
+                d_true[on, j] = ead[on, j] * (rw_t - rw_0)
+                d_rep[on, j] = ead[on, j] * (rw_r - rw_0)
             else:
-                gap_true[on] += ead[on, j] * (rw_t - rw_r)
-    # Risk weights are >= 0, so neither view's IRB RWA can fall below zero: each gap is bounded below by minus
-    # the IRB part of the reported RWA (rwa_irb from the data; all of it under irb_source `all`). The bound
-    # binds only in the far tail of the level draw (ADR-0054 pt 5, G128); exact no-op when a gap is 0.
+                d_true[on, j] = ead[on, j] * (rw_t - rw_r)
+    # Economic measure (ADR-0057 pt 4, the pd_pilot_v1 definition): unfloored, gap bounded below by minus the
+    # IRB part of the reported RWA (rwa_irb; all of it under irb_source `all`; ADR-0054 pt 5, G128).
+    gap_true = np.zeros(n)
+    gap_rep = np.zeros(n)
+    for j in range(ns):
+        gap_true += d_true[:, j]
+        gap_rep += d_rep[:, j]
     irb_part = rwa if params.irb_source == "all" else coverage.rwa_irb
     lo = np.where(np.isnan(irb_part), -np.inf, -np.nan_to_num(irb_part, nan=0.0))
-    bound_hit = bank & ((gap_true < lo) | (gap_rep < lo))
+    bound_econ = bank & ((gap_true < lo) | (gap_rep < lo))
     gap_true = np.maximum(gap_true, lo)
     gap_rep = np.maximum(gap_rep, lo)
+    rwa_rep_e = rwa + gap_rep if reference else rwa.copy()  # reported_data: the data, unchanged (pt 6)
+    rwa_true_e = rwa + gap_true
+    # Regulatory measure (ADR-0057 pt 2, ADR-0060 pt 3): floors in both views, delta form against the data.
+    assert coverage.prefloor is not None and coverage.sa_book is not None
+    assert coverage.rwa_pre_of is not None and coverage.rwa_sa_total is not None
+    has_book = bank & coverage.has_book
+    kw = dict(has_book=has_book, prefloor=np.nan_to_num(coverage.prefloor),
+              sa_book=np.nan_to_num(coverage.sa_book),
+              rwa_pre_of=coverage.rwa_pre_of, rwa_sa_total=coverage.rwa_sa_total,
+              f_of=np.where(bank, params.output_floor_of(coverage), np.nan),
+              mortgage_floor=params.mortgage_floor, lo_total=lo)
+    rwa_true_r, hit_t = floored_rwa(np.where(bank, rwa, 0.0), d_true, **kw)
     if reference:
-        rwa_rep = rwa + gap_rep
-        if params.output_floor is not None and np.any(c > 0):
-            sa_rw = np.array([w if w is not None else np.nan for w in params.sa_risk_weight])
-            rwa_sa = rwa - np.nan_to_num(coverage.rwa_irb, nan=0.0) + ead @ np.nan_to_num(sa_rw, nan=0.0)
-            rwa_rep = np.where(c.sum(axis=1) > 0, np.maximum(rwa_rep, params.output_floor * rwa_sa), rwa_rep)
-        rwa_true = rwa + gap_true
+        rwa_rep_r, hit_r = floored_rwa(np.where(bank, rwa, 0.0), d_rep, **kw)
     else:
-        rwa_rep = rwa.copy()  # the data, unchanged (ADR-0052 pt 6)
-        rwa_true = rwa + gap_true
-    rwa_rep = np.where(bank, rwa_rep, np.nan)
-    rwa_true = np.where(bank, rwa_true, np.nan)
+        rwa_rep_r, hit_r = rwa.copy(), np.zeros(n, bool)
+    bound_reg = bank & (hit_t | hit_r)
+    rwa_rep_r = np.where(bank, rwa_rep_r, np.nan)
+    rwa_true_r = np.where(bank, rwa_true_r, np.nan)
+    rwa_rep_e = np.where(bank, rwa_rep_e, np.nan)
+    rwa_true_e = np.where(bank, rwa_true_e, np.nan)
 
     equity_change = np.zeros(n)
     if params.capital_response != "none":
         k = 1.0 if params.capital_response == "constant_ratio" else params.partial_ratio
         e0 = state.book_equity
-        ratio = np.where(bank, (rwa_rep - rwa) / np.where(bank, rwa, 1.0), 0.0)
+        ratio = np.where(bank, (rwa_rep_r - rwa) / np.where(bank, rwa, 1.0), 0.0)
         equity_change = np.where(bank, k * e0 * ratio, 0.0)  # additive: zero change -> E exactly (pt 13c)
 
     prov_rep = np.full(n, np.nan)
@@ -452,7 +576,14 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
             prov_rep[on] += seg.lgd * books[on, j] * dr_r
 
     return CapitalViews(level=_ro(y), pd_true=_ro(pd_true), pd_rep=_ro(pd_rep), pd_ref=_ro(pd_ref),
-                        coverage=_ro(c), ead=_ro(ead), rwa_rep=_ro(rwa_rep), rwa_true=_ro(rwa_true),
-                        gap=_ro(np.where(bank, rwa_true - rwa_rep, 0.0)), equity_change=_ro(equity_change),
-                        provision_rep=_ro(prov_rep), provision_true=_ro(prov_true), adopter=_ro(adopt, bool),
-                        gap_bound=_ro(bound_hit, bool))
+                        coverage=_ro(c), ead=_ro(ead), book_change_rep=_ro(d_rep),
+                        book_change_true=_ro(d_true),
+                        rwa_rep=_ro(rwa_rep_r), rwa_true=_ro(rwa_true_r), rwa_rep_econ=_ro(rwa_rep_e),
+                        rwa_true_econ=_ro(rwa_true_e),
+                        gap=_ro(np.where(bank, rwa_true_r - rwa_rep_r, 0.0)),
+                        gap_econ=_ro(np.where(bank, rwa_true_e - rwa_rep_e, 0.0)),
+                        requirement=_ro(params.requirement_of(coverage, bank)),
+                        equity_change=_ro(equity_change), provision_rep=_ro(prov_rep),
+                        provision_true=_ro(prov_true), adopter=_ro(adopt, bool),
+                        gap_bound=_ro(bound_reg, bool),
+                        gap_bound_econ=_ro(bound_econ, bool))

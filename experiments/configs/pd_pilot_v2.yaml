@@ -1,0 +1,90 @@
+# Exploratory PD pilot after ADR-0057 / ADR-0058 (design ADR-0061; implementation ADR-0060; spec 2.2). Runs with
+# `python -m financeos.experiments pd-pilot run experiments/configs/pd_pilot_v2.yaml`. Exploratory: registered seed
+# block pd_pilot_v2 (never reused in a confirmatory run); never a P2 decision.
+# Model: base.yaml (8% failure rule; PD channel main specification with floors in both views, mortgage floor 0.60,
+#   each bank's applied output floor, requirement view total_requirement) with the pd_pilot_v1 settings: n_banks 10,
+#   AI-signal channel OFF (G83), combined scenario, pilot band (20 ensemble draws, network seed 1000000), technology
+#   set A (base.yaml), assignment by_size.
+# Rows that run (ADR-0061 pt 3): the pd_pilot_v1 grid (reference rows now floored; their _econ outcomes are the v1
+#   definition), systematic_shift 0.135 / 0.498 (Behn et al., ADR-0053 pt 4), irb_source all, stress rows from the
+#   pilot_v2 tooling (ADR-0038 pt 14 values; scripts/calibrate_parameters.py `stress_rows`): stress_q9999 (severity
+#   q0.9999) and stress_corner (every pilot_v2 dimension at its most severe level), stress_corner_true.
+# Diagnostic rows (ADR-0060 pt 10, ADR-0061 pt 4; Q-C, G131): one rule element off / changed, computed from the
+#   main-view parent's runs (exact pairs): mortgage floor off, output floor off, requirement view minimum (8%),
+#   mortgage floor 0.65 / 0.70 / 0.725 (CAO Art. 148e / 77), output floor 0.725 for every bank.
+# Seeds: 100 (ADR-0061 pt 5: about 3-3.5 h on 4 workers; tails reported as p90 and sample maximum, no p99).
+extends: base.yaml
+n_banks: 10
+channels: {ai_signal: false}
+network: {method: ensemble, draws: 20}
+shock: {type: combined}
+seeds: 100
+variants:
+  - {name: main, sweep: &sw {alpha: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], providers: [1, 2, 3], theta: [0.0, 0.037, 0.2]}}
+  - {name: off_check, channels: {pd_bias: false},
+     sweep: {alpha: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], providers: [1, 2, 3], theta: [0.2]}}
+  # theta = 0 is not run in these rows: their identity with the parent at theta = 0 is exact and tested
+  # (tests/test_engine_pdbias.py, test_engine_floors.py); ADR-0061 pt 2
+  - {name: trigger_true, pd_bias: {trigger_view: "true"},
+     sweep: &sw2 {alpha: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0], providers: [1, 2, 3], theta: [0.037, 0.2]}}
+  - {name: reference_none, pd_bias: {anchor: reference_data}, sweep: *sw2}
+  - {name: reference_partial, pd_bias: {anchor: reference_data, capital_response: partial_ratio}, sweep: *sw2}
+  - {name: reference_constant, pd_bias: {anchor: reference_data, capital_response: constant_ratio}, sweep: *sw2}
+  - {name: sys_shift_0135, pd_bias: {systematic_shift: 0.135}, sweep: *sw}
+  - {name: sys_shift_0498, pd_bias: {systematic_shift: 0.498}, sweep: *sw}
+  - {name: irb_all, pd_bias: {irb_source: all}, sweep: *sw2}
+  # severity q0.9999 (pilot_v2.yaml stress_rows.severity, ADR-0038 pt 14)
+  - name: stress_q9999
+    credit: &q9999
+      mortgage: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162}
+      corporate: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162}
+    sweep: *sw
+  # every pilot_v2 stress dimension at its most severe level: q0.9999, approval 0.5, illiquid depth, 30-day
+  # run-off 0.4, run trigger 0.128 (pilot_v2.yaml stress_rows; ADR-0038 pts 3, 5, 6, 12, 14)
+  - name: stress_corner
+    credit: &corner_credit
+      mortgage: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+      corporate: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+    firesale: &corner_fs {depth: 24496.59826}
+    deposit_run: &corner_run {outflow_share: 0.112363215, capital_threshold: 0.128}
+    sweep: *sw
+  - {name: stress_corner_true, pd_bias: {trigger_view: "true"}, credit: *corner_credit, firesale: *corner_fs,
+     deposit_run: *corner_run, sweep: *sw2}
+  # diagnostic rows (Q-C, ADR-0061 pt 4): from the parent's runs; one rule element off / changed each
+  - {name: main__qc_no_sectoral, diagnostic_of: main, pd_bias: {mortgage_floor: null}, sweep: *sw}
+  - {name: main__qc_no_output, diagnostic_of: main, pd_bias: {output_floor: null}, sweep: *sw}
+  - {name: main__qc_req_minimum, diagnostic_of: main, pd_bias: {requirement_view: minimum}, sweep: *sw}
+  - {name: main__floor_065, diagnostic_of: main, pd_bias: {mortgage_floor: 0.65}, sweep: *sw}
+  - {name: main__floor_070, diagnostic_of: main, pd_bias: {mortgage_floor: 0.70}, sweep: *sw}
+  - {name: main__floor_0725, diagnostic_of: main, pd_bias: {mortgage_floor: 0.725}, sweep: *sw}
+  - {name: main__of_0725, diagnostic_of: main, pd_bias: {output_floor: 0.725}, sweep: *sw}
+  - {name: stress_q9999__qc_no_sectoral, diagnostic_of: stress_q9999, pd_bias: {mortgage_floor: null}, credit: *q9999, sweep: *sw}
+  - {name: stress_q9999__qc_no_output, diagnostic_of: stress_q9999, pd_bias: {output_floor: null}, credit: *q9999, sweep: *sw}
+  - {name: stress_q9999__qc_req_minimum, diagnostic_of: stress_q9999, pd_bias: {requirement_view: minimum}, credit: *q9999, sweep: *sw}
+  - {name: stress_q9999__floor_065, diagnostic_of: stress_q9999, pd_bias: {mortgage_floor: 0.65}, credit: *q9999, sweep: *sw}
+  - {name: stress_q9999__floor_070, diagnostic_of: stress_q9999, pd_bias: {mortgage_floor: 0.70}, credit: *q9999, sweep: *sw}
+  - {name: stress_q9999__floor_0725, diagnostic_of: stress_q9999, pd_bias: {mortgage_floor: 0.725}, credit: *q9999, sweep: *sw}
+  - {name: stress_q9999__of_0725, diagnostic_of: stress_q9999, pd_bias: {output_floor: 0.725}, credit: *q9999, sweep: *sw}
+  - {name: stress_corner__qc_no_sectoral, diagnostic_of: stress_corner, pd_bias: {mortgage_floor: null}, credit: *corner_credit,
+     firesale: *corner_fs, deposit_run: *corner_run, sweep: *sw}
+  - {name: stress_corner__qc_no_output, diagnostic_of: stress_corner, pd_bias: {output_floor: null}, credit: *corner_credit,
+     firesale: *corner_fs, deposit_run: *corner_run, sweep: *sw}
+  - {name: stress_corner__qc_req_minimum, diagnostic_of: stress_corner, pd_bias: {requirement_view: minimum}, credit: *corner_credit,
+     firesale: *corner_fs, deposit_run: *corner_run, sweep: *sw}
+  - {name: stress_corner__floor_065, diagnostic_of: stress_corner, pd_bias: {mortgage_floor: 0.65}, credit: *corner_credit,
+     firesale: *corner_fs, deposit_run: *corner_run, sweep: *sw}
+  - {name: stress_corner__floor_070, diagnostic_of: stress_corner, pd_bias: {mortgage_floor: 0.70}, credit: *corner_credit,
+     firesale: *corner_fs, deposit_run: *corner_run, sweep: *sw}
+  - {name: stress_corner__floor_0725, diagnostic_of: stress_corner, pd_bias: {mortgage_floor: 0.725}, credit: *corner_credit,
+     firesale: *corner_fs, deposit_run: *corner_run, sweep: *sw}
+  - {name: stress_corner__of_0725, diagnostic_of: stress_corner, pd_bias: {output_floor: 0.725}, credit: *corner_credit,
+     firesale: *corner_fs, deposit_run: *corner_run, sweep: *sw}
+experiment:
+  run_id: pd_pilot_v2
+  role: exploratory
+  label: pd_bias_floors
+  seed_start: 4100000          # registered block pd_pilot_v2 (experiments/seed_registry.yaml); never reused
+  network_seed: 1000000        # the pilot band of pilot_v1
+  bootstrap: {resamples: 999, seed: 4190000}   # outside every registered run-seed block (G129, ADR-0061 pt 5)
+  mc_applicants: {m: 10000, seed: 1000000}   # not used by the PD pilot (no MC index); required section key
+  unsourced: []

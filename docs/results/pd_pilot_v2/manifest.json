@@ -1,0 +1,103 @@
+{
+ "bootstrap": {
+  "resamples": 999,
+  "seed": 4190000
+ },
+ "cells": 1638,
+ "config": "pd_pilot_v2.yaml",
+ "config_chain_sha256": {
+  "base.yaml": "8ab9209a8bfeab46d10e106eaad54105e4bd1b4cd9e9b6bad36b78f7e800ecd0",
+  "pd_pilot_v2.yaml": "0f984335458d8c3aa4140f57013a26dd127c24d664c2bffcc52d6563fd34ba92"
+ },
+ "config_sha256": "0f984335458d8c3aa4140f57013a26dd127c24d664c2bffcc52d6563fd34ba92",
+ "data": {
+  "bank_table": "5739e2dbe43b6b9daa3e27c5896cbf4360e744a43e8799f74c0d508877a3f149",
+  "input:banks/bcv.yaml": "ea135795b8b1e8b0532984cd94f6b46352fa5da37f53ad3dc283086f40915eaa",
+  "input:banks/bekb.yaml": "62cd83f16e883a83aed3e4e15e07fa8f91d65b9ccda3e023aa93296d08a5054b",
+  "input:banks/bkb.yaml": "693312612a54076318447f2075eb2d2a6261fa0df792577e9ddcd460bd22852e",
+  "input:banks/capital_requirements_2025.yaml": "65826fc89f28cd2a70d75454fadfde4bb66f2a3401d7e7267df4e2ffecd7f654",
+  "input:banks/irb_coverage_2025.yaml": "d94e4bf0573900ea44a26124e26190b02f54ea86e92c284a8a7733c2cd2f1f13",
+  "input:banks/irb_floor_2025.yaml": "f7ab23d28c5b22a3b885fb19ae19309a98b53a6c2a06de30f1373de3be128512",
+  "input:banks/lukb.yaml": "0968f4a75ececc4434108c0c0ab3db8719b361bb1bf3eaa95e932f74caf9daa0",
+  "input:banks/migros.yaml": "a072131eb7241f502de8f5f7fb1c7100c2b7597f2bf2bee6b701b03eef492d19",
+  "input:banks/postfinance.yaml": "3c68b162bd56e5c1aadeccb834d264242add5e1b603c3c79403fa0198a7efac3",
+  "input:banks/raiffeisen.yaml": "70e4a64012f3788d55d339ca2f339dc70cc4a1f4aace162c07438a6486f3639a",
+  "input:banks/sgkb.yaml": "e7b2de8aa1f1a03c57649d21c42c7aac227bc9c79a8d8477afe4650458ca44f0",
+  "input:banks/snb_list_2025.yaml": "91dd137ad8d7541c2b59d242d54680a6295c669d8e39f6b0c526567dce5801f0",
+  "input:banks/ubs_ch.yaml": "0d7cee1b3620dfee3680532f01a85dc5660ab5d590d846e12a3bbe6e1940fa37",
+  "input:banks/verification.json": "ecd84e2219172368e50568751ce11dea331d5d4ca87d8e49fa7355f327208a52",
+  "input:banks/zkb.yaml": "2dfa18c1e5aa371fc4a93dc6ff557c5e81dcb8469539b3bd5fa86efafb594feb",
+  "input:snb/babilhypisdpua.csv": "1391f699f5ff04568902620ae287e2db175263dbed04c74eb33f645dc39d741d",
+  "input:snb/babilpobgka.csv": "7163b6dfd0634c8dcd2aa5a3873905b0543900c65595eb5f1480f423722468db",
+  "input:snb/babilpobgua.csv": "895b66101e0774b4c9ba2118c881948983c150f24f55cbb04b8a06188bf8136e",
+  "input:snb/bastrbwa.csv": "0d2d96ff92074a0913ce0b0857a390653decf49096feb4eb3266c20204ae04ec",
+  "input:snb/verzbanken.en.xlsx": "ff91654a7b0c2980b472b8f5ce1bd9067220167db9cdbc3b8aa5fbd7e1191b9f",
+  "input:snb/verzbankenkonzern.en.xlsx": "56a27a58cbb3a5011baf5014103db677808be964a79a43a3198748faa6dc68b1"
+ },
+ "git": "ea8bcc4",
+ "label": "pd_bias_floors",
+ "module": "financeos.experiments.pdpilot",
+ "network_seed": 1000000,
+ "networks": {
+  "acvp": "294a768ae3e0bb19d6a5995dc58692ea2f2ea7b275a6a7d8c499c75b9ff43833",
+  "draw_000": "7fef0c96364ddb61e0f0ededdea80f407d94180eaf4a2495f55117c5fb6a3a6e",
+  "draw_001": "d2a07021e8622dff520690e504a8d54316bec1d491a79cfec7aa9fcb3399031c",
+  "draw_002": "f0ad3d19b516aeef7b7e8656581f5837c698f2cc6df95541cf88aeebe1ff853e",
+  "draw_003": "d6d4dbc2a977226cf1b78e91e84d4e833bc7a04415bde5ed28b09538657f24f1",
+  "draw_004": "9fe2e8f8dc0ad7ea56c1cddebd1f74bd9a6edffda59a3b7e71e70d0fbc0f865d",
+  "draw_005": "3e1620c755b2c9d72aa6fb97c197441133278ced4adaa589fe75b83ed8202b6d",
+  "draw_006": "5f4e047946e85b455f1d0c6200cd5160f318817ce2e3dde6880d35104a71382a",
+  "draw_007": "8fdd23d842a77ee41bf982837af03fa5c63abeaad72fee54b647e9a307ff9534",
+  "draw_008": "e93eeb0997a8c4377fd27989f3ca654c7bea3d058e19eaff27e958a013f07fea",
+  "draw_009": "d39368e85699fcd2924d700fe3ceb046918dd44806428a3634c4b67363df47d8",
+  "draw_010": "4579677941cabfa196d8a9cc48ca12cacae66021372f473d6ed02a6e9cea7980",
+  "draw_011": "efae01f20f1fe96b597a8bab63e7b29e1222cb27c4c3f15e48c0d019e8c901b5",
+  "draw_012": "9d831e92e8ea944f94968cbc21eae0c5459eb7f3b491629691dce351ea4d6864",
+  "draw_013": "5d805ac233293f004659b2800e2beafc4b336759b132ebbc801624c30c526e5f",
+  "draw_014": "662613177094437a96e92e98d48a7313ad6aabe4cef80f19934a04acb8706b11",
+  "draw_015": "4fcf9b1f6ddef6524b2437260c888c63a8f91f12d78a40a76bd45506b3194b39",
+  "draw_016": "4c363c0cf668cb97b2f84a3bf39d1353cd6e30a89dcc2b265af7b053886fd72a",
+  "draw_017": "ddd86a3ed3274198e7af42eff8886755fd5badf66c2d6de1ea0fccd61a99eb8f",
+  "draw_018": "3000b5922a37f4650bd787dfde165fdaa1093c5b23befa23b917758a9738f165",
+  "draw_019": "84ec391e27a48635c53936b9624d314d023e06079fca83baf12e4ca6b827731b",
+  "greedy": "68acff2b6a9511e2603729a8be3513f20bf902e5d915545a981a150877ba1ee3",
+  "maxent": "a478edc6df0216f365b83dac49193c6e259f9e96903b58c5976af1414eb031de"
+ },
+ "numpy": "2.5.3",
+ "platform": "Linux-x86_64",
+ "python": "3.12.3",
+ "report": {
+  "figures": [
+   "q1_requirement_gap_reg_vs_econ.png"
+  ],
+  "git": "4858024-dirty",
+  "module": "financeos.experiments.pdreport",
+  "resamples": 999,
+  "seed": 4190000,
+  "tables": [
+   "q1_gap_main.csv",
+   "q1_gap_stress_corner.csv",
+   "q1_gap_stress_q9999.csv",
+   "q1_thresholds_main.csv",
+   "q1_thresholds_stress_corner.csv",
+   "q1_thresholds_stress_q9999.csv",
+   "q2_contrasts.csv",
+   "q2_threshold.csv",
+   "qc_containment.csv",
+   "rows_vs_parent.csv",
+   "what_if_rows.csv"
+  ]
+ },
+ "role": "exploratory",
+ "run_id": "pd_pilot_v2",
+ "runs": 3767400,
+ "runs_npz_sha256": "8b71e24cc4c03d79a601470fe89c98d0494e9d7bab1feeab6f70b4280d8e66d3",
+ "seeds": {
+  "count": 100,
+  "start": 4100000
+ },
+ "spec": "docs/01_SCIENCE_SPEC.md 2.2.10, 8.1; docs/06_PRODUCTS.md section 7; ADR-0052, ADR-0054, ADR-0056",
+ "started": "2026-10-07T15:50:05",
+ "wall_seconds": 10456.973773323,
+ "workers": 4
+}

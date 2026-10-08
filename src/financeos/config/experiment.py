@@ -39,13 +39,16 @@ class GridCell:
 
 @dataclass(frozen=True)
 class Variant:
-    """Robustness variant: model overrides (deep-merged on the experiment model) plus optional sweep."""
+    """Robustness variant: model overrides (deep-merged on the experiment model) plus optional sweep.
+    diagnostic_of: name of an earlier variant whose runs this variant's diagnostics are computed from (no runs
+    of its own; `experiments.pdpilot`, ADR-0060 pt 10), None for a variant that runs."""
 
     name: str
     overrides: dict[str, Any]
     sweep: Grid
     config: ModelConfig
     raw: dict[str, Any] = field(repr=False, compare=False)
+    diagnostic_of: str | None = None
 
 
 @dataclass(frozen=True)
@@ -354,12 +357,18 @@ def _parse_variants(value: Any, model_raw: dict[str, Any]) -> tuple[Variant, ...
         sweep = (
             _parse_grid(overrides.pop("sweep"), f"{where}.sweep") if "sweep" in overrides else {}
         )
+        parent = overrides.pop("diagnostic_of", None)
+        if parent is not None and (not isinstance(parent, str)
+                                   or parent not in {v.name for v in out if v.diagnostic_of is None}):
+            raise ConfigError(f"{where}: diagnostic_of must name an earlier variant that runs, "
+                              f"got {parent!r}")
         raw = deep_merge(model_raw, overrides)
         try:
             config = build(ModelConfig, raw)
         except ConfigError as exc:
             raise ConfigError(f"{where}: {exc}") from None
-        variant = Variant(name=name, overrides=overrides, sweep=sweep, config=config, raw=raw)
+        variant = Variant(name=name, overrides=overrides, sweep=sweep, config=config, raw=raw,
+                          diagnostic_of=parent)
         _expand(raw, sweep, f"{where} sweep cell")  # validate every sweep cell now
         out.append(variant)
     return tuple(out)

@@ -100,10 +100,13 @@ def test_base_matches_assumptions_file():
     assert cfg.channels.pd_bias is True
     assert dataclasses.asdict(pb.irb) == ap["irb"]
     assert (pb.irb.scaling_factor, pb.irb.pd_floor, pb.irb.corporate_maturity) == (1.0, 0.0005, 2.5)
-    assert pb.output_floor == ap["output_floor"] == 0.725
-    assert pb.mortgage_floor == ap["mortgage_floor"] == 0.725
-    assert dataclasses.asdict(pb.sa_risk_weight) == ap["sa_risk_weight"]
-    assert ap["sa_risk_weight"] == {"mortgage": None, "corporate": None}
+    assert pb.output_floor == ap["output_floor"] == "bank"  # ADR-0057 pt 3, ADR-0060 pt 6
+    assert pb.output_floor_default == ap["output_floor_default"] == 0.725
+    assert ap["output_floor_rows"] == [0.725]
+    assert pb.mortgage_floor == ap["mortgage_floor"] == 0.60
+    assert ap["mortgage_floor_rows"] == [0.65, 0.70, 0.725]
+    assert pb.requirement_view == ap["requirement_view"] == "total_requirement"
+    assert "sa_risk_weight" not in ap
     assert pb.systematic_shift == ap["systematic_shift"] == 0.0
     assert ap["systematic_shift_rows"] == [0.135, 0.498]
     assert pb.partial_ratio == ap["partial_ratio"] == 0.36
@@ -120,7 +123,9 @@ def test_base_matches_assumptions_file():
     ({"pd_bias": {"systematic_shift": 1.0}}, "systematic_shift"),
     ({"pd_bias": {"output_floor": 1.2}}, "output_floor"),
     ({"pd_bias": {"mortgage_floor": -0.1}}, "mortgage_floor"),
-    ({"pd_bias": {"sa_risk_weight": {"mortgage": 0.0}}}, "mortgage"),
+    ({"pd_bias": {"output_floor": "applied"}}, "output_floor"),
+    ({"pd_bias": {"output_floor_default": 1.5}}, "output_floor_default"),
+    ({"pd_bias": {"requirement_view": "buffer"}}, "requirement_view"),
     ({"pd_bias": {"irb": {"confidence": 1.0}}}, "confidence"),
     ({"pd_bias": {"irb": {"pd_floor": 1.0}}}, "pd_floor"),
     ({"pd_bias": {"irb": {"scaling_factor": 0.0}}}, "scaling_factor"),
