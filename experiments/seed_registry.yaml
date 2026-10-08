@@ -8,3 +8,4 @@ blocks:
   - {name: pilot_v2, role: pilot, start: 3000000, count: 50}          # pilot_v2.yaml stress rows, alpha 0 (ADR-0050)
   - {name: pd_pilot_v1, role: exploratory, start: 4000000, count: 50}     # pd_pilot_v1.yaml, PD-bias channel (ADR-0056)
   - {name: pd_pilot_v2, role: exploratory, start: 4100000, count: 100}    # pd_pilot_v2.yaml, floors + Q-C rows (ADR-0061)
+  - {name: pd_pilot_v3, role: exploratory, start: 4200000, count: 100}    # pd_pilot_v3.yaml, 30 banks (ADR-0086)
