@@ -1,0 +1,1430 @@
+source: 'SECO Arbeitslosenstatistik, annual average (Jahresdurchschnitt) registered unemployment rate by canton, as published by BFS table T 3.3.2.3 / je-d-03.03.02.03 ''Arbeitslose nach Kanton. Jahresdurchschnitt''
+  (Quelle: SECO - Arbeitslosenstatistik; (c) BFS 2026; embargo/release 2026-02-04). Fallback used because SECO''s December ''Die Lage auf dem Arbeitsmarkt'' PDFs for 2015-2024 are no longer served (old
+  seco.admin.ch DAM URLs return HTTP 502 after site migration; new SECO/arbeit.swiss pages list only 2025+), and the new-format December report (2025-12) has no canton annual-average column.'
+file:
+  url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36341046/master
+  local_path: data/raw/seco/bfs/je-d-03.03.02.03.xlsx
+  sha256: 34eb0d9bc5acea568642027aa8b32f812fc39e29bfc7b3f415f84bd4813981ca
+  bfs_dam_id: 36341046
+  order_nr: je-d-03.03.02.03
+value_semantics: value = raw rounded half-up to 1 decimal (SECO publishes rates to 1 decimal); raw = unrounded cell value in %.
+denominator_notes:
+- 2014 - 2016 Quoten in % (Zahl der Erwerbspersonen gemäss Pooling SE 2012-2014)
+- 2017 - 2019 Quoten in % (Zahl der Erwerbspersonen gemäss Pooling SE 2015-2017)
+- 2020 - 2022 Quoten in % (Zahl der Erwerbspersonen gemäss Pooling SE 2018-2020)
+- 2023 - 2025 Quoten in % (Zahl der Erwerbspersonen gemäss Pooling SE 2021-2023)
+break_note: Ab März 2018 wurde bei den regionalen Arbeitsvermittlungszentren (RAV) ein neues teilautomatisiertes Erfassungssystem eingeführt.
+cross_check_pdf:
+  url: https://www.seco.admin.ch/dam/de/sd-web/0zOP2k0fJrJj/2025-12_Die_Lage_auf_dem_Arbeitsmarkt_DE.pdf
+  local_path: data/raw/seco/2025/2025-12_Die_Lage_auf_dem_Arbeitsmarkt_DE.pdf
+  sha256: 1dabd410759a4c4304c8ef52d42b1e164766676d84d6081b545afda0668b8c52
+  note: 'SECO Dec-2025 report text p.5: ''gegenüber 2024 (2,4%)'' -> CH 2024 annual average 2.4; also 2025 canton annual averages JU 5,0 / GE 4,7 / NE 4,5 / AI 0,8 / OW 1,0 / UR 1,1 used to validate the
+    xlsx column mapping.'
+caveats:
+- 'Format deviation from spec: source is an xlsx, so cell_text/page are replaced by cell (A1 reference in sheet ''ab 2014'') and raw (exact stored float); the self-check re-reads every cell.'
+- 'This is the current SECO/BFS vintage (released 2026-02). Rates use one labour-force denominator per 3-year block applied retroactively, so some values may differ by 0.1 pp from the figure first printed
+  in that year''s December report (unverified: the original December PDFs could not be downloaded).'
+- 2022 LU raw 1.34995 sits on a rounding knife-edge (1.3 vs 1.4).
+- No year is missing; 2015-2024 all present for 26 cantons plus Total (CH).
+years:
+  2015:
+    sheet: ab 2014
+    column: G
+    column_label: 2015 / Quote
+    rates:
+      ZH:
+        value: 3.4
+        raw: 3.407870868175764
+        cell: G19
+        row_label: Zürich
+      BE:
+        value: 2.5
+        raw: 2.510634072308727
+        cell: G10
+        row_label: Bern
+      LU:
+        value: 2.0
+        raw: 1.9644310992597904
+        cell: G29
+        row_label: Luzern
+      UR:
+        value: 1.0
+        raw: 1.0366908965039805
+        cell: G30
+        row_label: Uri
+      SZ:
+        value: 1.6
+        raw: 1.5836261045459383
+        cell: G31
+        row_label: Schwyz
+      OW:
+        value: 0.9
+        raw: 0.886977345054668
+        cell: G32
+        row_label: Obwalden
+      NW:
+        value: 1.1
+        raw: 1.0572499104609197
+        cell: G33
+        row_label: Nidwalden
+      GL:
+        value: 2.1
+        raw: 2.1447274986685603
+        cell: G21
+        row_label: Glarus
+      ZG:
+        value: 2.2
+        raw: 2.2095475460122698
+        cell: G34
+        row_label: Zug
+      FR:
+        value: 2.8
+        raw: 2.7981512703929363
+        cell: G11
+        row_label: Freiburg
+      SO:
+        value: 2.6
+        raw: 2.633426725761925
+        cell: G12
+        row_label: Solothurn
+      BS:
+        value: 3.7
+        raw: 3.652644360133462
+        cell: G16
+        row_label: Basel-Stadt
+      BL:
+        value: 2.7
+        raw: 2.7477666297067542
+        cell: G17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 3.2
+        raw: 3.222418621734539
+        cell: G22
+        row_label: Schaffhausen
+      AR:
+        value: 1.9
+        raw: 1.8611691932392402
+        cell: G23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 1.0
+        raw: 1.0238121567326477
+        cell: G24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 2.4
+        raw: 2.3514967596668734
+        cell: G25
+        row_label: St. Gallen
+      GR:
+        value: 1.8
+        raw: 1.7604238508354813
+        cell: G26
+        row_label: Graubünden
+      AG:
+        value: 3.0
+        raw: 2.987986502676383
+        cell: G18
+        row_label: Aargau
+      TG:
+        value: 2.4
+        raw: 2.4003179699660495
+        cell: G27
+        row_label: Thurgau
+      TI:
+        value: 3.7
+        raw: 3.6851313635269527
+        cell: G35
+        row_label: Tessin
+      VD:
+        value: 4.7
+        raw: 4.67766899461515
+        cell: G6
+        row_label: Waadt
+      VS:
+        value: 4.0
+        raw: 4.037499616999111
+        cell: G7
+        row_label: Wallis
+      NE:
+        value: 5.3
+        raw: 5.317782468293915
+        cell: G13
+        row_label: Neuenburg
+      GE:
+        value: 5.6
+        raw: 5.550877267785192
+        cell: G8
+        row_label: Genf
+      JU:
+        value: 4.0
+        raw: 4.047443863091345
+        cell: G14
+        row_label: Jura
+    CH:
+      value: 3.2
+      raw: 3.1783144742998517
+      cell: G4
+      row_label: Total
+  2016:
+    sheet: ab 2014
+    column: I
+    column_label: '2016 / Quote '
+    rates:
+      ZH:
+        value: 3.7
+        raw: 3.663422621693293
+        cell: I19
+        row_label: Zürich
+      BE:
+        value: 2.7
+        raw: 2.7181429871442586
+        cell: I10
+        row_label: Bern
+      LU:
+        value: 2.1
+        raw: 2.062316534833173
+        cell: I29
+        row_label: Luzern
+      UR:
+        value: 1.0
+        raw: 1.046209761163032
+        cell: I30
+        row_label: Uri
+      SZ:
+        value: 1.8
+        raw: 1.7533953856215116
+        cell: I31
+        row_label: Schwyz
+      OW:
+        value: 1.0
+        raw: 1.0067114093959733
+        cell: I32
+        row_label: Obwalden
+      NW:
+        value: 1.1
+        raw: 1.1491996583739703
+        cell: I33
+        row_label: Nidwalden
+      GL:
+        value: 2.4
+        raw: 2.357757855494408
+        cell: I21
+        row_label: Glarus
+      ZG:
+        value: 2.4
+        raw: 2.363659155261916
+        cell: I34
+        row_label: Zug
+      FR:
+        value: 2.8
+        raw: 2.8265050854266462
+        cell: I11
+        row_label: Freiburg
+      SO:
+        value: 3.0
+        raw: 2.9556191872346935
+        cell: I12
+        row_label: Solothurn
+      BS:
+        value: 3.9
+        raw: 3.866813313959746
+        cell: I16
+        row_label: Basel-Stadt
+      BL:
+        value: 3.0
+        raw: 3.005133821925341
+        cell: I17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 3.3
+        raw: 3.300659596284223
+        cell: I22
+        row_label: Schaffhausen
+      AR:
+        value: 1.8
+        raw: 1.8225082767032585
+        cell: I23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 1.1
+        raw: 1.0892402963618268
+        cell: I24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 2.5
+        raw: 2.517091734865215
+        cell: I25
+        row_label: St. Gallen
+      GR:
+        value: 1.7
+        raw: 1.7102102919646205
+        cell: I26
+        row_label: Graubünden
+      AG:
+        value: 3.2
+        raw: 3.155558120193594
+        cell: I18
+        row_label: Aargau
+      TG:
+        value: 2.5
+        raw: 2.527605877115266
+        cell: I27
+        row_label: Thurgau
+      TI:
+        value: 3.5
+        raw: 3.507337538716781
+        cell: I35
+        row_label: Tessin
+      VD:
+        value: 4.7
+        raw: 4.721695942382436
+        cell: I6
+        row_label: Waadt
+      VS:
+        value: 3.9
+        raw: 3.9484519104084317
+        cell: I7
+        row_label: Wallis
+      NE:
+        value: 5.8
+        raw: 5.807400191228735
+        cell: I13
+        row_label: Neuenburg
+      GE:
+        value: 5.5
+        raw: 5.528030642192707
+        cell: I8
+        row_label: Genf
+      JU:
+        value: 4.6
+        raw: 4.61925913814403
+        cell: I14
+        row_label: Jura
+    CH:
+      value: 3.3
+      raw: 3.323141005539644
+      cell: I4
+      row_label: Total
+  2017:
+    sheet: ab 2014
+    column: K
+    column_label: 2017 / Quote
+    rates:
+      ZH:
+        value: 3.4
+        raw: 3.3976514473326387
+        cell: K19
+        row_label: Zürich
+      BE:
+        value: 2.5
+        raw: 2.5471075064236186
+        cell: K10
+        row_label: Bern
+      LU:
+        value: 1.8
+        raw: 1.8206664858449613
+        cell: K29
+        row_label: Luzern
+      UR:
+        value: 1.0
+        raw: 0.9740855693498867
+        cell: K30
+        row_label: Uri
+      SZ:
+        value: 1.7
+        raw: 1.738401403602283
+        cell: K31
+        row_label: Schwyz
+      OW:
+        value: 0.9
+        raw: 0.8720750756312898
+        cell: K32
+        row_label: Obwalden
+      NW:
+        value: 1.1
+        raw: 1.0928961748633879
+        cell: K33
+        row_label: Nidwalden
+      GL:
+        value: 2.1
+        raw: 2.08980812723426
+        cell: K21
+        row_label: Glarus
+      ZG:
+        value: 2.3
+        raw: 2.3333286030538685
+        cell: K34
+        row_label: Zug
+      FR:
+        value: 2.6
+        raw: 2.626286536877516
+        cell: K11
+        row_label: Freiburg
+      SO:
+        value: 2.7
+        raw: 2.738372749430509
+        cell: K12
+        row_label: Solothurn
+      BS:
+        value: 3.6
+        raw: 3.6037844129130434
+        cell: K16
+        row_label: Basel-Stadt
+      BL:
+        value: 2.9
+        raw: 2.871496927168103
+        cell: K17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 3.2
+        raw: 3.230383460436682
+        cell: K22
+        row_label: Schaffhausen
+      AR:
+        value: 1.8
+        raw: 1.7553806114404813
+        cell: K23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 1.0
+        raw: 0.9505951714616219
+        cell: K24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 2.3
+        raw: 2.3419829271168697
+        cell: K25
+        row_label: St. Gallen
+      GR:
+        value: 1.5
+        raw: 1.508356746632087
+        cell: K26
+        row_label: Graubünden
+      AG:
+        value: 3.0
+        raw: 3.036872667858956
+        cell: K18
+        row_label: Aargau
+      TG:
+        value: 2.2
+        raw: 2.186500092589004
+        cell: K27
+        row_label: Thurgau
+      TI:
+        value: 3.3
+        raw: 3.3106970042157124
+        cell: K35
+        row_label: Tessin
+      VD:
+        value: 4.3
+        raw: 4.315847754305444
+        cell: K6
+        row_label: Waadt
+      VS:
+        value: 3.5
+        raw: 3.4900755746530794
+        cell: K7
+        row_label: Wallis
+      NE:
+        value: 5.6
+        raw: 5.552633744414272
+        cell: K13
+        row_label: Neuenburg
+      GE:
+        value: 5.0
+        raw: 5.0123860062415755
+        cell: K8
+        row_label: Genf
+      JU:
+        value: 4.7
+        raw: 4.652302562270408
+        cell: K14
+        row_label: Jura
+    CH:
+      value: 3.1
+      raw: 3.0875574297362007
+      cell: K4
+      row_label: Total
+  2018:
+    sheet: ab 2014
+    column: M
+    column_label: 2018 / Quote
+    rates:
+      ZH:
+        value: 2.5
+        raw: 2.5436137271631205
+        cell: M19
+        row_label: Zürich
+      BE:
+        value: 1.9
+        raw: 1.8822746603992668
+        cell: M10
+        row_label: Bern
+      LU:
+        value: 1.7
+        raw: 1.714900139060502
+        cell: M29
+        row_label: Luzern
+      UR:
+        value: 0.8
+        raw: 0.7625817647844062
+        cell: M30
+        row_label: Uri
+      SZ:
+        value: 1.3
+        raw: 1.3495606339899728
+        cell: M31
+        row_label: Schwyz
+      OW:
+        value: 0.7
+        raw: 0.694187195159599
+        cell: M32
+        row_label: Obwalden
+      NW:
+        value: 1.0
+        raw: 0.9760878613337616
+        cell: M33
+        row_label: Nidwalden
+      GL:
+        value: 1.7
+        raw: 1.6597359013642679
+        cell: M21
+        row_label: Glarus
+      ZG:
+        value: 2.1
+        raw: 2.108049043537492
+        cell: M34
+        row_label: Zug
+      FR:
+        value: 2.6
+        raw: 2.5722558370476434
+        cell: M11
+        row_label: Freiburg
+      SO:
+        value: 2.2
+        raw: 2.2243363684060222
+        cell: M12
+        row_label: Solothurn
+      BS:
+        value: 3.3
+        raw: 3.251554807571405
+        cell: M16
+        row_label: Basel-Stadt
+      BL:
+        value: 2.2
+        raw: 2.2423112498554723
+        cell: M17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 3.2
+        raw: 3.150127871345299
+        cell: M22
+        row_label: Schaffhausen
+      AR:
+        value: 1.5
+        raw: 1.4937743652876307
+        cell: M23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 1.0
+        raw: 0.9823127728646591
+        cell: M24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 2.0
+        raw: 1.9766203695432343
+        cell: M25
+        row_label: St. Gallen
+      GR:
+        value: 1.3
+        raw: 1.3290048747688656
+        cell: M26
+        row_label: Graubünden
+      AG:
+        value: 2.6
+        raw: 2.579298315338589
+        cell: M18
+        row_label: Aargau
+      TG:
+        value: 2.0
+        raw: 2.000353130154303
+        cell: M27
+        row_label: Thurgau
+      TI:
+        value: 2.9
+        raw: 2.893507024564068
+        cell: M35
+        row_label: Tessin
+      VD:
+        value: 3.6
+        raw: 3.627834681215138
+        cell: M6
+        row_label: Waadt
+      VS:
+        value: 3.0
+        raw: 3.0185043053462484
+        cell: M7
+        row_label: Wallis
+      NE:
+        value: 4.5
+        raw: 4.543177809500295
+        cell: M13
+        row_label: Neuenburg
+      GE:
+        value: 4.3
+        raw: 4.304069707039907
+        cell: M8
+        row_label: Genf
+      JU:
+        value: 3.8
+        raw: 3.7550040765474755
+        cell: M14
+        row_label: Jura
+    CH:
+      value: 2.5
+      raw: 2.5474662611534047
+      cell: M4
+      row_label: Total
+  2019:
+    sheet: ab 2014
+    column: O
+    column_label: 2019 / Quote
+    rates:
+      ZH:
+        value: 2.1
+        raw: 2.12751274459741
+        cell: O19
+        row_label: Zürich
+      BE:
+        value: 1.8
+        raw: 1.78456470740792
+        cell: O10
+        row_label: Bern
+      LU:
+        value: 1.6
+        raw: 1.6217976416255
+        cell: O29
+        row_label: Luzern
+      UR:
+        value: 1.1
+        raw: 1.06168354577264
+        cell: O30
+        row_label: Uri
+      SZ:
+        value: 1.1
+        raw: 1.10832045346232
+        cell: O31
+        row_label: Schwyz
+      OW:
+        value: 0.7
+        raw: 0.721960603795456
+        cell: O32
+        row_label: Obwalden
+      NW:
+        value: 0.8
+        raw: 0.834764420394018
+        cell: O33
+        row_label: Nidwalden
+      GL:
+        value: 1.4
+        raw: 1.37154957957439
+        cell: O21
+        row_label: Glarus
+      ZG:
+        value: 1.9
+        raw: 1.93764911686754
+        cell: O34
+        row_label: Zug
+      FR:
+        value: 2.5
+        raw: 2.46280355655735
+        cell: O11
+        row_label: Freiburg
+      SO:
+        value: 1.9
+        raw: 1.8775493027858
+        cell: O12
+        row_label: Solothurn
+      BS:
+        value: 3.0
+        raw: 2.97832843119968
+        cell: O16
+        row_label: Basel-Stadt
+      BL:
+        value: 1.9
+        raw: 1.85259338020739
+        cell: O17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 2.9
+        raw: 2.88442722586955
+        cell: O22
+        row_label: Schaffhausen
+      AR:
+        value: 1.6
+        raw: 1.57478048441336
+        cell: O23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 1.1
+        raw: 1.07285815362552
+        cell: O24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 1.8
+        raw: 1.83550587827355
+        cell: O25
+        row_label: St. Gallen
+      GR:
+        value: 1.1
+        raw: 1.14529828998115
+        cell: O26
+        row_label: Graubünden
+      AG:
+        value: 2.5
+        raw: 2.47146199389709
+        cell: O18
+        row_label: Aargau
+      TG:
+        value: 1.9
+        raw: 1.89102399630968
+        cell: O27
+        row_label: Thurgau
+      TI:
+        value: 2.8
+        raw: 2.7882125159908
+        cell: O35
+        row_label: Tessin
+      VD:
+        value: 3.4
+        raw: 3.40255577123857
+        cell: O6
+        row_label: Waadt
+      VS:
+        value: 2.7
+        raw: 2.71770797712835
+        cell: O7
+        row_label: Wallis
+      NE:
+        value: 3.5
+        raw: 3.50726517761929
+        cell: O13
+        row_label: Neuenburg
+      GE:
+        value: 3.9
+        raw: 3.94803940886447
+        cell: O8
+        row_label: Genf
+      JU:
+        value: 3.4
+        raw: 3.41395829612653
+        cell: O14
+        row_label: Jura
+    CH:
+      value: 2.3
+      raw: 2.3065096708264
+      cell: O4
+      row_label: Total
+  2020:
+    sheet: ab 2014
+    column: Q
+    column_label: 2020 / Quote
+    rates:
+      ZH:
+        value: 3.0
+        raw: 3.02712334231651
+        cell: Q19
+        row_label: Zürich
+      BE:
+        value: 2.5
+        raw: 2.52506070368775
+        cell: Q10
+        row_label: Bern
+      LU:
+        value: 2.3
+        raw: 2.26280056037779
+        cell: Q29
+        row_label: Luzern
+      UR:
+        value: 1.5
+        raw: 1.47510944454849
+        cell: Q30
+        row_label: Uri
+      SZ:
+        value: 1.5
+        raw: 1.48321369872865
+        cell: Q31
+        row_label: Schwyz
+      OW:
+        value: 1.2
+        raw: 1.23433291897832
+        cell: Q32
+        row_label: Obwalden
+      NW:
+        value: 1.5
+        raw: 1.45922120079984
+        cell: Q33
+        row_label: Nidwalden
+      GL:
+        value: 2.1
+        raw: 2.14868556392244
+        cell: Q21
+        row_label: Glarus
+      ZG:
+        value: 2.5
+        raw: 2.54038041644255
+        cell: Q34
+        row_label: Zug
+      FR:
+        value: 3.3
+        raw: 3.32127409122176
+        cell: Q11
+        row_label: Freiburg
+      SO:
+        value: 2.9
+        raw: 2.88805621552167
+        cell: Q12
+        row_label: Solothurn
+      BS:
+        value: 3.9
+        raw: 3.92362276119196
+        cell: Q16
+        row_label: Basel-Stadt
+      BL:
+        value: 2.6
+        raw: 2.55366866165424
+        cell: Q17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 3.6
+        raw: 3.61761715890318
+        cell: Q22
+        row_label: Schaffhausen
+      AR:
+        value: 2.2
+        raw: 2.15078453809216
+        cell: Q23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 1.1
+        raw: 1.1178894162999
+        cell: Q24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 2.6
+        raw: 2.5762470301433
+        cell: Q25
+        row_label: St. Gallen
+      GR:
+        value: 2.0
+        raw: 1.99253800847118
+        cell: Q26
+        row_label: Graubünden
+      AG:
+        value: 3.4
+        raw: 3.38098394253653
+        cell: Q18
+        row_label: Aargau
+      TG:
+        value: 2.5
+        raw: 2.54062660947395
+        cell: Q27
+        row_label: Thurgau
+      TI:
+        value: 3.7
+        raw: 3.70433524553676
+        cell: Q35
+        row_label: Tessin
+      VD:
+        value: 4.5
+        raw: 4.53504411852645
+        cell: Q6
+        row_label: Waadt
+      VS:
+        value: 3.8
+        raw: 3.77416373491903
+        cell: Q7
+        row_label: Wallis
+      NE:
+        value: 4.8
+        raw: 4.80939803722757
+        cell: Q13
+        row_label: Neuenburg
+      GE:
+        value: 4.9
+        raw: 4.90073370588458
+        cell: Q8
+        row_label: Genf
+      JU:
+        value: 4.7
+        raw: 4.7293712053479
+        cell: Q14
+        row_label: Jura
+    CH:
+      value: 3.2
+      raw: 3.1697111363775
+      cell: Q4
+      row_label: Total
+  2021:
+    sheet: ab 2014
+    column: S
+    column_label: 2021 / Quote
+    rates:
+      ZH:
+        value: 2.9
+        raw: 2.8812183582388
+        cell: S19
+        row_label: Zürich
+      BE:
+        value: 2.4
+        raw: 2.41321589410613
+        cell: S10
+        row_label: Bern
+      LU:
+        value: 2.1
+        raw: 2.06840575109493
+        cell: S29
+        row_label: Luzern
+      UR:
+        value: 1.2
+        raw: 1.16049423533964
+        cell: S30
+        row_label: Uri
+      SZ:
+        value: 1.2
+        raw: 1.2444452488803
+        cell: S31
+        row_label: Schwyz
+      OW:
+        value: 1.0
+        raw: 1.02304370943641
+        cell: S32
+        row_label: Obwalden
+      NW:
+        value: 1.3
+        raw: 1.34660138274569
+        cell: S33
+        row_label: Nidwalden
+      GL:
+        value: 2.0
+        raw: 2.04549687212323
+        cell: S21
+        row_label: Glarus
+      ZG:
+        value: 2.5
+        raw: 2.45586329777954
+        cell: S34
+        row_label: Zug
+      FR:
+        value: 3.0
+        raw: 3.03767566094782
+        cell: S11
+        row_label: Freiburg
+      SO:
+        value: 2.9
+        raw: 2.93072801010495
+        cell: S12
+        row_label: Solothurn
+      BS:
+        value: 3.9
+        raw: 3.86133124835026
+        cell: S16
+        row_label: Basel-Stadt
+      BL:
+        value: 2.5
+        raw: 2.4963813841227
+        cell: S17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 3.3
+        raw: 3.30633962747465
+        cell: S22
+        row_label: Schaffhausen
+      AR:
+        value: 1.9
+        raw: 1.8650828882867
+        cell: S23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 0.8
+        raw: 0.773110807664447
+        cell: S24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 2.4
+        raw: 2.4003004287481
+        cell: S25
+        row_label: St. Gallen
+      GR:
+        value: 1.6
+        raw: 1.55050104335229
+        cell: S26
+        row_label: Graubünden
+      AG:
+        value: 3.4
+        raw: 3.43122631771349
+        cell: S18
+        row_label: Aargau
+      TG:
+        value: 2.4
+        raw: 2.44505682902748
+        cell: S27
+        row_label: Thurgau
+      TI:
+        value: 3.2
+        raw: 3.24078245794913
+        cell: S35
+        row_label: Tessin
+      VD:
+        value: 4.1
+        raw: 4.09940625138211
+        cell: S6
+        row_label: Waadt
+      VS:
+        value: 3.3
+        raw: 3.26277300430958
+        cell: S7
+        row_label: Wallis
+      NE:
+        value: 4.4
+        raw: 4.36531800165974
+        cell: S13
+        row_label: Neuenburg
+      GE:
+        value: 5.0
+        raw: 4.98359140235512
+        cell: S8
+        row_label: Genf
+      JU:
+        value: 4.9
+        raw: 4.90329920779876
+        cell: S14
+        row_label: Jura
+    CH:
+      value: 3.0
+      raw: 2.99340137204677
+      cell: S4
+      row_label: Total
+  2022:
+    sheet: ab 2014
+    column: U
+    column_label: 2022 / Quote
+    rates:
+      ZH:
+        value: 1.8
+        raw: 1.837112338850922
+        cell: U19
+        row_label: Zürich
+      BE:
+        value: 1.7
+        raw: 1.654463564177179
+        cell: U10
+        row_label: Bern
+      LU:
+        value: 1.3
+        raw: 1.3499538771154114
+        cell: U29
+        row_label: Luzern
+        rounding_near_tie: true
+      UR:
+        value: 0.8
+        raw: 0.8303424725894409
+        cell: U30
+        row_label: Uri
+      SZ:
+        value: 0.8
+        raw: 0.8000269485814245
+        cell: U31
+        row_label: Schwyz
+      OW:
+        value: 0.6
+        raw: 0.624157646569747
+        cell: U32
+        row_label: Obwalden
+      NW:
+        value: 0.8
+        raw: 0.7835022924749145
+        cell: U33
+        row_label: Nidwalden
+      GL:
+        value: 1.3
+        raw: 1.3365029823441035
+        cell: U21
+        row_label: Glarus
+      ZG:
+        value: 1.7
+        raw: 1.7322448211366372
+        cell: U34
+        row_label: Zug
+      FR:
+        value: 2.3
+        raw: 2.289841020574575
+        cell: U11
+        row_label: Freiburg
+      SO:
+        value: 2.2
+        raw: 2.213157766632822
+        cell: U12
+        row_label: Solothurn
+      BS:
+        value: 3.0
+        raw: 3.0486538953823703
+        cell: U16
+        row_label: Basel-Stadt
+      BL:
+        value: 1.9
+        raw: 1.8903662673328219
+        cell: U17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 2.5
+        raw: 2.5073107513030086
+        cell: U22
+        row_label: Schaffhausen
+      AR:
+        value: 1.3
+        raw: 1.2886129584329178
+        cell: U23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 0.5
+        raw: 0.47923266214192506
+        cell: U24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 1.7
+        raw: 1.6803246488640875
+        cell: U25
+        row_label: St. Gallen
+      GR:
+        value: 1.0
+        raw: 0.9962302494604284
+        cell: U26
+        row_label: Graubünden
+      AG:
+        value: 2.5
+        raw: 2.53421396019588
+        cell: U18
+        row_label: Aargau
+      TG:
+        value: 2.0
+        raw: 1.9506106777505348
+        cell: U27
+        row_label: Thurgau
+      TI:
+        value: 2.6
+        raw: 2.6398339763807246
+        cell: U35
+        row_label: Tessin
+      VD:
+        value: 3.3
+        raw: 3.2568417325199417
+        cell: U6
+        row_label: Waadt
+      VS:
+        value: 2.3
+        raw: 2.3305453977534047
+        cell: U7
+        row_label: Wallis
+      NE:
+        value: 3.0
+        raw: 3.031108790068757
+        cell: U13
+        row_label: Neuenburg
+      GE:
+        value: 3.9
+        raw: 3.904122945538724
+        cell: U8
+        row_label: Genf
+      JU:
+        value: 3.7
+        raw: 3.7441621240939296
+        cell: U14
+        row_label: Jura
+    CH:
+      value: 2.2
+      raw: 2.166000756634707
+      cell: U4
+      row_label: Total
+  2023:
+    sheet: ab 2014
+    column: W
+    column_label: 2023 / Quote
+    rates:
+      ZH:
+        value: 1.7
+        raw: 1.69163457181153
+        cell: W19
+        row_label: Zürich
+      BE:
+        value: 1.4
+        raw: 1.40497925718767
+        cell: W10
+        row_label: Bern
+      LU:
+        value: 1.2
+        raw: 1.19582152614031
+        cell: W29
+        row_label: Luzern
+      UR:
+        value: 0.8
+        raw: 0.767572119294101
+        cell: W30
+        row_label: Uri
+      SZ:
+        value: 0.8
+        raw: 0.756657461632988
+        cell: W31
+        row_label: Schwyz
+      OW:
+        value: 0.6
+        raw: 0.585849290078235
+        cell: W32
+        row_label: Obwalden
+      NW:
+        value: 0.7
+        raw: 0.667634895424508
+        cell: W33
+        row_label: Nidwalden
+      GL:
+        value: 1.3
+        raw: 1.30014962669792
+        cell: W21
+        row_label: Glarus
+      ZG:
+        value: 1.6
+        raw: 1.62899020765146
+        cell: W34
+        row_label: Zug
+      FR:
+        value: 2.0
+        raw: 2.02539532858452
+        cell: W11
+        row_label: Freiburg
+      SO:
+        value: 2.0
+        raw: 1.95386398009841
+        cell: W12
+        row_label: Solothurn
+      BS:
+        value: 3.0
+        raw: 2.9947684184925
+        cell: W16
+        row_label: Basel-Stadt
+      BL:
+        value: 1.8
+        raw: 1.78328064123357
+        cell: W17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 2.4
+        raw: 2.44471609760161
+        cell: W22
+        row_label: Schaffhausen
+      AR:
+        value: 1.2
+        raw: 1.15253665566852
+        cell: W23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 0.5
+        raw: 0.50880206113372
+        cell: W24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 1.5
+        raw: 1.49145021669656
+        cell: W25
+        row_label: St. Gallen
+      GR:
+        value: 0.9
+        raw: 0.941447271512018
+        cell: W26
+        row_label: Graubünden
+      AG:
+        value: 2.2
+        raw: 2.16076770646642
+        cell: W18
+        row_label: Aargau
+      TG:
+        value: 1.8
+        raw: 1.7889255586013
+        cell: W27
+        row_label: Thurgau
+      TI:
+        value: 2.4
+        raw: 2.40442581723881
+        cell: W35
+        row_label: Tessin
+      VD:
+        value: 3.2
+        raw: 3.18194304816225
+        cell: W6
+        row_label: Waadt
+      VS:
+        value: 2.2
+        raw: 2.20120829122826
+        cell: W7
+        row_label: Wallis
+      NE:
+        value: 2.6
+        raw: 2.63323211830939
+        cell: W13
+        row_label: Neuenburg
+      GE:
+        value: 3.7
+        raw: 3.70605676855764
+        cell: W8
+        row_label: Genf
+      JU:
+        value: 3.5
+        raw: 3.45545449639423
+        cell: W14
+        row_label: Jura
+    CH:
+      value: 2.0
+      raw: 1.98288267024621
+      cell: W4
+      row_label: Total
+  2024:
+    sheet: ab 2014
+    column: Y
+    column_label: 2024 / Quote
+    rates:
+      ZH:
+        value: 2.1
+        raw: 2.11672366163568
+        cell: Y19
+        row_label: Zürich
+      BE:
+        value: 1.7
+        raw: 1.7491841184394
+        cell: Y10
+        row_label: Bern
+      LU:
+        value: 1.5
+        raw: 1.5390630217656
+        cell: Y29
+        row_label: Luzern
+      UR:
+        value: 1.0
+        raw: 1.02059921171627
+        cell: Y30
+        row_label: Uri
+      SZ:
+        value: 1.0
+        raw: 0.977000292600015
+        cell: Y31
+        row_label: Schwyz
+      OW:
+        value: 0.8
+        raw: 0.759448778710114
+        cell: Y32
+        row_label: Obwalden
+      NW:
+        value: 0.9
+        raw: 0.852042114523617
+        cell: Y33
+        row_label: Nidwalden
+      GL:
+        value: 1.3
+        raw: 1.33512441197751
+        cell: Y21
+        row_label: Glarus
+      ZG:
+        value: 2.0
+        raw: 2.04303717272412
+        cell: Y34
+        row_label: Zug
+      FR:
+        value: 2.3
+        raw: 2.27492322323929
+        cell: Y11
+        row_label: Freiburg
+      SO:
+        value: 2.4
+        raw: 2.3968030474314
+        cell: Y12
+        row_label: Solothurn
+      BS:
+        value: 3.7
+        raw: 3.73130865881303
+        cell: Y16
+        row_label: Basel-Stadt
+      BL:
+        value: 2.2
+        raw: 2.20801179717479
+        cell: Y17
+        row_label: 'Basel-Landschaft '
+      SH:
+        value: 2.6
+        raw: 2.631056875686
+        cell: Y22
+        row_label: Schaffhausen
+      AR:
+        value: 1.4
+        raw: 1.37290748851864
+        cell: Y23
+        row_label: Appenzell A. Rh.
+      AI:
+        value: 0.6
+        raw: 0.587909095373591
+        cell: Y24
+        row_label: Appenzell I. Rh.
+      SG:
+        value: 1.8
+        raw: 1.75079985498896
+        cell: Y25
+        row_label: St. Gallen
+      GR:
+        value: 1.0
+        raw: 1.04669656142506
+        cell: Y26
+        row_label: Graubünden
+      AG:
+        value: 2.6
+        raw: 2.59791551527564
+        cell: Y18
+        row_label: Aargau
+      TG:
+        value: 2.1
+        raw: 2.11898059365544
+        cell: Y27
+        row_label: Thurgau
+      TI:
+        value: 2.6
+        raw: 2.64928395566046
+        cell: Y35
+        row_label: Tessin
+      VD:
+        value: 3.8
+        raw: 3.75366039412835
+        cell: Y6
+        row_label: Waadt
+      VS:
+        value: 2.7
+        raw: 2.65069592701085
+        cell: Y7
+        row_label: Wallis
+      NE:
+        value: 3.5
+        raw: 3.54209726184
+        cell: Y13
+        row_label: Neuenburg
+      GE:
+        value: 4.2
+        raw: 4.22530690342289
+        cell: Y8
+        row_label: Genf
+      JU:
+        value: 4.2
+        raw: 4.17639502610475
+        cell: Y14
+        row_label: Jura
+    CH:
+      value: 2.4
+      raw: 2.38623656301186
+      cell: Y4
+      row_label: Total

@@ -1,0 +1,828 @@
+# Rating-model sharing per bank (R1, ADR-0087, G153), 31.12.2025 reports of the 30 banks of sample 2025_v2.
+# What each bank states about its credit rating / PD model and any shared calibration data pool, with document, page
+# (1-based PDF page index) and verbatim quote fragments (each an exact substring of `pdftotext -f N -l N -layout`;
+# 179 of 179 found by an independent script, 2026-10-08). "not stated" is never read as "own". Provider names appear
+# only as the source of public statements; sharing a model is not a finding about risk (ADR-0087, Neutrality).
+# Summary: 13 of 30 banks state RSN Risk Solution Network AG as rating-system or PD-data provider (8 name
+# CreditMaster); 3 IRB banks use own models; 1 group model; 1 shared vendor not named; 12 not stated. No bank states
+# AI / machine learning in rating or PD models. Shares of the sample: `scripts/model_network_shares.py`.
+banks:
+  bcv:
+    rating_model:
+      provider: own
+      system: internal IRB-F rating models (BCV)
+      segments: 'all clients (IRB-F scopes: BCV staff, private banking, individuals, SME, large corporates, banks, Vaud municipalities)'
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 65
+      quote:
+      - base sur les outils (modèles de notation) développés par
+      - les secteurs responsables du développement des modèles
+      - tions, les modèles de rating répondent aux exigences des
+      - approches Internal Rating Based (IRB) de l’Accord de Bâle
+      meaning: Rating models are developed by the bank's own model-development units and meet IRB requirements.
+    - doc: ar
+      page: 137
+      quote:
+      - ont reçu l’homologation IRB pour le calcul des exigences en
+      - brés sur la base d’un historique de données de plus de dix
+      - ans comprenant des périodes de stress pour la Banque.
+      meaning: Internal models are IRB-approved and calibrated on a data history of more than ten years incl. stress periods for the Bank.
+    - doc: p3
+      page: 27
+      quote:
+      - Le système de notation du risque de défaut se compose d’un ensemble de modèles de rating. Dans
+      - • PME (plusieurs scores statistiques de probabilité de défaut, suivant la nature de la clientèle et les
+      - L’ensemble de ces modèles, à l’exception du modèle de rating des banques, produit une estimation de
+      - la probabilité de défaut sans utilisation de notations externes.
+      meaning: List of IRB rating models by population; PDs estimated without external ratings except the bank model.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: F-IRB since 2009. Calibration data source described only as a >10-year data history; whether it is purely internal or pooled is not stated. AI mentioned only in a board-member CV (ar p102), not for credit.
+  bekb:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: CreditMaster
+      segments: business and corporate clients (Geschäfts- und Firmenkunden)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 125
+      quote:
+      - Geschäfts- und Firmenkunden werden zur Ratingermittlung dem Ratingprozess
+      - durch das System CreditMaster (RSN Risk Solution Network AG) unterzogen. Dazu werden je
+      - nach Branche und Grösse des Unternehmens unterschiedliche Ratingmodelle eingesetzt.
+      meaning: Business/corporate clients are rated with CreditMaster (RSN); different models by industry and size.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: AI appears only as a general risk driver / AI-project risk assessment (ar p131-132), not linked to credit rating.
+  bkb:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: CreditMaster
+      segments: 'commercial clients (four client-group rating tools: corporate, SME/trade, real-estate companies); natural persons use own internal PDs'
+      shared_pd_data_pool: true
+    evidence:
+    - doc: ar
+      page: 185
+      quote:
+      - Die Bonität der kommerziellen Kunden wird durch das Ratingsystem CreditMaster der Firma RSN Risk Solution Network AG
+      meaning: Creditworthiness of commercial clients is determined with RSN's CreditMaster.
+    - doc: ar
+      page: 186
+      quote:
+      - verwendet. Es bestehen vier kundengruppenspezifische Ratingtools für Unternehmenskunden, Gewerbekunden und Immobilienge-
+      - lichkeiten und Verlustquoten, die im RSN-Verbund erarbeitet wurden, falls diese vorhanden sind. Für natürliche Personen hat die Ab-
+      - teilung Risikokontrolle des Stammhauses die Ausfallwahrscheinlichkeiten aus internen Ausfallzeitreihen selbst bestimmt.
+      meaning: Portfolio model uses PDs and LGDs developed within the RSN network (RSN-Verbund); PDs for natural persons are derived in-house from internal default time series.
+    - doc: ar
+      page: 189
+      quote:
+      - Modelle, wie das Ratingmodell der RSN Risk Solution Network AG oder das hedonische Modell zur Bewertung von selbstbewohn-
+      - tem Wohneigentum von Wüest Partner, werden wenn möglich auf die Validierungen abgestützt, die von diesen Dritten veranlasst
+      meaning: RSN rating model is a third-party model; validation relies where possible on validations commissioned by RSN.
+    - doc: ar
+      page: 169
+      quote:
+      - RSN Risk Solution Network AG, Zürich
+      - Kreditrisikomanagement (Rating-Ermittlung)
+      meaning: 'Outsourcing list: RSN provides credit risk management (rating determination).'
+    - doc: ar
+      page: 107
+      quote:
+      - nalbank eine strategische Beteiligung von 33,3 % an der RSN
+      - (Risk Solution Network AG), Zürich sowie von 20 % an der Pick-
+      meaning: BKB holds a strategic 33.3% stake in RSN.
+    - doc: ar
+      page: 135
+      quote:
+      - Christoph Auchli
+      - • Seit 2021 Präsident des Verwaltungsrats der Risk Solution
+      meaning: BKB's CFO / deputy CEO chairs the RSN board since 2021.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: shareholder and user
+    notes: 'Also board seat: BKB CFO Christoph Auchli is chairman of the RSN board (ar p135). Group entities: BKB and Bank Cler. AI/ML mentioned only as general technology risk/opportunity (ar p31), not for credit.'
+  lukb:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: CreditMaster
+      segments: 'companies obliged to keep accounts (five rating systems: large/small companies by production vs trade/services, real-estate companies)'
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 52
+      quote:
+      - Buchführungspflichtige Unternehmen werden zusätzlich einem Ratingprozess durch das System CreditMaster (RSN
+      - Risk Solution Network AG) unterzogen.
+      - Es stehen fünf Ratingsysteme zur Verfügung, für grosse
+      - Dienstleistung) und eines für Immobiliengesellschaften.
+      meaning: Companies with bookkeeping obligation are rated with CreditMaster (RSN); five rating systems.
+    - doc: ar
+      page: 69
+      quote:
+      - Nach Equity-Methode erfasste Beteiligungen
+      - RSN Risk Solution Network AG
+      - '33.3'
+      meaning: RSN is an equity-method participation (33.3%).
+    - doc: ar
+      page: 158
+      quote:
+      - Beat Hodel
+      - Verwaltungsrat-Vizepräsident RSN Risk Solution Network AG, Zürich
+      meaning: LUKB executive Beat Hodel is vice-chairman of the RSN board.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: shareholder and user
+    notes: Also board seat (vice-chair, Beat Hodel; he leaves the LUKB executive board end Feb 2026 per ar p158). No statement on pooled PD data.
+  migros:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: corporate clients (Bonitätsrating); private mortgage clients via collateral rating (Deckungsrating)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 25
+      quote:
+      - Die Migros Bank verfügt über ein Bonitätsratingmodell, das den Kreditentscheid massgebend
+      - Im Firmenkundengeschäft werden die Bonitätsratings jähr-
+      meaning: Bank has a creditworthiness rating model; provider not named.
+    - doc: ar
+      page: 15
+      quote:
+      - mithilfe einer umfassenden schweizweiten Datenbasis und basiert auf einem zwölfstufigen
+      meaning: PDs are estimated using a comprehensive Switzerland-wide data base and a 12-level rating system.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: PD estimation uses a 'schweizweite Datenbasis' (Switzerland-wide data base); source/owner of that data base and whether it is pooled across banks is not stated.
+  postfinance:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: no client rating model described (credit exposure mainly financial investments and account overdrafts)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 63
+      quote:
+      - Die Ausfallrate zur Berechnung des erwarteten Verlusts wird anhand
+      - historischer Daten zum Wechsel in Stufe 2 bzw. 3 ermittelt.
+      - Ausfallrisiko von ausstehenden Anleihen bzw. deren Kreditrating berechnet.
+      meaning: ECL default rates for private/business accounts from historical stage-transition data; banks via bond credit ratings.
+    - doc: ar
+      page: 69
+      quote:
+      - Die Vorgaben zu den Gegenparteilimiten stützen sich auf öffentlich zugängliche Ratingeinstufungen
+      - anerkannter Ratingagenturen oder befähigter Banken sowie auf interne Limitensysteme.
+      meaning: Counterparty limits rely on external agency ratings and internal limit systems.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: No internal client rating model or vendor named. AI mentioned only in general business context (ar p34).
+  raiffeisen:
+    rating_model:
+      provider: own (group-wide, Raiffeisen Schweiz)
+      system: PK-Rating, KMU-Rating, RO-Rating, Retail-LGD (IRB-F)
+      segments: private clients, SME, income-producing real estate, retail
+      shared_pd_data_pool: false
+    evidence:
+    - doc: p3
+      page: 35
+      quote:
+      - Raiffeisen verwendet die IRB-konformen internen Modelle zur Berechnung der regulatorischen
+      - für die Portfolios Privatkunden (PK-Rating), Firmenkunden (KMU-Rating),
+      - Renditeobjekte (RO-Rating) sowie Retail-Positionen (Retail-LGD).
+      - nehmen. Es besteht aus verschiedenen Submodellen, welche sich nach Grösse und Branche
+      meaning: IRB-compliant internal models PK-, KMU-, RO-Rating and Retail-LGD.
+    - doc: p3
+      page: 36
+      quote:
+      - Modell-Entwickler ist die Abteilung Quantitative Risk Modelling im Bereich Risk
+      - Bei intern entwickelten Modellen basieren Kennzahlenselektion, Parameterschätzung und Kalibrie-
+      - rung auf internen Ausfallzeitreihen, die situativ mit zusätzlichen externen Daten ergänzt werden.
+      meaning: Models developed in-house (Quantitative Risk Modelling); calibration on internal default time series, situationally supplemented with external data.
+    - doc: ar
+      page: 41
+      quote:
+      - hat die Raiffeisen Gruppe eine umfassende Ratingsystem-Governance um-
+      - internen Ratingsystems innerhalb der Gruppe so zu regeln, dass Qualität und
+      meaning: Internal rating system governed group-wide across the Raiffeisen Group.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: Group-wide models shared within the Raiffeisen Group (cooperative banks), not with outside banks. 'False' for shared pool means calibration is on internal (group) default series; the nature of the 'zusätzliche externe Daten' is not stated. p3 also mentions validation rules for third-party models generically (p36). AI mentioned only as industry trend (ar p24).
+  sgkb:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: corporate and SME clients (Firmen- und Gewerbekunden); private clients via six-level risk-stage model; public entities via Fedafin ratings
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 54
+      quote:
+      - kunden besteht ein Ratingsystem,
+      - das anhand eines mathematisch-statistischen Modells die
+      - Ausfallwahrscheinlichkeit der Gegenpartei misst. Die Me-
+      - verwendeten Einstufungen an und umfasst zehn Klassen.
+      meaning: Corporate/SME rating system based on a mathematical-statistical model; provider not named.
+    - doc: ar
+      page: 55
+      quote:
+      - anhand eines sechsstufigen Risikostufenmodells beurteilt,
+      - der FINMA anerkannte Ratingunternehmen Fedafin AG für
+      - alle Gemeinden in der Region und die Kantone ein Rating.
+      meaning: 'Private clients: six-level risk-stage model; municipalities/cantons rated by Fedafin AG.'
+    - doc: ar
+      page: 51
+      quote:
+      - work AG, Zürich (RSN; Anteil 33.3 %), und an der BES Holding
+      meaning: SGKB holds 33.3% of RSN (equity method).
+    - doc: ar
+      page: 24
+      quote:
+      - René Walser
+      - RSN Risk Solution Network AG, Zürich (VR-Mitglied)
+      meaning: SGKB executive René Walser sits on the RSN board on behalf of SGKB.
+    - doc: ar
+      page: 25
+      quote:
+      - 2004 Geschäftsführer der RSN Risk Solution Network AG, einer
+      - führenden Outsourcing-Plattform für das Kreditrisikomanage-
+      meaning: CEO Christian Schmid was previously (from 2004) managing director of RSN.
+    - doc: p3
+      page: 4
+      quote:
+      - RSN Risk Solution Network AG, Zürich (33.3 %, Einbezug mit Equity-Methode)
+      meaning: Pillar 3 consolidation scope confirms 33.3% RSN stake.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: shareholder
+    notes: Also board seat (René Walser). SGKB does NOT state in these documents that it uses CreditMaster; the corporate rating model's provider is not named. Do not infer RSN usage.
+  ubs_ch:
+    rating_model:
+      provider: UBS Group (group-wide)
+      system: Internal UBS rating scale; UBS Group IFRS ECL approach
+      segments: all exposures (group framework)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 11
+      quote:
+      - chosen to apply the IFRS Accounting Standards ECL approach that is applied in the UBS Group AG consolidated financial
+      meaning: UBS Switzerland applies the UBS Group ECL approach.
+    - doc: ar
+      page: 12
+      quote:
+      - UBS applies a single definition of default for credit risk management purposes, regulatory reporting and ECL, with a
+      meaning: Group-wide default definition.
+    - doc: ar
+      page: 26
+      quote:
+      - Internal UBS rating
+      meaning: Exposures shown by internal UBS rating.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: Only the standalone ar.pdf is in the sample; model details are referred to the UBS Group Annual Report (not in sample). Provider = group-wide UBS framework; development/calibration data not described here.
+  zkb:
+    rating_model:
+      provider: own
+      system: segment-specific statistical rating models (Banken-, Kommerz-, Privatkunden-, Immobilien-Rating-Modell), F-IRB
+      segments: private, corporate (SME & key accounts), real estate, banks
+      shared_pd_data_pool: false
+    evidence:
+    - doc: ar
+      page: 181
+      quote:
+      - Ratingmodelle zur Anwendung. Die Ratingverfahren für Private, Firmen und Banken verbinden
+      - statistische Verfahren mit langjähriger praktischer Erfahrung im Kreditgeschäft und berücksich-
+      meaning: Segment-specific rating models for private, corporate and bank clients.
+    - doc: ar
+      page: 183
+      quote:
+      - Die Zuordnung von Ratings zu Ausfallwahrscheinlichkeiten erfolgt bankintern auf Basis
+      - einer 19er-Skala.
+      meaning: Rating-to-PD mapping is bank-internal on a 19-grade scale.
+    - doc: p3
+      page: 55
+      quote:
+      - Ratingmodelle kalibriert anhand von internen Ausfall-
+      - raten. Stressperioden werden mit höherer Gewichtung
+      meaning: Rating models calibrated on internal default rates.
+    - doc: p3
+      page: 93
+      quote:
+      - 'Die für IRB-Zwecke verwendeten Ratingmodelle sind:'
+      - Das Kommerz-Rating-Modell wird für KMU & KAM Kunden verwendet
+      - Das Privatkunden-Rating-Modell wird für private Immobilienfinanzierungen
+      - ein Shadow Rating Approach verwendet, bei dem als Zieldaten Agentur-
+      meaning: List of the four IRB rating models; bank model uses shadow-rating approach on agency ratings.
+    - doc: p3
+      page: 92
+      quote:
+      - Der Modell-Owner trägt die fachliche Verantwortung für die Entwicklung und Weiter-
+      meaning: Models are developed under internal model ownership.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: F-IRB approved by FINMA (decision 8 Jan 2018). AI mentioned only for sales-process efficiency and regulation (ar p56, p60), not for credit rating.
+  akb:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: all credits (Rating-System)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 37
+      quote:
+      - Zur Messung und Steuerung des Ausfallrisikos stuft die Bank
+      - ihre Kredite in einem Rating-System ein. Das System dient
+      meaning: Bank uses a rating system; provider not named.
+    - doc: p3
+      page: 5
+      quote:
+      - Der IRB (Internal Rating Based)–Ansatz wird nicht angewendet.
+      meaning: AKB is not an IRB bank.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: AI mentioned for information retrieval, governance and fraud (ar p48, p106, p108), not for credit decisions.
+  valiant:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: Creditmaster
+      segments: private individuals and corporate clients (client rating)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 130
+      quote:
+      - Client credit ratings are calculated by means of a client-specific rating model that is used to
+      - estimate clients’ probability of default. Valiant uses the Creditmaster client rating system
+      - developed by RSN Risk Solution Network AG. For private individuals, the key factor is income,
+      - while for corporate clients factors such as profitability, the debt/equity ratio and liquidity are
+      meaning: Valiant uses RSN's Creditmaster for client ratings / PD for private and corporate clients.
+    ai_ml_statement:
+      found: true
+      evidence:
+      - doc: ar
+        page: 128
+        quote:
+        - Valiant also uses specific AI-based applications, for example to identify and combat fraud in
+        - digital payment services or tools from external service providers used to evaluate financed
+        - property. An in-house review process must be completed before Al-based applications are
+        meaning: AI used for fraud detection and via external tools to value financed property (collateral); no statement on AI in rating/PD.
+    rsn_role: user
+    notes: AI statement is credit-adjacent (collateral valuation), not about the rating model itself.
+  blkb:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: Creditmaster
+      segments: 'borrowers (PD and rating grade per borrower; context: commercial loans)'
+      shared_pd_data_pool: true
+    evidence:
+    - doc: ar
+      page: 86
+      quote:
+      - work (RSN) AG zusammen. Das Netzwerk aus über 25 Ban-
+      - Kreditrisiko-Know-how und bietet den Mitgliedern moderne
+      - Modelle zur Quantifizierung von Kreditrisiken. Zudem ver-
+      - fügt dieses Netzwerk über einen der grössten Datenpools mit
+      - Informationen zu Geschäftsabschlüssen von kleineren und
+      - mittleren Unternehmen in der Schweiz. Die BLKB verwendet
+      - das von der RSN angebotene Creditmaster-Tool, welches,
+      - litativen Faktoren, eine Ausfallwahrscheinlichkeit sowie eine
+      - klassen G1 bis G10 mit denjenigen internationaler Rating-
+      - agenturen wie Standard & Poor’s oder Moody’s kalibriert.
+      meaning: BLKB uses RSN's Creditmaster; RSN network of 25+ banks offers members models and has one of the largest SME financial-statement data pools; classes G1-G10 calibrated to S&P/Moody's.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: Shared = true because the bank states the network offers members common models and holds a shared SME data pool; it does not explicitly say its PDs are estimated on that pool (classes are stated as calibrated to S&P/Moody's). AI governance mentioned (ar p23, p34), not for credit.
+  gkb:
+    rating_model:
+      provider: RSN Risk Solution Network AG (cooperation; PD calibration data)
+      system: null
+      segments: trade and corporate clients (Gewerbe- und Firmenkunden); micro exposures and private clients get pool ratings
+      shared_pd_data_pool: true
+    evidence:
+    - doc: ar
+      page: 35
+      quote:
+      - beitet eng mit der RSN Risk Solution Network AG zusammen. Das Netzwerk aus über 25 Banken för-
+      - Mitgliedern moderne Instrumente und Modelle zur Quantifizierung von Kreditrisiken. Zudem verfügt
+      - dieses Netzwerk über den grössten Datenpool mit Informationen zu Geschäftsabschlüssen von KMU
+      - Das Ratingsystem teilt Gewerbe- und Firmenkunden in zehn Bonitätsklassen ein und berücksichtigt
+      - die anhand statistischer Datenreihen aus dem Datenpool der RSN Risk Solution Network AG peri-
+      - odisch kalibriert wird.
+      meaning: GKB cooperates with RSN; PD per rating class is periodically calibrated on statistical series from the RSN data pool.
+    - doc: ar
+      page: 87
+      quote:
+      - Kleinstengagements und Privatkunden erhalten kein individuelles Rating, sondern werden einem
+      - Poolrating zugewiesen.
+      meaning: Micro exposures and private clients get a pool rating, not an individual rating.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: System name (CreditMaster) is NOT stated; the bank says it cooperates with RSN and calibrates PDs on the RSN data pool. Bank counterparties use a bank-internal rating procedure (ar p36). AI governance/directive (ar p156-160), not linked to credit.
+  tkb:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: null
+      segments: business clients (Geschäftskunden)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 93
+      quote:
+      - Die Bonitätsbeurteilung von Geschäftskunden basiert
+      - auf dem Ratingsystem der Firma Risk Solution Net
+      - work AG. Das Gegenparteienrating repräsentiert die
+      - scheinlichkeit der in 10 Klassen eingeteilten Kunden.
+      meaning: Business-client creditworthiness assessment based on RSN's rating system; 10 classes.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: System named only as 'Ratingsystem der Firma Risk Solution Network AG' (CreditMaster not named). AI mentioned for training/efficiency (ar p26, p32), not credit.
+  bcge:
+    rating_model:
+      provider: not named (shared vendor system)
+      system: null
+      segments: credit borrowers (main expert system, 10 grades A+ to E-)
+      shared_pd_data_pool: true
+    evidence:
+    - doc: ar
+      page: 79
+      quote:
+      - Le principal système expert de cotation attribue des ratings aux preneurs de crédits (10 nota-
+      - par un système dédié et utilisé en commun par une douzaine de banques cantonales et d’autres
+      - instituts d’envergure.
+      meaning: Rating models are supplied by a dedicated system used jointly by about a dozen cantonal banks and other institutions.
+    - doc: p3
+      page: 19
+      quote:
+      - dédié et utilisé en commun par une douzaine de banques cantonales et d’autres instituts d’envergure.
+      meaning: Same statement in Pillar 3.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: Shared model stated, but the provider is not named (RSN is NOT named; do not infer). 'Risk Scoring Client (RSC)' on ar p84 is a compliance/AML client-risk scoring, not credit PD. AI used in investment-universe selection (ar p7), not credit.
+  bcf:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: CreditMaster
+      segments: private clients, corporate clients (SME and large), real-estate professionals
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 60
+      quote:
+      - systèmes experts de notation de rating de contrepartie utilisés
+      - par la Banque sont fournis par la société RSN Risk Solution
+      - entreprise (PME et grandes entreprises) et clientèle des profes-
+      meaning: Counterparty rating expert systems are supplied by RSN; segments private, corporate (SME/large), real-estate professionals.
+    - doc: ar
+      page: 62
+      quote:
+      - La Banque applique le système expert
+      - de rating CreditMaster de RSN Risk Solution Network AG.
+      meaning: Bank applies RSN's CreditMaster expert rating system.
+    - doc: ar
+      page: 54
+      quote:
+      - et de pricing de crédit auprès de RSN Risk Solution Network
+      meaning: Rating analysis, financial analysis and credit pricing models outsourced to RSN.
+    - doc: ar
+      page: 83
+      quote:
+      - systèmes IT Finnova et CreditMaster
+      meaning: Auditor tested IT general controls on Finnova and CreditMaster.
+    - doc: p3
+      page: 18
+      quote:
+      - de rating CreditMaster de RSN Risk Solution Network AG.
+      meaning: Pillar 3 confirms CreditMaster use.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: ''
+  szkb:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: all counterparties in lending (15 rating classes)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 52
+      quote:
+      - alle Gegenparteien im Kreditgeschäft nach ihrer Qualität
+      - mit einem etablierten Ratingsystem bewertet und in Bo-
+      meaning: All lending counterparties rated with an 'established rating system'; provider not named.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: ''
+  bcvs:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: all credits (12 rating classes)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 66
+      quote:
+      - évalue les crédits selon un système de ratings permettant de catégoriser
+      meaning: Bank uses a rating system; provider not named.
+    - doc: ar
+      page: 70
+      quote:
+      - '- Composante statistique basée sur l’historique du portefeuille de crédit'
+      meaning: Inherent-risk provisioning model uses a statistical component based on the bank's own portfolio history.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: The internal model on ar p70 is the provisioning model, not the rating model.
+  bancastato:
+    rating_model:
+      provider: not stated
+      system: modello di rating (10 classes)
+      segments: mortgage and commercial clients (individual and corporate)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 47
+      quote:
+      - o aziendale, un modello di rating. Il modello di rating permette
+      - previste, la clientela e di attribuire ad ogni controparte una
+      - probabilità di insolvenza.
+      meaning: BancaStato uses a rating model assigning a PD to each counterparty; provider not named.
+    - doc: p3
+      page: 20
+      quote:
+      - I rischi di credito sono inoltre sorvegliati attraverso un sistema di rating interno.
+      meaning: Credit risks monitored via an 'internal rating system'.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: '''sistema di rating interno'' = internal rating system; whether self-developed or vendor-supplied is not stated. AI committee mentioned (ar p19), not tied to credit decisions.'
+  zugerkb:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: all credit clients
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 35
+      quote:
+      - Die Zuger Kantonalbank verwendet zehn Rating-Klassen, wobei jede Klasse einer festen
+      - Ausfallwahrscheinlichkeit zugeordnet wird. Die Rating-Systematik basiert auf mathema-
+      - tisch-statistischen Modellen, die den Kreditentscheid unterstützen.
+      - wird das Rating grundsätzlich auf alle Kreditkunden.
+      meaning: Ten rating classes with fixed PDs; mathematical-statistical models; applied to all credit clients.
+    - doc: ar
+      page: 39
+      quote:
+      - scheinlichkeit auf Basis historischer Daten pro Rating-Klasse)
+      meaning: Expected-loss provisioning uses PD based on historical data per rating class (data source not stated).
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: AI only as a strategic/operational risk topic (ar p17, p34).
+  bcn:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: null
+      segments: all clients (11 classes)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 58
+      quote:
+      - un système de notation comprenant onze catégories pour
+      - l’ensemble de la clientèle.
+      - contreparties utilisés par la banque sont fournis par la société
+      - RSN Risk Solution Network AG.
+      - fournis par la société RSN Risk Solution Network AG. Afin de
+      meaning: Rating expert systems for all clients and the PD/LGD data used for inherent-risk provisions are supplied by RSN.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: System name not stated (CreditMaster not named). PD and loss-rate data are supplied by RSN; whether these are pooled across banks is not stated.
+  shkb:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: CreditMaster
+      segments: corporate clients (Firmenkundschaft)
+      shared_pd_data_pool: true
+    evidence:
+    - doc: ar
+      page: 37
+      quote:
+      - schiedene Instrumente und Prozesse genutzt. Das interne
+      - Rating-Modell «CreditMaster», das von RSN (Risk Solution
+      - Network AG) entwickelt wurde und derzeit bei 22 Kanto-
+      - nalbanken im Einsatz ist, unterstützt den Rating-Prozess für
+      - Firmenkundschaft systemtechnisch. Die Schaffhauser Kan-
+      - tonalbank ist eine von über 30 RSN-Banken, die zusam-
+      - men einen statistisch relevanten Datenpool zur Pflege und
+      - Weiterentwicklung der eingesetzten Ratingmodelle einge-
+      meaning: CreditMaster (developed by RSN, used by 22 cantonal banks) supports corporate rating; SHKB is one of 30+ RSN banks that jointly built a statistically relevant data pool for maintaining the rating models.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: Strongest explicit shared-data-pool statement in the sample (with glkb, gkb, bkb).
+  baloise:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: all counterparties (12 rating classes, system-generated)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 10
+      quote:
+      - Jede einzelne Gegenpartei erhält ein Rating. Die Kunden
+      - sind in zwölf Ratingklassen eingeteilt, die generell
+      - systemautomatisch in den Kreditvorlagen ermittelt
+      meaning: Each counterparty gets a system-generated rating in 12 classes; provider not named.
+    - doc: ar
+      page: 10
+      quote:
+      - Loss-Berechnungen gemäss IFRS 9, welche die Bank für
+      - den konsolidierten IFRS-Abschluss der Helvetia Baloise
+      meaning: Minimum provisioning level oriented on IFRS 9 ECL computed for the group (Helvetia Baloise Group) accounts.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: Only ar.pdf available. Group IFRS 9 ECL link is for provisioning, not the rating model.
+  glkb:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: CreditMaster
+      segments: all clients with a credit exposure
+      shared_pd_data_pool: true
+    evidence:
+    - doc: ar
+      page: 55
+      quote:
+      - Bonitätsbeurteilung erfolgt mit dem
+      - CreditMaster ® der Risk Solution Network AG
+      - (RSN). Dabei werden sämtliche Kunden der Bank mit einem
+      - Kreditengagement einheitlich in zehn Klassen eingeteilt. Für
+      - die jährliche Validierung und Kalibrierung verfügt RSN über
+      - mehrere Tausend qualitätsgesicherte Ausfallinformationen der
+      - beteiligten Banken.
+      meaning: All clients rated with CreditMaster; RSN validates/calibrates annually using several thousand quality-assured default observations from the participating banks.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: ''
+  urkb:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: corporate clients (Firmenkunden)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 37
+      quote:
+      - Mittels Ratingsystem gewährleistet die Bank eine risikoadäquate
+      - Umsetzung der Kreditpolitik bei Firmenkunden.
+      meaning: Rating system for corporate clients; provider not named.
+    - doc: ar
+      page: 32
+      quote:
+      - Ratingklassen sowie entsprechenden Ausfallwahrscheinlichkeiten
+      meaning: Provisions based on rating classes and associated PDs (source not stated).
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: ''
+  bcj:
+    rating_model:
+      provider: RSN Risk Solution Network AG (PD and LGD data)
+      system: null
+      segments: clients (11-category rating system)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 72
+      quote:
+      - Les données de probabilité de défaut et les taux de pertes sont fournis par
+      - la société RSN (Risk Solution Network AG).
+      meaning: PD data and loss rates are supplied by RSN.
+    - doc: ar
+      page: 66
+      quote:
+      - clients selon un système de rating comprenant 11 catégories.
+      - perte correspondant au type de couverture fournis par RSN (Risk Solution
+      meaning: 11-category rating system; historical PD per class and loss rate supplied by RSN.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: Only ar.pdf. The provider of the rating system itself is not named; RSN is named only as supplier of PD/LGD data. Pooled nature not stated.
+  regiobank_so:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: all receivables from clients (13 rating classes)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 16
+      quote:
+      - Mit einem Rating-System gewährleistet die Bank eine risiko-
+      - stellt. Das Rating-System umfasst dreizehn Stufen.
+      - Die Bestimmung der Ausfallwahrscheinlichkeit basiert
+      - auf statistisch ausgewerteten, historischen Fällen und stellt
+      meaning: 13-level rating system; PD based on statistically evaluated historical cases (source not stated).
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: Only ar.pdf. KI applications being tested for efficiency (ar p9), not credit-specific.
+  alpha_rheintal:
+    rating_model:
+      provider: not stated
+      system: null
+      segments: credits (13 rating classes)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 27
+      quote:
+      - Mit einem Rating-System gewährleistet die Bank eine adäquate Risikobeurtei-
+      - Kredite in dreizehn Rating-Klassen ein.
+      meaning: 13-class rating system; provider not named.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: null
+    notes: IT outsourced via ESPRIT Netzwerk AG (ar p27); nothing on rating vendor.
+  zlb:
+    rating_model:
+      provider: RSN Risk Solution Network AG
+      system: CreditMaster
+      segments: all credit positions (private and corporate clients, 12 grades)
+      shared_pd_data_pool: not stated
+    evidence:
+    - doc: ar
+      page: 31
+      quote:
+      - Sämtliche Kreditpositio-
+      - nen bewerten wir mit dem von der Risk Solution Network
+      - AG, Zürich entwickelten Kunden-Rating-System «Credit
+      - Master». Dieses ermöglicht, Schuldner nach Risikokatego-
+      - Stufen, wobei wir für Privatkunden und für Firmenkunden
+      meaning: All credit positions rated with RSN-developed client rating system 'Credit Master'.
+    ai_ml_statement:
+      found: false
+      evidence: []
+    rsn_role: user
+    notes: ''
+meta:
+  read: '2026-10-08'
+  method: 'pdftotext -layout over data/raw/banks/2025/<id>/{ar,p3}.pdf; page-aware grep for RSN/CreditMaster/rating/PD/data-pool/IRB/AI terms (DE/FR/IT/EN); relevant pages read in full; quotes are verbatim line fragments of `pdftotext -f N -l N -layout` output (N = 1-based PDF page). No inference: provider/system/shared pool set only where the bank states it. shared_pd_data_pool=true when the bank states that the model or its calibration/default data pool is shared across banks; false when it states calibration on internal data. ai_ml_statement.found=true only when AI/ML is linked to the credit process (decision, scoring, rating, collateral valuation); generic AI mentions are in notes.'
+  sample: data/external/banks/samples/2025_v2.yaml (30 banks)
+meta:
+  read: '2026-10-08'
+  method: 'pdftotext -layout over data/raw/banks/2025/<id>/{ar,p3}.pdf; page-aware grep for RSN/CreditMaster/rating/PD/data-pool/IRB/AI terms (DE/FR/IT/EN); relevant pages read in full; quotes are verbatim line fragments of `pdftotext -f N -l N -layout` output (N = 1-based PDF page). No inference: provider/system/shared pool set only where the bank states it. shared_pd_data_pool=true when the bank states that the model or its calibration/default data pool is shared across banks; false when it states calibration on internal data. ai_ml_statement.found=true only when AI/ML is linked to the credit process (decision, scoring, rating, collateral valuation); generic AI mentions are in notes.'
+  sample: data/external/banks/samples/2025_v2.yaml (30 banks)

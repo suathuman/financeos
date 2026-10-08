@@ -572,6 +572,33 @@
   `pd_bias.requirement_numerator` (main `regulatory_capital`, row `book_equity` = pd_pilot_v2, pinned in its
   config). Build check row 3 / row 4 = row 7 passes for all 30 banks; at the data no bank is below r_i any more
   (book equity: one); losses unchanged (tested).
+- 2026-10-08 local (no credit): **research programme (ADR-0087) and R1 model-sharing map (G153)**. Suat's goal:
+  researchers should want to take the project up and develop it. Found in the banks' own 2025 reports: 13 of the 30
+  sample banks state one shared provider (RSN Risk Solution Network AG) as their corporate / SME rating system or PD
+  data source, several with a common default-data pool; 3 IRB banks state own models; no bank states AI / ML in
+  rating or PD models. `model_network_2025.yaml` (179 quote fragments page-checked); shares by
+  `scripts/model_network_shares.py` (13 banks: 20.2% of sample total assets, 38.3% of the cantonal and regional
+  sample banks' due-from-customers). Lines R1-R4 (map, model-error comovement from CR9 / EBA Pillar 3 Data Hub,
+  engine on the observed network, research platform): G153-G156.
+- 2026-10-08 local (no credit): **R2 design (ADR-0088) and synthetic power check**: `financeos.empirics.comovement`
+  (two-way residuals, excess within-group correlation, within-category permutation test) and `scripts/r2_power.py`
+  (`docs/results/r2_power/`): on panels of the Arm A size the test holds its level (0.045) and detects an extra
+  group factor of 0.15 / 0.20 of the variance with probability 0.72 / 0.93 (10% missing cells: 0.68 / 0.85), before
+  regional confounding. Historical annual reports 2015-2024 located and checked for 278 of 300 bank-years (PDFs in
+  the git-ignored raw folder).
+- 2026-10-08 local (no credit): **R2 Arm A loss panel** `data/external/banks/history/loss_panel_2015_2024.yaml`: credit-loss
+  line, due from customers and mortgage loans for 30 banks x 2015-2024 from each year's annual report (url + sha256,
+  page, verbatim cell); 843 cells found on their pages by an independent script; 281 of 300 bank-years with a loss
+  value; scope breaks (2 banks) and restatements noted. Not analysed: the canton x year controls of ADR-0088 come
+  first.
+- 2026-10-08 local (no credit): **R2 Arm A result (ADR-0090, run once; `docs/results/r2a_v1/`)**: no excess
+  credit-loss comovement within the 13 banks that state the shared rating-model provider, relative to the other 17,
+  after year and bank effects and home-canton unemployment (SECO via BFS): main Delta -0.016, one-sided p 0.60;
+  rows (a)-(e) Delta -0.026 .. 0.008, p 0.37 .. 0.65; leave-one-out -0.041 .. 0.015. Reading (ADR-0090 pt 7): no excess
+  comovement detected at the power of `docs/results/r2_power/` (synthetic: about 0.6 at 0.10 of the variance). Caveats:
+  2016-2024 was a decade of very low credit losses; membership is the 2025 statement applied backwards (dilutes
+  towards 0). For the research question this is evidence that, in Swiss data so far, sharing a rating model has not
+  shown up as correlated losses; whether it would in a credit downturn is what the engine (R3) is for.
 - 2026-10-08 local (no credit): **corporate floor row (ADR-0085, G134 partly)**: field `corporate_floor_adj` (ZKB
   5,457 = CMS2 a - CR6 over corporate classes; Raiffeisen / BCV not identified: Raiffeisen's 5a fits an
   all-mortgage floor at an effective 70% within 8 CHF mn) and Q-C row `pd_bias.corporate_floor: data` (floor binds

@@ -2,6 +2,13 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- R2 Arm A (ADR-0090): `financeos.empirics.arm_a`, `scripts/r2a_analysis.py`, canton unemployment data (SECO via
+  BFS); result `docs/results/r2a_v1/`: no excess loss comovement in the shared-model group (p 0.60).
+- Data: historical credit-loss panel 2015-2024 for the 30 banks (ADR-0088 Arm A, G154), page-checked.
+- R2 Arm A test (`financeos.empirics.comovement`) and synthetic power check (`scripts/r2_power.py`,
+  `docs/results/r2_power/`), ADR-0088 pt 4.
+- Research programme (ADR-0087): R1 data `model_network_2025.yaml` (rating-model sharing per bank, page-checked
+  quotes), `scripts/model_network_shares.py`; gaps G153-G156.
 - Corporate sectoral-floor row (ADR-0085, G134 partly): bank field `corporate_floor_adj`, config
   `pd_bias.corporate_floor` (main none, row data), `floored_rwa(corporate_floor_adj=)`; spec 2.2.5.
 - Requirement-view numerator on regulatory capital (ADR-0084, G136 closed): bank field `regulatory_capital`,
