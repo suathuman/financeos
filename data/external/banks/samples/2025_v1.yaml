@@ -1,0 +1,4 @@
+# Bank sample 2025_v1 (ADR-0081): the 10 largest domestically focused banks of ADR-0012. Every result up to and
+# including pd_pilot_v2 was computed on this sample. Default of `data.build.build`.
+year: 2025
+banks: [bcv, bekb, bkb, lukb, migros, postfinance, raiffeisen, sgkb, ubs_ch, zkb]

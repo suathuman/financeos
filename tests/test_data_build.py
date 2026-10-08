@@ -39,7 +39,8 @@ def parent_2025() -> dict[tuple[str, ...], float]:
 def test_schema_columns_and_rows(built: B.BankBuild) -> None:
     t = built.table
     assert tuple(t.columns) == B.COLUMNS
-    assert (t.node_type == "bank").sum() == len(list(BANKS.glob("*.yaml"))) == 10
+    v1 = yaml.safe_load(B.sample_path(B.DEFAULT_SAMPLE).read_text())["banks"]
+    assert sorted(t.loc[t.node_type == "bank", "bank_id"]) == sorted(v1) and len(v1) == 10  # ADR-0081
     assert list(t.loc[t.node_type == "rest_of_system", "snb_category"]) == CODES
     assert list(t.loc[t.node_type == "bank", "bank_id"]) == sorted(t.loc[t.node_type == "bank", "bank_id"])
     for f in B.VALUE_FIELDS:
@@ -67,7 +68,8 @@ def test_field_status_and_imputed_fields(built: B.BankBuild) -> None:
 def test_bank_values_come_from_verified_extracts(built: B.BankBuild, banks_dir: Path) -> None:
     verified = load_verified(banks_dir)
     banks = built.table[built.table.node_type == "bank"].set_index("bank_id")
-    for b, vals in verified.items():
+    for b in banks.index:
+        vals = verified[b]
         for field, (src, _, _) in B.SNB_BACKED.items():
             assert banks.loc[b, field] == vals[src], (b, field)
         for field, src in B.BANK_ONLY.items():
@@ -238,7 +240,7 @@ def test_unit_conversion_and_unverified_fields(tmp_path: Path) -> None:
     # Synthetic bank mapped to an existing SNB-list entry (cantonal, ZH) only to satisfy the list check.
     _write_bank(banks, "synth", "cantonal", "212'345'612", "CHF 1000", {"mortgage_loans": "fail"})
     lst = _snb_list(tmp_path, {"synth": {"uid": "CHE-108.954.607", "snb_name": "Zürcher Kantonalbank"}})
-    out = B.build(banks, SNB, lst)
+    out = B.build(banks, SNB, lst, sample=None)  # every extract of the directory (ADR-0081)
     row = out.table.set_index("bank_id").loc["synth"]
     assert row.total_assets == pytest.approx(212345.612)  # CHF 1000 -> CHF mn
     assert row.cet1_ratio == pytest.approx(0.1494)  # % -> decimal
@@ -260,7 +262,7 @@ def test_snb_list_category_mismatch_is_rejected(tmp_path: Path) -> None:
     _write_bank(banks, "synth", "big", "1'000", "CHF mn")
     lst = _snb_list(tmp_path, {"synth": {"uid": "CHE-108.954.607", "snb_name": "Zürcher Kantonalbank"}})
     with pytest.raises(B.BuildError, match="SNB list"):
-        B.build(banks, SNB, lst)
+        B.build(banks, SNB, lst, sample=None)
 
 
 def test_write_outputs_round_trip(built: B.BankBuild, tmp_path: Path) -> None:
@@ -487,3 +489,47 @@ def test_floor_file_inconsistency_fails_the_build(tmp_path: Path, banks_dir: Pat
     (tmp_path / "g.yaml").write_text(yaml.safe_dump(bad))
     with pytest.raises(B.BuildError, match="bcv"):
         B.build(banks_dir, SNB, SNB_LIST, irb_floor=tmp_path / "g.yaml")
+
+
+# ---------- named samples (ADR-0081) ----------
+
+# bank-table digest of main 9a057f2, before the switch
+V1_DIGEST = "5739e2dbe43b6b9daa3e27c5896cbf4360e744a43e8799f74c0d508877a3f149"
+
+
+def test_sample_v1_is_the_default_and_unchanged(built: B.BankBuild) -> None:
+    assert B.table_digest(built.table) == V1_DIGEST
+    assert "banks/samples/2025_v1.yaml" in built.inputs
+
+
+def test_sample_v2_builds_and_reports_negative_rest(banks_dir: Path) -> None:
+    bb = B.build(banks_dir, SNB, SNB_LIST, sample="2025_v2")
+    t = bb.table
+    assert (t.node_type == "bank").sum() == 30
+    assert set(t.loc[t.node_type == "bank", "bank_id"]) >= {"valiant", "baloise", "zlb"}
+    rest = t[t.node_type == "rest_of_system"].set_index("bank_id")
+    negative = {b for b in rest.index for f in B.VALUE_FIELDS if rest.loc[b, f] < -0.05}
+    # G152: with 21 of the cantonal banks in v2 the group-scope sample banks exceed the SNB parent-company
+    # aggregate of the category; reported here, not clipped (ADR-0081 consequences). The raiffeisen equity
+    # residual (-94.8) is the v1 one.
+    assert negative == {"rest_cantonal", "rest_raiffeisen"}
+
+
+def test_unknown_sample_and_unlisted_bank_are_rejected(banks_dir: Path, tmp_path: Path) -> None:
+    with pytest.raises(B.BuildError, match="unknown bank sample"):
+        B.build(banks_dir, SNB, SNB_LIST, sample="2025_v9")
+    bad = tmp_path / "s.yaml"
+    bad.write_text(yaml.safe_dump({"year": 2025, "banks": ["zkb", "nobank"]}), encoding="utf-8")
+    with pytest.raises(B.BuildError, match="without a verified extract"):
+        B.build(banks_dir, SNB, SNB_LIST, sample=bad)
+
+
+def test_scope_uid_allows_structural_zero_only_for_its_group(banks_dir: Path, tmp_path: Path) -> None:
+    """Valiant: the SNB's highest group entity is the extract's consolidation scope, so the parent pair is a
+    structural zero; without `scope_uid` the build asks for a cited related-party note (ADR-0023)."""
+    lst = yaml.safe_load(SNB_LIST.read_text(encoding="utf-8"))
+    del lst["banks"]["valiant"]["scope_uid"]
+    path = tmp_path / "snb_list.yaml"
+    path.write_text(yaml.safe_dump(lst, allow_unicode=True), encoding="utf-8")
+    with pytest.raises(B.BuildError, match="valiant: the SNB list shows a highest group entity"):
+        B.build(banks_dir, SNB, path, sample="2025_v2")

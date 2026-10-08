@@ -2,6 +2,9 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Sample switch (ADR-0081): 20 banks merged into the committed bank files, named samples 2025_v1 (default,
+  unchanged) / 2025_v2 (30 banks; rest node "cantonal banks" negative, G152), `build(sample=)`, SNB-list
+  `scope_uid`. Data: `regulatory_capital_2025.yaml` (G136), BCV OV1 line 26 (G135 closed).
 - Pillar 3 disclosure layer (ADR-0082, G133 partly closed): `financeos.data.pillar3`, `scripts/pillar3_checks.py`,
   `tests/test_pillar3.py`; cross-table checks of KM1 and OV1 totals for sample and staged banks (all pass).
 - ADR-0060 (cloud, 2026-10-07): floors in both views (ADR-0057) and the requirement view (ADR-0058) implemented.

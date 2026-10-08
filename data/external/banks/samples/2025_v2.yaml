@@ -1,0 +1,6 @@
+# Bank sample 2025_v2 (ADR-0081): 2025_v1 plus the 20 banks of ADR-0080 (15 largest cantonal / regional banks not in
+# v1 and 5 category 4-5 banks below CHF 5 bn that publish RWA). 30 banks.
+year: 2025
+banks: [bcv, bekb, bkb, lukb, migros, postfinance, raiffeisen, sgkb, ubs_ch, zkb,
+        akb, valiant, blkb, gkb, tkb, bcge, bcf, szkb, bcvs, bancastato, zugerkb, bcn, shkb, baloise, glkb,
+        urkb, bcj, regiobank_so, alpha_rheintal, zlb]
