@@ -1,6 +1,6 @@
 {
   "generator": "financeos.showcase.export",
-  "git": "3cd42a4",
+  "git": "9a5389c-dirty",
   "seeds": {
     "start": 9100000,
     "count": 50
@@ -61,7 +61,7 @@
   },
   "facts": {
     "adrs": 74,
-    "test_functions": 631,
+    "test_functions": 639,
     "gaps_total": 126,
     "gaps_closed": 57,
     "result_runs": 12,
@@ -69,5 +69,5 @@
     "checked_pass": 516,
     "banks": 30
   },
-  "wall_seconds": 14.8
+  "wall_seconds": 14.3
 }

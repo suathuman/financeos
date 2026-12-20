@@ -125,7 +125,8 @@ def test_ensemble_reports_a_band() -> None:
     r = out["range"]["L_sys_mean"]
     vals = [o["L_sys_mean"] for o in out["per_network"].values()]
     assert r["min"] == min(vals) and r["max"] == max(vals)
-    assert out["per_network"][r["at_min"]]["L_sys_mean"] == r["min"]
+    if r["at_min"] is not None:  # named only when the band is not flat (see test_degenerate_band_...)
+        assert out["per_network"][r["at_min"]]["L_sys_mean"] == r["min"]
 
 
 def test_equilibrium_matches_the_theory_scan() -> None:
@@ -156,3 +157,80 @@ def test_quickstart_code_runs(capsys: pytest.CaptureFixture[str]) -> None:
     assert len(code.strip().splitlines()) <= 10
     exec(compile(code, "quickstart.md", "exec"), {})
     assert "Exploratory" in capsys.readouterr().out
+
+
+# --- red-team findings (review of PR #46) ---------------------------------------------------------------
+
+
+def test_equilibrium_calls_do_not_leak_into_each_other() -> None:
+    first = api.equilibrium()
+    api.equilibrium(convexity=3.0, n_borrowers=500)
+    with pytest.raises(ValueError):
+        api.equilibrium(n_borrowers=True)
+    assert api.equilibrium() == first
+
+
+def test_cached_inputs_cannot_be_corrupted_by_callers() -> None:
+    ref = api.run_scenario(network="maximum_entropy", n_seeds=1)
+    raw = api._base_raw()
+    raw["credit"]["mortgage"]["macro_per_bp"] *= 100
+    for x in api._networks().values():
+        with pytest.raises(ValueError):
+            x[0, 1] = 0.0  # read-only
+    assert api.run_scenario(network="maximum_entropy", n_seeds=1) == ref
+
+
+def test_huge_seed_counts_are_refused_cheaply() -> None:
+    import time
+
+    t0 = time.perf_counter()
+    with pytest.raises(api.SeedRegistryError):
+        api.run_scenario(network="maximum_entropy", n_seeds=10**9)
+    assert time.perf_counter() - t0 < 1.0
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"seed": 9_100_000.7},
+        {"seed": "9100000"},
+        {"severity": True},
+        {"rho": "0.5"},
+        {"rho": None},
+        {"alpha": float("nan")},
+    ],
+)
+def test_strict_input_types(kwargs: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        api.run_scenario(**{"network": "maximum_entropy", "n_seeds": 1, **kwargs})  # type: ignore[arg-type]
+
+
+def test_numpy_integers_are_accepted() -> None:
+    a = api.run_scenario(network="maximum_entropy", n_seeds=np.int64(1), seed=np.int64(api.DEFAULT_SEED))
+    assert a["seeds"]["count"] == 1 and isinstance(a["seeds"]["start"], int)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"convexity": "3"}, {"convexity": True}, {"n_borrowers": 500.7}, {"rho_A": True}, {"convexity": None}],
+)
+def test_equilibrium_strict_inputs(kwargs: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        api.equilibrium(**kwargs)  # type: ignore[arg-type]
+
+
+def test_public_per_seed_helper_applies_the_suppression_rule() -> None:
+    mc = api.model_config("combined", 1.02, 0.7, 0.8, 0.3, 0.2, "maximum_entropy")
+    runs = api.per_seed_runs(mc, api.system_state().network.T, range(api.DEFAULT_SEED, api.DEFAULT_SEED + 8))
+    assert ((runs["failed_banks"] > 0) & (runs["failed_banks"] < 3)).any()  # the case the rule exists for
+    assert runs["suppressed"].all() and runs["deadweight"].isna().all()
+
+
+@pytest.mark.slow
+def test_degenerate_band_names_no_end_networks() -> None:
+    out = api.run_scenario(n_seeds=1, severity=1.5)
+    r = out["range"]["L_sys_mean"]
+    if r["max"] - r["min"] <= 1e-9 * abs(r["max"]):
+        assert out["band_degenerate"] is True and r["at_min"] is None and r["at_max"] is None
+    else:
+        assert out["band_degenerate"] is False and r["at_min"] is not None

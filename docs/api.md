@@ -21,7 +21,7 @@ committed 30-bank 2025 state, base model `experiments/configs/pd_pilot_v3.yaml` 
 | `alpha` | share of banks (by size) on the shared model, in [0, 1] |
 | `policy` | must be `None`: the policy layer (docs/06 section 2) is not built yet |
 | `seed`, `n_seeds` | seeds `seed .. seed + n_seeds - 1`; they must lie inside one registered `exploratory` block of `experiments/seed_registry.yaml`, otherwise `SeedRegistryError` |
-| `network` | `ensemble` (the reporting band: maximum entropy, acvp, minimum density and the ensemble draws, seed `experiment.network_seed`) or `maximum_entropy` (one network, as in the demo) |
+| `network` | `ensemble` (the reporting band: `maxent`, `acvp`, `greedy` (minimum density) and the ensemble draws `draw_*`, seed `experiment.network_seed`) or `maximum_entropy` (one network, as in the demo) |
 | `severity` | multiplier of both macro loadings of the credit segments; 1 = base calibration |
 | `accuracy_gain` | sigma_H - sigma_A |
 | `theta` | model-level error share (latent) |
@@ -31,7 +31,8 @@ Output keys: `label`, `units`, `inputs`, `seeds` (start, count, registry block),
 (per network: `L_sys_mean`, `L_sys_sd`, `L_sys_p95`, `L_sys_max`, `failed_banks_mean`,
 `failed_solvency_mean`, `failed_liquidity_mean`, `share_runs_with_failure`, `direct_credit_loss_mean`,
 `amplification`, `components`, `suppressed`, optional `runs`), `range` (min / max over networks and the
-networks at the ends: a band is reported, never replaced by a central value), `suppressed`, `provenance`
+networks at the ends, `null` when the band is flat: a band is reported, never replaced by a central value),
+`band_degenerate`, `suppressed`, `provenance`
 (base config path and sha256, seed registry, git tree id of `src/financeos`).
 
 **No per-bank output** (Hard Rule 6). **Re-identification rule** (ADR-0045 pt 10): if any run of a network
@@ -54,5 +55,5 @@ and the full `parameters`.
 ## Lower-level helpers
 
 `model_config(...)` (validated `ModelConfig` of a scenario), `system_state()` (the committed state),
-`per_seed_runs(config, network, seeds)` and `suppress(runs)` are public for scripts that need the per-seed
+`per_seed_runs(config, network, seeds)` (re-identification rule applied) and `suppress(runs)` are public for scripts that need the per-seed
 table; the demo explorer (`financeos.showcase.live`) is built on them.

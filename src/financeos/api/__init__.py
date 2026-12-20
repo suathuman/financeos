@@ -20,7 +20,10 @@ Quickstart::
 
 from __future__ import annotations
 
+import copy
 import hashlib
+import math
+import numbers
 import subprocess
 from functools import lru_cache
 from typing import Any
@@ -69,12 +72,18 @@ SUPPRESSED = (
     "direct_credit_loss",
 )
 COMPONENTS = SUPPRESSED[:5]
+BAND_TOL = 1e-9  # relative width below which a network band counts as flat (float noise)
 
 
 @lru_cache(maxsize=1)
-def _base_raw() -> dict[str, Any]:
+def _base_raw_cached() -> dict[str, Any]:
     raw = load_config(BASE_CONFIG).model_raw
     return deep_merge(raw, {"channels": {"pd_bias": False}})
+
+
+def _base_raw() -> dict[str, Any]:
+    """Base model config (PD-bias channel off) as a fresh deep copy: callers cannot alter the cached one."""
+    return copy.deepcopy(_base_raw_cached())
 
 
 def network_seed() -> int:
@@ -83,10 +92,33 @@ def network_seed() -> int:
         return int(yaml.safe_load(f)["experiment"]["network_seed"])
 
 
-def _check(shock: str, severity: float, alpha: float, rho: float, accuracy_gain: float, theta: float,
-           network: str) -> None:
+def _real(name: str, x: Any) -> float:
+    """A finite real number; bool, str, None and NaN / inf are refused (ValueError)."""
+    if isinstance(x, bool) or not isinstance(x, numbers.Real) or not math.isfinite(float(x)):
+        raise ValueError(f"{name} must be a finite real number, got {x!r}")
+    return float(x)
+
+
+def _integer(name: str, x: Any) -> int:
+    """An integer (Python or numpy); bool, float and str are refused (ValueError)."""
+    if isinstance(x, bool) or not isinstance(x, numbers.Integral):
+        raise ValueError(f"{name} must be an integer, got {x!r}")
+    return int(x)
+
+
+def _check(
+    shock: str, severity: float, alpha: float, rho: float, accuracy_gain: float, theta: float, network: str
+) -> None:
     if shock not in SHOCK_TYPES:
         raise ValueError(f"shock must be one of {SHOCK_TYPES}")
+    for name, x in (
+        ("severity", severity),
+        ("alpha", alpha),
+        ("rho", rho),
+        ("accuracy_gain", accuracy_gain),
+        ("theta", theta),
+    ):
+        _real(name, x)
     if not 0.0 < severity <= 10.0:
         raise ValueError("severity must be in (0, 10]")
     if not (0.0 <= alpha <= 1.0 and 0.0 <= rho <= 1.0):
@@ -99,8 +131,15 @@ def _check(shock: str, severity: float, alpha: float, rho: float, accuracy_gain:
         raise ValueError(f"network must be one of {NETWORKS}")
 
 
-def model_config(shock: str = "combined", severity: float = 1.0, alpha: float = 0.7, rho: float = 0.8,
-                 accuracy_gain: float = 0.3, theta: float = 0.2, network: str = "ensemble") -> ModelConfig:
+def model_config(
+    shock: str = "combined",
+    severity: float = 1.0,
+    alpha: float = 0.7,
+    rho: float = 0.8,
+    accuracy_gain: float = 0.3,
+    theta: float = 0.2,
+    network: str = "ensemble",
+) -> ModelConfig:
     """Validated model config of one scenario (base config + overrides)."""
     _check(shock, severity, alpha, rho, accuracy_gain, theta, network)
     raw = _base_raw()
@@ -127,8 +166,15 @@ def system_state() -> Any:
 
 
 @lru_cache(maxsize=1)
+def _networks_cached() -> dict[str, np.ndarray]:
+    nets = band_for_config(model_config(), system_state(), network_seed())
+    for x in nets.values():
+        x.flags.writeable = False  # the engine copies before use; callers cannot corrupt the band
+    return nets
+
+
 def _networks() -> dict[str, np.ndarray]:
-    return band_for_config(model_config(), system_state(), network_seed())
+    return dict(_networks_cached())
 
 
 def _network_set(network: str) -> dict[str, np.ndarray]:
@@ -140,7 +186,11 @@ def _network_set(network: str) -> dict[str, np.ndarray]:
 
 def per_seed_runs(mc: ModelConfig, network: np.ndarray, seeds: range) -> pd.DataFrame:
     """One row per seed: L_sys and its components, direct credit loss, failed sample banks (CHF mn, counts).
-    Aggregates only; the suppression rule is applied by `suppress`."""
+    Aggregates only, with the re-identification rule applied (`suppress`)."""
+    return suppress(_raw_runs(mc, network, seeds))
+
+
+def _raw_runs(mc: ModelConfig, network: np.ndarray, seeds: range) -> pd.DataFrame:
     state = system_state()
     rows = []
     for seed in seeds:
@@ -219,9 +269,23 @@ def _sha(path: Any) -> str:
 
 
 def _code_tree() -> str | None:
+    """Git tree id of src/financeos at HEAD, with "-dirty" if the working tree differs there."""
     try:
-        return subprocess.run(["git", "rev-parse", "--short=12", "HEAD:src/financeos"], cwd=REPO_ROOT,
-                              capture_output=True, text=True, check=True).stdout.strip()
+        tree = subprocess.run(
+            ["git", "rev-parse", "--short=12", "HEAD:src/financeos"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--", "src/financeos"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        return tree + ("-dirty" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
         return None
 
@@ -252,34 +316,58 @@ def run_scenario(
     """
     if policy is not None:
         raise NotImplementedError("policies (docs/06 section 2) are not built yet; pass policy=None")
-    if isinstance(n_seeds, bool) or not isinstance(n_seeds, int) or n_seeds < 1:
+    n_seeds, seed = _integer("n_seeds", n_seeds), _integer("seed", seed)
+    if n_seeds < 1:
         raise ValueError("n_seeds must be a positive integer")
     mc = model_config(shock, severity, alpha, rho, accuracy_gain, theta, network)
-    seeds = range(int(seed), int(seed) + n_seeds)
     blocks = load_registry()
+    if not any(
+        b.role == "exploratory" and b.start <= seed and seed + n_seeds <= b.start + b.count for b in blocks
+    ):
+        raise SeedRegistryError(
+            f"exploratory seeds {seed}..{seed + n_seeds - 1} are not inside one registered "
+            "exploratory block (experiments/seed_registry.yaml)"
+        )  # checked before any set
+    seeds = range(seed, seed + n_seeds)
     check_seeds("exploratory", seeds, blocks)
     block = next(b.name for b in blocks if b.role == "exploratory" and set(seeds) <= set(b.seeds))
     per_network = {
-        name: _outcomes(suppress(per_seed_runs(mc, x, seeds)), per_seed)
-        for name, x in _network_set(network).items()
+        name: _outcomes(per_seed_runs(mc, x, seeds), per_seed) for name, x in _network_set(network).items()
     }
     rng: dict[str, Any] = {}
     for key in ("L_sys_mean", "L_sys_p95", "failed_banks_mean"):
         vals = {k: o[key] for k, o in per_network.items()}
         lo, hi = min(vals, key=lambda k: vals[k]), max(vals, key=lambda k: vals[k])
-        rng[key] = {"min": vals[lo], "max": vals[hi], "at_min": lo, "at_max": hi}
+        flat = vals[hi] - vals[lo] <= BAND_TOL * max(abs(vals[hi]), 1.0)
+        # no end networks when the band is flat: an ordering of float noise would read as a finding
+        rng[key] = {
+            "min": vals[lo],
+            "max": vals[hi],
+            "at_min": None if flat else lo,
+            "at_max": None if flat else hi,
+        }
+    degenerate = all(r["at_min"] is None for r in rng.values())
     return {
         "label": LABEL,
         "units": "CHF mn",
         "inputs": {
-            "shock": shock, "rho": rho, "alpha": alpha, "policy": policy, "severity": severity,
-            "accuracy_gain": accuracy_gain, "theta": theta,
+            "shock": shock,
+            "rho": rho,
+            "alpha": alpha,
+            "policy": policy,
+            "severity": severity,
+            "accuracy_gain": accuracy_gain,
+            "theta": theta,
         },
         "seeds": {"start": int(seed), "count": n_seeds, "block": block},
-        "network": {"method": network, "networks": list(per_network),
-                    "network_seed": network_seed() if network == "ensemble" else None},
+        "network": {
+            "method": network,
+            "networks": list(per_network),
+            "network_seed": network_seed() if network == "ensemble" else None,
+        },
         "per_network": per_network,
         "range": rng,
+        "band_degenerate": degenerate,
         "suppressed": any(o["suppressed"] for o in per_network.values()),
         "provenance": {
             "base_config": BASE_CONFIG.relative_to(REPO_ROOT).as_posix(),
@@ -303,13 +391,13 @@ def equilibrium(accuracy_gain: float = 0.05, rho_A: float = 1.0, **overrides: fl
     replace any of them (e.g. convexity, n_borrowers, failure_cost). sigma_A = sigma_H - accuracy_gain.
     Returns the private equilibria (adoption shares), the social optimum alpha_star, welfare W(alpha), EXT and
     the P2 flag. Every parameter is an uncalibrated mechanism parameter."""
-    b = _theory_base()
+    b = copy.deepcopy(_theory_base())  # never write into the cached base
     unknown = set(overrides) - set(b)
     if unknown:
         raise ValueError(f"unknown parameters {sorted(unknown)}; allowed: {sorted(b)}")
-    b.update({k: float(v) for k, v in overrides.items()})
-    if "n_borrowers" in overrides:
-        b["n_borrowers"] = int(overrides["n_borrowers"])
+    for k, v in overrides.items():
+        b[k] = _integer(k, v) if k == "n_borrowers" else _real(k, v)
+    accuracy_gain, rho_A = _real("accuracy_gain", accuracy_gain), _real("rho_A", rho_A)
     if not 0.0 <= accuracy_gain < float(b["sigma_H"]):
         raise ValueError("accuracy_gain must be in [0, sigma_H)")
     cfg = TwoBankConfig(sigma_A=float(b["sigma_H"] - accuracy_gain), rho_A=float(rho_A), **b)
