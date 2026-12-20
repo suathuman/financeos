@@ -25,13 +25,13 @@ and charts that he can show in applications.
 4. **No per-bank outcome (Hard Rule 6, G52).** Live runs return aggregates per seed only (L_sys and components,
    number of failed sample banks), and the re-identification rule of ADR-0045 pt 10 applies per live scenario: if
    any run has 1 or 2 failed banks, the deadweight cost and every L_sys component it can be recovered from are
-   suppressed (at the base model this happens near severity 1.05; tested). Banks appear only with reported facts and under `label_public`; bank groups with
-   fewer than 3 sample banks are shown as "Other banks" so a group label never identifies a bank (tested). Provider
+   suppressed (at the base model this happens near severity 1.05; tested). Banks appear only with reported facts
+   and under `label_public`; bank groups with fewer than 3 sample banks are shown as "Other banks" so a group label never identifies a bank (tested). Provider
    names appear only as the source of public statements (ADR-0087).
 5. **Latent parameters labelled (Hard Rule 3).** rho_A and theta are labelled "latent" on every control and axis.
 6. **Theory panels fixed before looking.** Static panels and slider defaults use the theory note Figure 1 grid
    (gamma x m, ADR-0015) with every other key at the scan base (phi 0.5), plus gamma 1 for Prop. 1; an earlier
-   draft defaulted to phi 5 after seeing P2 counts and was corrected before any commit of the page.
+   draft (commit 0b53025) defaulted to phi 5 after seeing P2 counts; corrected in a0e05e4, before the branch was pushed.
 7. **Honest framing.** The demo states what the reports show (narrow theory region, null comovement test,
    containment by the floors in the base scenario and less in the stress corner, small adoption effect at the base
    calibration). The `docs/06` closing line is not shown: no confirmatory result supports it.
@@ -41,7 +41,7 @@ and charts that he can show in applications.
 
 ## Consequences
 - `make check` lints `apps/`; tests: `tests/test_showcase.py` (readers, anonymity, live invariants alpha = 0 ->
-  no rho dependence and monotone direct loss, theory Prop. 1 and the 8-cell P2 panel, export self-contained and
-  free of bank names) and `tests/test_dashboard_app.py` (every page renders headless).
+  no rho dependence and monotone direct loss, theory Prop. 1 / Prop. 3 and P2 in at most 8 of 315 cells, the re-identification rule, every shock type, export self-contained and
+  free of bank names) and `tests/test_dashboard_app.py` (every page renders headless; every control value exercised).
 - `docs/showcase/index.html` is a generated file (about 5 MB, plotly.js inlined so it opens offline); regenerate
   with `make showcase` after any result change.
