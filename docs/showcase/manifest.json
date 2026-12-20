@@ -1,6 +1,6 @@
 {
   "generator": "financeos.showcase.export",
-  "git": "38ef359-dirty",
+  "git": "1c72c5e",
   "seeds": {
     "start": 9100000,
     "count": 50
