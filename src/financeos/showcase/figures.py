@@ -13,11 +13,10 @@ from typing import Any
 import pandas as pd
 import plotly.graph_objects as go
 
-BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
-SERIES = (BLUE, ORANGE, AQUA)
-INK, INK_2, GRID = "#191919", "#666666", "#e6e6e6"
-SEQ_BLUE = [[0.0, "#f4f8fd"], [0.25, "#cfe1f7"], [0.5, "#8fbbee"], [0.75, "#4d93e4"], [1.0, "#174f91"]]
-FONT = "Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"
+from financeos.showcase.theme import AQUA, BLUE, GRID, INK, INK_2, LINE, ORANGE, SEQ_BLUE, SERIES
+from financeos.showcase.theme import CHART_FONT as FONT
+
+__all__ = ["AQUA", "BLUE", "ORANGE", "SEQ_BLUE", "SERIES"]
 
 
 def _layout(fig: go.Figure, title: str, x: str, y: str, height: int = 420, **kw: Any) -> go.Figure:
@@ -30,11 +29,11 @@ def _layout(fig: go.Figure, title: str, x: str, y: str, height: int = 420, **kw:
             "y": 0.98,
             "yref": "container",
             "yanchor": "top",
-            "font": {"size": 16, "color": INK},
+            "font": {"size": 16, "color": INK, "family": FONT},
         },
         font={"family": FONT, "size": 13, "color": INK_2},
-        paper_bgcolor="#ffffff",
-        plot_bgcolor="#ffffff",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
         height=height,
         margin={"l": 64, "r": 24, "t": 92, "b": 56},
         legend={
@@ -49,9 +48,15 @@ def _layout(fig: go.Figure, title: str, x: str, y: str, height: int = 420, **kw:
         **kw,
     )
     fig.update_xaxes(
-        title=x, gridcolor=GRID, zeroline=False, linecolor="#bdbdbd", ticks="outside", tickcolor="#bdbdbd"
+        title=x,
+        gridcolor=GRID,
+        zeroline=False,
+        linecolor=LINE,
+        ticks="outside",
+        tickcolor=LINE,
+        automargin=True,
     )
-    fig.update_yaxes(title=y, gridcolor=GRID, zeroline=False, linecolor="#bdbdbd")
+    fig.update_yaxes(title=y, gridcolor=GRID, zeroline=False, linecolor=LINE, automargin=True)
     return fig
 
 

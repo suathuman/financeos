@@ -34,7 +34,7 @@ def test_app_with_navigation_renders() -> None:
 
     at = _run(AppTest.from_file(str(DASH / "app.py"), default_timeout=300))
     _ok(at)
-    assert at.title[0].value == "FinanceOS"
+    assert at.title[0].value.startswith("When do banks")
 
 
 @pytest.mark.parametrize("page", PAGES)

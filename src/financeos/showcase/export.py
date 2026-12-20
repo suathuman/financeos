@@ -26,7 +26,9 @@ from plotly.offline import get_plotlyjs
 
 from financeos.showcase import figures as F
 from financeos.showcase import live as L
+from financeos.showcase import mechanism
 from financeos.showcase import sources as S
+from financeos.showcase import theme
 from financeos.showcase import theory_lab as T
 
 DEFAULT_OUT = S.ROOT / "docs" / "showcase" / "index.html"
@@ -128,165 +130,174 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     mid = (pc["min"] + pc["max"]) / 2
     pilot_spread = (mid.max() - mid.min()) / mid.min() * 100
 
+    def fig(chart: go.Figure, note: str = "") -> str:
+        return f"<figure class='fig'>{_div(chart)}{f'<figcaption>{note}</figcaption>' if note else ''}</figure>"
+
     def theory_block() -> str:
         out = []
         for g, m, phi, p in panels:
-            out.append(f"<div class='card'>{_div(F.theory_heatmap(p, f'γ {g:g} · m {m:,} · φ {phi:g}', zmax, compact=True))}"
-                       f"<p class='small'>P2 cells: <b>{int(p['in_p2'].sum())} of {len(p)}</b> · largest EXT "
-                       f"{p['ext'].max():.4f}</p></div>")
+            out.append(fig(F.theory_heatmap(p, f'γ {g:g}, m {m:,}, φ {phi:g}', zmax, compact=True),
+                           f"P2 cells: <b>{int(p['in_p2'].sum())} of {len(p)}</b>. Largest EXT {p['ext'].max():.4f}."))
         return "\n".join(out)
 
     pv = {r: S.provenance(r) for r in ("pd_pilot_v3", "r2a_v1", "pilot_v1")}
     git = _git()
     cells = S.verified_cells()
+    sections = [
+        ("mechanism", "The mechanism"),
+        ("data", "Data layer"),
+        ("theory", "Theory: the two-bank adoption game"),
+        ("engine", "The systemic engine, live"),
+        ("floors", "Hidden capital and the Swiss floors"),
+        ("comovement", "Do shared-model banks' losses co-move?"),
+        ("pilot", "Engine pilot"),
+        ("reproducibility", "Reproducibility and what comes next"),
+    ]
+    num = {k: i + 1 for i, (k, _) in enumerate(sections)}
+
+    def head(key: str) -> str:
+        title = dict(sections)[key]
+        return f"<div class='rail'><span class='no'>{num[key]}</span><h2 id='{key}'>{e(title)}</h2></div>"
+
+    contents = "".join(f"<li><a href='#{k}'>{e(t)}</a></li>" for k, t in sections)
     body = f"""
-<header class='hero'>
-  <div class='wrap'>
-    <p class='eyebrow'>FinanceOS · working title · research prototype</p>
-    <h1>When do banks' shared credit models make a banking system fragile — and how much of that risk do
-    capital rules contain?</h1>
-    <p class='lede'>A reproducible, public-data model of the Swiss banking system: {facts['banks']} banks with
-    page-referenced disclosures, an observed map of who builds their rating models, a solved theory model and a
-    systemic engine with interbank clearing, fire sales, deposit runs, house prices and the Swiss capital floors.</p>
-    <div class='kpis'>
-      <div><b>{facts['banks']}</b><span>Swiss banks modelled</span></div>
-      <div><b>{facts['checked_pass']}</b><span>data cells passing the PDF page check</span></div>
-      <div><b>{facts['adrs']}</b><span>decision records (ADRs)</span></div>
-      <div><b>{facts['test_functions']}</b><span>test functions</span></div>
-      <div><b>{facts['result_runs']}</b><span>result runs with manifests</span></div>
-    </div>
-  </div>
-</header>
+<header class='masthead'><div class='wrap'>
+  <span class='mark'>FinanceOS <span>(working title)</span></span>
+  <span class='status'>Research prototype on public data. All results are exploratory.</span>
+</div></header>
+<header class='hero'><div class='wrap'>
+  <h1>When do banks' shared credit models make a banking system fragile, and how much of that risk do capital
+  rules contain?</h1>
+  <p class='lede'>A reproducible, public-data model of the Swiss banking system: {facts['banks']} banks with
+  page-referenced disclosures, an observed map of who builds their rating models, a solved theory model and a
+  systemic engine with interbank clearing, fire sales, deposit runs, house prices and the Swiss capital floors.</p>
+  {mechanism.SVG}
+</div></header>
 <main class='wrap'>
-<section>
-  <h2>1 · The mechanism</h2>
-  <div class='flow'><span>Shared model<br><b>σ ↓ · ρ ↑</b></span><b class='st'><i>→</i><span>Same borrowers<br>mis-scored</span></b>
-  <b class='st'><i>→</i><span>Simultaneous<br>credit losses</span></b><b class='st'><i>→</i><span>Clearing · fire sales<br>runs · house prices</span></b>
-  <b class='st'><i>→</i><span class='hot'>Systemic<br>loss</span></b></div>
+<section class='evidence' aria-labelledby='evidence'>
+  <h2 id='evidence'>What the evidence shows so far</h2>
+  <div class='findings'>
+    <p><b>Model sharing is observable.</b> {n_rsn} of {len(sharing)} sample banks state the same external
+    rating-model provider in their public reports.</p>
+    <p><b>No excess loss comovement detected yet.</b> 2016–2024: Δ = {main['delta']:.3f}, p = {main['p_one_sided']:.2f}
+    (a low-loss decade; limited power).</p>
+    <p><b>The fragile region exists in theory but is narrow:</b> small accuracy gains, high error correlation,
+    convex failure costs, small borrower pools.</p>
+    <p><b>Swiss floors contain most of a hidden capital gap in the base scenario</b>
+    ({lo['main']:.0f}–{hi['main']:.0f}% removed) and <b>far less in the stress corner</b>
+    ({lo['stress_corner']:.0f}–{hi['stress_corner']:.0f}%) (θ 0.2, full adoption).</p>
+  </div>
+  <p class='caveat'><b>Exploratory.</b> All results are exploratory pilots, not confirmatory tests. ρ and θ are
+  latent mechanism parameters, never measurements of Swiss banks. Nothing here is a forecast about a real bank;
+  banks appear only under anonymous labels.</p>
+  <nav class='contents' aria-label='Contents'><ol>{contents}</ol></nav>
+</section>
+
+<section>{head('mechanism')}<div class='col'>
   <p>A shared credit model is <b>more accurate</b> for each bank (smaller scoring error σ) but its errors are
   <b>common</b> to all its users (correlation ρ). Each bank's choice is privately rational; the system can still
   become more fragile, because banks misjudge the <i>same</i> borrowers at the <i>same</i> time. The Swiss sectoral
   and output floors act as a brake on the capital side.</p>
-  <h3>What the evidence shows so far</h3>
-  <ul class='findings'>
-    <li><b>Model sharing is observable.</b> {n_rsn} of {len(sharing)} sample banks state the same external
-    rating-model provider in their public reports.</li>
-    <li><b>No excess loss comovement detected yet.</b> 2016–2024: Δ = {main['delta']:.3f}, p = {main['p_one_sided']:.2f}
-    (a low-loss decade; limited power).</li>
-    <li><b>The fragile region exists in theory but is narrow:</b> small accuracy gains, high error correlation,
-    convex failure costs, small borrower pools.</li>
-    <li><b>Swiss floors contain most of a hidden capital gap in the base scenario</b>
-    ({lo['main']:.0f}–{hi['main']:.0f}% removed) and <b>far less in the stress corner</b>
-    ({lo['stress_corner']:.0f}–{hi['stress_corner']:.0f}%) (θ 0.2, full adoption).</li>
-  </ul>
-  <p class='caveat'>All results are exploratory pilots, not confirmatory tests. ρ and θ are latent mechanism
-  parameters, never measurements of Swiss banks. Nothing here is a forecast about a real bank; banks appear only
-  under anonymous labels.</p>
-</section>
+</div></section>
 
-<section>
-  <h2>2 · Data layer: 30 Swiss banks from public reports</h2>
-  <p>Annual reports and Pillar 3 disclosures at 31.12.2025. Every value carries document, PDF page and the verbatim
-  cell text, re-checked by script ({cells.get('pass', 0)} automatic passes, {cells.get('pass-manual', 0)} manual,
-  {cells.get('structural-zero', 0)} structural zeros).</p>
-  <div class='card'>{_div(F.banks_scatter(banks))}</div>
-  <div class='card'>{_div(F.sharing_bar(sharing))}</div>
-  <p class='small'>{e(S.ai_mentions(sharing))} Sharing a model is a fact about disclosure, not a finding about
-  risk.</p>
-</section>
+<section>{head('data')}<div class='col'>
+  <p>Annual reports and Pillar 3 disclosures at 31.12.2025 for {facts['banks']} Swiss banks. Every value carries
+  document, PDF page and the verbatim cell text, re-checked by script ({cells.get('pass', 0)} automatic passes,
+  {cells.get('pass-manual', 0)} manual, {cells.get('structural-zero', 0)} structural zeros).</p>
+  {fig(F.banks_scatter(banks))}
+  {fig(F.sharing_bar(sharing), e(S.ai_mentions(sharing)) + ' Sharing a model is a fact about disclosure, not a finding about risk.')}
+</div></section>
 
-<section>
-  <h2>3 · Theory: the two-bank adoption game</h2>
+<section>{head('theory')}<div class='col'>
   <p>Two banks choose an in-house or a shared, more accurate model; the game and the planner problem are solved
-  exactly on {n_cells} parameter cells. <b>EXT</b> = welfare loss of the private equilibrium versus the planner.
-  <b>P2</b> (orange squares) = full adoption is an equilibrium <i>and</i> systemically dominated. From left:
-  linear failure costs (γ 1) give no P2 cell (Prop. 1); convex costs (γ 2, 3) open a narrow corner; a large pool
+  exactly on {n_cells} parameter cells. <b>EXT</b> is the welfare loss of the private equilibrium versus the
+  planner. <b>P2</b> (orange squares) means full adoption is an equilibrium <i>and</i> systemically dominated.
+  Linear failure costs (γ 1) give no P2 cell (Prop. 1); convex costs (γ 2, 3) open a narrow corner; a large pool
   (m 8,000) closes it again (Prop. 3). Panels as in the theory note figure, other parameters at the scan base.</p>
-  <div class='grid4'>{theory_block()}</div>
-</section>
+  <div class='grid2'>{theory_block()}</div>
+</div></section>
 
-<section>
-  <h2>4 · The systemic engine, live</h2>
-  <p class='caveat'>{e(L.LABEL)} {e(L.setting_label())} Combined shock at severity {base.severity:g}
-  ({e(sev_label)}), α {base.alpha:g},
-  ρ_A {base.rho_A:g}, θ {base.theta:g}, {seeds} seeds from {L.SEED_START}. Aggregate outcomes only.</p>
-  <div class='kpis dark'>
-    <div><b>CHF {summ['mean_L_sys'] / 1000:,.1f} bn</b><span>mean systemic loss</span></div>
-    <div><b>CHF {summ['p95_L_sys'] / 1000:,.1f} bn</b><span>95th percentile</span></div>
-    <div><b>{summ['mean_failed']:.1f}</b><span>failed banks (mean, of 30)</span></div>
-    <div><b>{summ['amplification']:.2f}×</b><span>amplification over direct credit loss</span></div>
-  </div>
-  <div class='grid2'><div class='card'>{_div(F.worlds_dots(worlds))}</div>
-  <div class='card'>{_div(F.loss_components(runs))}</div></div>
+<section>{head('engine')}<div class='col'>
+  <p class='caveat'><b>{e(L.LABEL)}</b> {e(L.setting_label())} Combined shock at severity {base.severity:g}
+  ({e(sev_label)}), α {base.alpha:g}, ρ_A {base.rho_A:g}, θ {base.theta:g}, {seeds} seeds from {L.SEED_START}.
+  Aggregate outcomes only.</p>
+  <dl class='stats'>
+    <div><dt>Mean systemic loss</dt><dd>CHF {summ['mean_L_sys'] / 1000:,.1f} bn</dd></div>
+    <div><dt>95th percentile</dt><dd>CHF {summ['p95_L_sys'] / 1000:,.1f} bn</dd></div>
+    <div><dt>Failed banks, mean of 30</dt><dd>{summ['mean_failed']:.1f}</dd></div>
+    <div><dt>Amplification over direct credit loss</dt><dd>{summ['amplification']:.2f}×</dd></div>
+  </dl>
+  {fig(F.worlds_dots(worlds))}
+  {fig(F.loss_components(runs))}
   <h3>The research question: does adoption make the system more fragile?</h3>
-  <div class='card'>{_div(F.adoption_effect(effect, sev_label))}</div>
-  <p>{e(L.effect_reading(effect))}</p>
-  <div class='grid2'><div class='card'>{_div(F.severity_lines(curve, 'mean_L_sys', 'Mean L_sys, CHF bn',
-                                                                'Systemic loss vs severity', sev_label, 1000))}</div>
-  <div class='card'>{_div(F.severity_lines(curve, 'mean_failed', 'Failed banks (of 30)', 'Failures vs severity',
-                                           sev_label))}</div>
-  </div>
+  {fig(F.adoption_effect(effect, sev_label), e(L.effect_reading(effect)))}
+  <div class='grid2'>{fig(F.severity_lines(curve, 'mean_L_sys', 'Mean L_sys, CHF bn', 'Systemic loss vs severity', '1 = base', 1000))}
+  {fig(F.severity_lines(curve, 'mean_failed', 'Failed banks (of 30)', 'Failures vs severity', '1 = base'))}</div>
+  <p class='source'>Shock severity: {e(sev_label)}.</p>
   <p>Losses are amplified once capital is breached, and failures jump within a narrow band of shock severity.</p>
-</section>
+</div></section>
 
-<section>
-  <h2>5 · Results: hidden capital and the Swiss floors</h2>
+<section>{head('floors')}<div class='col'>
   <p>When rating models misstate default probabilities (model-level error θ), the capital banks report can fall
   short of what the true risk requires. The engine measures that unheld requirement with and without the Swiss
   sectoral and output floors, and how it changes as banks move to one shared model.</p>
-  <div class='card'>{_div(F.pd_gap_lines(gap, 0.2, 1))}</div>
-  <p>{e(S.pd_gap_reading(gap, 0.2, 1))}</p>
-  <div class='card'>{_div(F.containment_bars(cont, 0.2, 1.0))}</div>
-  <p class='caveat'>{e(S.report_caveat('pd_pilot_v3').replace('**', ''))}</p>
-  <p class='small'>{e(pv['pd_pilot_v3'].line())}. Band = range over {n_networks} reconstructed interbank networks with extreme
-  bootstrap CI bounds.</p>
-</section>
+  {fig(F.pd_gap_lines(gap, 0.2, 1), e(S.pd_gap_reading(gap, 0.2, 1)))}
+  {fig(F.containment_bars(cont, 0.2, 1.0))}
+  <p class='caveat'><b>Caveat.</b> {e(S.report_caveat('pd_pilot_v3').replace('**', '').removeprefix('Caveat. '))}</p>
+  <p class='source'>{e(pv['pd_pilot_v3'].line())}. Band = range over {n_networks} reconstructed interbank networks
+  with extreme bootstrap CI bounds.</p>
+</div></section>
 
-<section>
-  <h2>6 · Results: do shared-model banks' losses co-move?</h2>
+<section>{head('comovement')}<div class='col'>
   <p>Banks stating the same rating-model provider form the shared-model group. If shared errors matter, their
   credit-loss rates should co-move more than other banks', after year effects and regional unemployment. The test
   design was fixed before the data were analysed.</p>
-  <div class='card'>{_div(F.r2a_forest(rows))}</div>
-  <p class='small'>{e(pv['r2a_v1'].line())}. A null at this power is not evidence of no effect.</p>
-</section>
+  {fig(F.r2a_forest(rows))}
+  <p class='source'>{e(pv['r2a_v1'].line())}. A null at this power is not evidence of no effect.</p>
+</div></section>
 
-<section>
-  <h2>7 · Results: engine pilot</h2>
-  <div class='card'>{_div(F.pilot_lines(curves, 'combined', 0.2))}</div>
-  <p class='caveat'>Label: {e('; '.join(S.run_caveats('pilot_v1')[:1]))} — the combined shock of this run
+<section>{head('pilot')}<div class='col'>
+  {fig(F.pilot_lines(curves, 'combined', 0.2))}
+  <p class='caveat'><b>Label.</b> {e('; '.join(S.run_caveats('pilot_v1')[:1]))}: the combined shock of this run
   includes a funding shock without a source (later runs use a sourced value; <code>docs/results/pilot_v1/CAVEATS.md</code>).</p>
   <p>Across every adoption share and error correlation the mean systemic loss varies by only
   {pilot_spread:.2f}% (note the narrow axis): the pilot report finds no bank failing from credit losses at the base
-  calibration, so the engine has no convexity for correlated errors to act on. The severity sweep above shows where it does.</p>
-  <p class='small'>{e(pv['pilot_v1'].line())}. Band = range over reconstructed interbank networks.</p>
-</section>
+  calibration, so the engine has no convexity for correlated errors to act on. The severity sweep above shows
+  where it does.</p>
+  <p class='source'>{e(pv['pilot_v1'].line())}. Band = range over reconstructed interbank networks.</p>
+</div></section>
 
-<section>
-  <h2>8 · Reproducibility and what comes next</h2>
-  <ul class='findings'>
-    <li><b>Every number comes from code</b> with a manifest (git commit, config hash, seeds, data hashes).</li>
-    <li><b>Decisions before results:</b> {facts['adrs']} decision records; pilot seeds never reused in a
-    confirmatory run.</li>
-    <li><b>Known unknowns tracked:</b> {facts['gaps_total']} gap-register entries, {facts['gaps_closed']} closed.</li>
-    <li><b>Planned, not built yet:</b> Shapley attribution by channel, policy frontier, 2023 counterfactual, AI
-    Decision Passport, teaching simulator. Open thesis-sized questions: <code>docs/research/OPEN_QUESTIONS.md</code>.
-    </li>
-  </ul>
+<section>{head('reproducibility')}<div class='col'>
+  <p>Every number on this page comes from code with a manifest (git commit, config hash, seeds, data hashes).
+  Decisions are written down before results, and pilot seeds are never reused in a confirmatory run.</p>
+  <dl class='facts'>
+    <div><dt>Swiss banks modelled</dt><dd>{facts['banks']}</dd></div>
+    <div><dt>Data cells passing the PDF page check</dt><dd>{facts['checked_pass']}</dd></div>
+    <div><dt>Decision records (ADRs)</dt><dd>{facts['adrs']}</dd></div>
+    <div><dt>Test functions</dt><dd>{facts['test_functions']}</dd></div>
+    <div><dt>Result runs with manifests</dt><dd>{facts['result_runs']}</dd></div>
+    <div><dt>Gap-register entries, closed</dt><dd>{facts['gaps_total']}, {facts['gaps_closed']}</dd></div>
+  </dl>
+  <p><b>Planned, not built yet:</b> Shapley attribution by channel, policy frontier, 2023 counterfactual, AI
+  Decision Passport, teaching simulator. Open thesis-sized questions: <code>docs/research/OPEN_QUESTIONS.md</code>.</p>
   <pre>make setup &amp;&amp; make check   # environment + full test suite
 make demo                  # interactive dashboard
-make showcase              # this page</pre>
-</section>
+make showcase              # this page
+make showcase-pdf          # this page as PDF</pre>
+</div></section>
 </main>
-<footer class='wrap small'>Generated by <code>python -m financeos.showcase export</code> at git <code>{e(git)}</code> (code tree
-<code>src/financeos@{e(_code_tree())}</code>)
-· {time.strftime('%Y-%m-%d')} · Research prototype on public data; not affiliated with or endorsed by any university or
-authority. Code Apache-2.0, text CC-BY-4.0.</footer>
+<footer><div class='wrap'>Generated by <code>python -m financeos.showcase export</code> at git <code>{e(git)}</code>
+(code tree <code>src/financeos@{e(_code_tree())}</code>) on {time.strftime('%Y-%m-%d')}. Research prototype on
+public data; not affiliated with or endorsed by any university or authority. Code Apache-2.0, text CC-BY-4.0,
+fonts SIL OFL 1.1.</div></footer>
 """
     doc = f"""<!DOCTYPE html>
 <html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
 <title>FinanceOS — shared credit models and systemic risk (research prototype)</title>
-<style>{CSS}</style><script>{get_plotlyjs()}</script></head><body>{body}<script>{PRINT_JS}</script></body></html>"""
+<style>{theme.font_face_css()}
+{theme.css_variables()}
+{mechanism.CSS}
+{CSS}</style><script>{get_plotlyjs()}</script></head><body>{body}<script>{PRINT_JS}</script></body></html>"""
     manifest = {
         "generator": "financeos.showcase.export", "git": git, "seeds": {"start": L.SEED_START, "count": seeds},
         "live_scenario": asdict(base), "severities": list(SEVERITIES), "theory_panels": list(THEORY_PANELS),
@@ -309,60 +320,104 @@ PRINT_JS = """
       d.style.height=d.parentNode.style.height=d.dataset.h+'px'; Plotly.relayout(d,{height:+d.dataset.h}); }); }
   window.addEventListener('beforeprint',shrink); window.addEventListener('afterprint',grow);
   if(location.search.indexOf('print')>=0){ shrink(); }
+  if(document.fonts){ document.fonts.ready.then(function(){
+    // redraw once the embedded fonts are in: text is re-measured, so labels and legends are not clipped
+    document.querySelectorAll('.js-plotly-plot').forEach(function(d){
+      var data=d.data, layout=d.layout, ctx=d._context; Plotly.purge(d); Plotly.newPlot(d, data, layout, ctx); }); }); }
 })();
 """
 
 CSS = """
-:root{--ink:#191919;--ink2:#555;--blue:#257de0;--orange:#f47230;--bg:#fafaf8;--line:#e6e6e6}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
-color:var(--ink);background:var(--bg);line-height:1.6;font-size:16px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
-.hero{background:linear-gradient(135deg,#0f2747 0%,#174f91 60%,#257de0 100%);color:#fff;padding:64px 0 48px}
-.hero h1{font-size:2.3rem;line-height:1.2;margin:.3rem 0 1rem;max-width:960px;font-weight:700;letter-spacing:-.01em}
-.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.78rem;opacity:.8;margin:0}
-.lede{font-size:1.1rem;max-width:880px;opacity:.92}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:28px}
-.kpis div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:14px 16px}
-.kpis b{display:block;font-size:1.7rem;line-height:1.2}.kpis span{font-size:.85rem;opacity:.85}
-.kpis.dark{margin-bottom:16px}.kpis.dark div{background:#fff;border:1px solid var(--line)}.kpis.dark span{color:var(--ink2);opacity:1}
-section{padding:40px 0 16px;border-bottom:1px solid var(--line)}
-h2{font-size:1.55rem;margin:0 0 .6rem;letter-spacing:-.01em}h3{margin:1.4rem 0 .4rem}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:16px 0;
-box-shadow:0 1px 2px rgba(0,0,0,.03)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.grid2 .card,.grid3 .card,.grid4 .card{margin:0}
-@media(max-width:900px){.grid2,.grid3,.grid4{grid-template-columns:1fr}.hero h1{font-size:1.7rem}}
-.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 18px}
-.flow span{border:1.5px solid var(--blue);background:#eef4fc;border-radius:10px;padding:8px 12px;font-size:.88rem;
-text-align:center;line-height:1.3}.flow span.hot{border-color:var(--orange);background:#fde7dc}
-.flow i{font-style:normal;color:var(--ink2);font-size:1.2rem}
-.flow .st{display:inline-flex;align-items:center;gap:8px;font-weight:normal;white-space:nowrap}
-.findings li{margin:.35rem 0}.small{color:var(--ink2);font-size:.85rem}
-.caveat{border-left:3px solid #f2a600;background:#fffaf0;padding:10px 14px;color:#444;font-size:.9rem;border-radius:0 8px 8px 0}
-pre{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:.85rem;overflow:auto}
-code{background:#f0f0ee;padding:1px 5px;border-radius:4px;font-size:.88em}
-footer{padding:28px 28px 60px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--sans);font-size:17px;line-height:1.6;color:var(--ink);background:var(--paper);
+  font-variant-numeric:lining-nums tabular-nums}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+h1{font-size:clamp(2rem,1.2rem + 2.6vw,3.15rem);line-height:1.12;max-width:26ch;margin:0 0 22px}
+.nw{white-space:nowrap}
+h2{font-size:1.75rem;line-height:1.2;margin:0}
+h3{font-size:1.15rem;line-height:1.35;margin:36px 0 8px}
+p{margin:0 0 16px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85em}
+code{background:var(--ground);padding:1px 5px;border-radius:3px}
+pre{background:var(--ground);border:1px solid var(--line);border-radius:6px;padding:14px 16px;overflow:auto;line-height:1.5}
+
+.masthead{border-bottom:1px solid var(--line)}
+.masthead .wrap{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
+.mark{font-family:var(--serif);font-weight:700;font-size:1.15rem}.mark span{font-weight:400;color:var(--ink2)}
+.status{font-size:.9rem;color:var(--caution)}
+
+.hero{padding:56px 0 8px}
+.lede{font-size:1.2rem;line-height:1.55;color:var(--ink2);max-width:64ch}
+
+main{padding-bottom:40px}
+.evidence{border-top:1px solid var(--line);margin-top:40px;padding:40px 0 8px}
+.evidence h2{font-size:1.35rem;margin-bottom:18px}
+.findings{display:grid;grid-template-columns:1fr 1fr;gap:4px 48px;max-width:1000px}
+.findings p{border-top:2px solid var(--ink);padding-top:12px}
+.caveat{background:var(--caution-bg);border-left:3px solid var(--caution);padding:10px 14px;font-size:.95rem;
+  color:var(--ink);border-radius:0 4px 4px 0;max-width:80ch}
+.caveat b{color:var(--caution)}
+.contents ol{columns:2;column-gap:48px;padding-left:1.4em;margin:28px 0 0;max-width:760px;color:var(--ink2)}
+.contents li{break-inside:avoid;padding:2px 0}
+
+section{display:grid;grid-template-columns:260px minmax(0,1fr);gap:48px;padding:52px 0 12px;border-top:1px solid var(--line)}
+section.evidence{display:block}
+.rail{position:sticky;top:20px;align-self:start}
+.rail .no{display:block;font-family:var(--serif);font-size:2.6rem;line-height:1;color:var(--accent);margin-bottom:10px}
+.col{min-width:0}
+.col>p,.col>h3{max-width:72ch}
+.fig{margin:22px 0 26px;padding-top:14px;border-top:1px solid var(--line)}
+.fig figcaption{font-size:.92rem;color:var(--ink2);margin-top:6px;max-width:72ch}
+.ct{font-family:var(--sans);font-size:1.02rem;font-weight:600;margin:0 0 2px;line-height:1.35}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+@media (max-width:980px){.grid2{grid-template-columns:1fr}}
+.source{font-size:.88rem;color:var(--ink2)}
+.stats,.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 28px;margin:22px 0 8px}
+.facts{grid-template-columns:repeat(3,1fr)}
+.stats div,.facts div{border-top:2px solid var(--ink);padding-top:8px}
+.stats dt,.facts dt{font-size:.88rem;color:var(--ink2);line-height:1.35}
+.stats dd,.facts dd{margin:4px 0 0;font-family:var(--serif);font-size:1.6rem;font-weight:600;line-height:1.15}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:.88rem;color:var(--ink2)}
+
+@media (max-width:980px){
+  section{grid-template-columns:1fr;gap:12px}
+  .rail{position:static;display:flex;align-items:baseline;gap:14px}
+  .rail .no{font-size:1.75rem;margin:0}
+  .stats{grid-template-columns:1fr 1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  body{font-size:16px}
+  .hero{padding-top:32px}
+  .findings,.grid2{grid-template-columns:1fr}
+  .contents ol{columns:1}
+  .facts{grid-template-columns:1fr 1fr}
+  .fig{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .fig>div{min-width:560px}  /* dense charts keep their size and scroll sideways inside the figure */
+}
 @media print{
   @page{size:A4;margin:12mm}
-  body{background:#fff;font-size:11pt}
+  body{font-size:10.5pt}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .hero{padding:28px 0 22px}.hero h1{font-size:20pt}
-  section{padding:18px 0 8px;break-inside:auto}
-  h2,h3,.ct{break-after:avoid}
-  .card,.kpis div,.flow,pre,.caveat{break-inside:avoid}
-  .card{box-shadow:none}
-  .grid2,.grid3,.grid4{grid-template-columns:1fr}
+  .wrap{padding:0;max-width:none}
+  .hero{padding:12px 0 0}.mechanism{margin:18px 0 0}
+  .mechanism li{animation:none}
+  section{grid-template-columns:1fr;gap:6px;padding:16px 0 4px;break-inside:auto}
+  .rail{position:static;display:flex;align-items:baseline;gap:12px}.rail .no{font-size:1.5rem;margin:0}
+  h2,h3,.ct,.rail{break-after:avoid}
+  .fig,.stats,.facts,.findings p,pre,.caveat,.mechanism li{break-inside:avoid}
+  .grid2{grid-template-columns:1fr}
   p,li{orphans:3;widows:3}
-  footer{break-before:avoid;break-inside:avoid;padding:6px 0 0;font-size:8pt}
-  section{padding:12px 0 4px}
-  section>p{break-inside:avoid}
-  .kpis b{font-size:1.25rem;white-space:nowrap}
-  h2+p,h2+.lede,.ct{break-after:avoid}
+  .contents,.status{display:none}
   .modebar-container{display:none!important}
+  footer{break-before:avoid;break-inside:avoid;padding:6px 0 0;font-size:8pt}
 }
-.ct{margin:6px 4px 0;font-size:1rem;font-weight:600;color:var(--ink);line-height:1.35}
 """
+
 
 
 CHROME_CANDIDATES = (

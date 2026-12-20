@@ -45,4 +45,5 @@ showcase-pdf: showcase  ## the static page printed to docs/showcase/FinanceOS_de
 figures: showcase  ## every demo figure, from committed results (paper figures stay per run: docs/results/*/)
 docs:  ## build the MkDocs site into site/ (strict)
 	$(RUN) python scripts/gen_decisions_index.py
+	$(RUN) python scripts/gen_docs_theme.py
 	$(RUN) mkdocs build --strict -d site
