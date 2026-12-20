@@ -43,6 +43,11 @@ and charts that he can show in applications.
    on the same seeds with a 95% interval over seeds, and a sentence formatted from it; at the base model the
    interval lies below zero (the more accurate shared model lowers loss), and the page says so.
 
+10. **Traceability survives squash merges.** The page and manifest cite the git tree id of `src/financeos`
+    (content-addressed) next to the commit id; the manifest also holds sha256 hashes of every input (result
+    tables, configs, bank and SNB data) and the repository counts shown, and a test fails when any differs from
+    the repository. The PDF is the same page printed by headless Chrome.
+
 ## Consequences
 - `make check` lints `apps/`; tests: `tests/test_showcase.py` (readers, anonymity, live invariants alpha = 0 ->
   no rho dependence and monotone direct loss, theory Prop. 1 / Prop. 3 and P2 in at most 8 of 315 cells, the re-identification rule, every shock type, export self-contained and
