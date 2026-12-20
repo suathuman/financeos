@@ -1,6 +1,6 @@
 {
   "generator": "financeos.showcase.export",
-  "git": "a5acd01-dirty",
+  "git": "a0e05e4",
   "seeds": {
     "start": 9100000,
     "count": 50
@@ -51,5 +51,5 @@
     "r2a_v1/rows.csv": "2e7ad8cf0a81b968be2cfd4fb553d5841d350226ca423bcbf75ead0d339ea85b",
     "pilot_v1/figures/main_Lsys_vs_rho_gain0.1.csv": "fcd787fbfad69ecb480cdef68fd2ac9a699d5625c891488311337ebedf1b7945"
   },
-  "wall_seconds": 11.6
+  "wall_seconds": 11.4
 }
