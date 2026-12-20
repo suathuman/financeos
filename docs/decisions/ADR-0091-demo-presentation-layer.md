@@ -23,14 +23,19 @@ and charts that he can show in applications.
    Seeds: new block `demo_live` (9,100,000 + 200, role exploratory) in `experiments/seed_registry.yaml`, so they can
    never enter a confirmatory run. Every live screen carries the label "Exploratory live run, not a result".
 4. **No per-bank outcome (Hard Rule 6, G52).** Live runs return aggregates per seed only (L_sys and components,
-   number of failed sample banks). Banks appear only with reported facts and under `label_public`; bank groups with
+   number of failed sample banks), and the re-identification rule of ADR-0045 pt 10 applies per live scenario: if
+   any run has 1 or 2 failed banks, the deadweight cost and every L_sys component it can be recovered from are
+   suppressed (at the base model this happens near severity 1.05; tested). Banks appear only with reported facts and under `label_public`; bank groups with
    fewer than 3 sample banks are shown as "Other banks" so a group label never identifies a bank (tested). Provider
    names appear only as the source of public statements (ADR-0087).
 5. **Latent parameters labelled (Hard Rule 3).** rho_A and theta are labelled "latent" on every control and axis.
-6. **Honest framing.** The demo states what the reports show (narrow theory region, null comovement test,
+6. **Theory panels fixed before looking.** Static panels and slider defaults use the theory note Figure 1 grid
+   (gamma x m, ADR-0015) with every other key at the scan base (phi 0.5), plus gamma 1 for Prop. 1; an earlier
+   draft defaulted to phi 5 after seeing P2 counts and was corrected before any commit of the page.
+7. **Honest framing.** The demo states what the reports show (narrow theory region, null comovement test,
    containment by the floors in the base scenario and less in the stress corner, small adoption effect at the base
    calibration). The `docs/06` closing line is not shown: no confirmatory result supports it.
-7. **Not built, shown as planned:** Shapley attribution, policy frontier, Time Machine, Passport explorer, Flight
+8. **Not built, shown as planned:** Shapley attribution, policy frontier, Time Machine, Passport explorer, Flight
    Simulator, indices screen. They need results that do not exist yet; the demo lists them under "Planned, not
    built yet" instead of mocking them.
 

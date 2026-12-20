@@ -628,11 +628,11 @@
   code; live engine runs labelled exploratory, seeds `demo_live` 9,100,000+; no per-bank outcome; bank groups with
   fewer than 3 banks merged (a test caught the single-bank group labels). Live exploratory reading at severity 1.4,
   theta 0.2, 50 seeds: L_sys about 1.65x the direct credit loss, the three adoption worlds within about 1% of each
-  other; failures rise from 0 to 30 between severity 1.0 and 2.0. `make check` green: 976 tests.
+  other; failures rise from 0 to 30 between severity 1.0 and 2.0. `make check` green: 983 tests. Theme pinned light (`.streamlit/config.toml`).
 
 ## Next
 - Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add Shapley / policy screens
-  only once those results exist (ADR-0091 pt 7).
+  only once those results exist (ADR-0091 pt 8).
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.
 - Local: G134 (where each IRB bank books its OV1 5a: per-class floor split, Swiss / non-Swiss mortgages), G135
   (BCV OV1 line 26 cell), G136 (regulatory capital per bank for the requirement view), postfinance requirement.

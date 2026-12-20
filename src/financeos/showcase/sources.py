@@ -111,6 +111,9 @@ def _bank_build() -> Any:
     return B.build(B.DEFAULT_BANKS_DIR, B.DEFAULT_SNB_DIR, B.DEFAULT_SNB_LIST, sample="2025_v2")
 
 
+APPROACH = {"irb": "IRB", "sa_only": "Standardised", "unknown": "Not disclosed"}
+
+
 def display_group(group: str) -> str:
     """Coarse bank group for display: any group with fewer than 3 sample banks is merged into "Other banks"
     so a
@@ -131,18 +134,21 @@ def bank_overview() -> pd.DataFrame:
             "rwa": b["rwa"].astype(float),
             "cet1_ratio": b["cet1_ratio"].astype(float),
             "mortgage_share": (b["mortgages"].astype(float) / b["total_assets"].astype(float)),
-            "approach": b["irb_approach"].map(lambda a: "IRB" if str(a) != "sa_only" else "Standardised"),
+            "approach": b["irb_approach"].map(APPROACH).fillna("Not disclosed"),
             "capital_requirement": b["capital_requirement"].astype(float),
         }
     )
     return out.reset_index(drop=True)
 
 
+SHARED = "Shared vendor model (one provider)"
+
+
 def provider_category(provider: str) -> str:
     """Group the stated rating-model provider (ADR-0087) into four display categories."""
     p = provider.lower()
     if "rsn" in p:
-        return "Shared vendor model (RSN)"
+        return SHARED
     if "not named" in p:
         return "Shared vendor (not named)"
     if p == "not stated":
@@ -165,9 +171,37 @@ def model_sharing() -> pd.DataFrame:
                 "total_assets": labels.loc[bank_id, "total_assets"],
                 "category": provider_category(str(entry["rating_model"]["provider"])),
                 "ai_ml_stated": bool(entry.get("ai_ml_statement", {}).get("found", False)),
+                "ai_ml_meaning": "; ".join(
+                    e.get("meaning", "") for e in entry.get("ai_ml_statement", {}).get("evidence", [])
+                ),
             }
         )
     return pd.DataFrame(rows)
+
+
+def ai_mentions(sharing: pd.DataFrame) -> str:
+    """One sentence on AI statements in the reports, built from the R1 map's `meaning` fields."""
+    hits = sharing[sharing["ai_ml_stated"]]
+    if hits.empty:
+        return f"No sample bank's reports mention AI applications (0 of {len(sharing)})."
+    what = " | ".join(sorted(set(hits["ai_ml_meaning"])))
+    return f"Reports mentioning AI applications: {len(hits)} of {len(sharing)} ({what})."
+
+
+def pd_gap_reading(gap: pd.DataFrame, theta: float, providers: int) -> str:
+    """Plain reading of the Q1 curve, numbers formatted from the table (alpha 0 vs alpha 1, both views)."""
+    d = gap[(gap["theta"] == theta) & (gap["providers"] == providers)].set_index("alpha")
+    a0, a1 = d.loc[0.0], d.loc[1.0]
+    trend = "falls" if a1["econ"] < a0["econ"] else "rises"
+    return (
+        f"Without floors the mean unheld requirement is CHF {a0['econ']:,.0f} mn when every bank uses "
+        f"its own "
+        f"model (alpha 0) and CHF {a1['econ']:,.0f} mn when all adopt the shared model (alpha 1): it {trend} "
+        f"with adoption, in line with the shared model's smaller error (the PD error scales with each "
+        f"model's "
+        f"sigma, ADR-0052). With the Swiss floors it is "
+        f"CHF {a0['reg']:,.0f} mn and CHF {a1['reg']:,.0f} mn."
+    )
 
 
 def verified_cells() -> dict[str, int]:
@@ -218,6 +252,20 @@ def pilot_curves(outcome: str = "Lsys", gain: str = "0.1") -> pd.DataFrame:
     """pilot_v1 figure table: network band of an outcome against rho_A per shock type, theta and alpha."""
     t = pd.read_csv(RESULTS / "pilot_v1" / "figures" / f"main_{outcome}_vs_rho_gain{gain}.csv")
     return t[["shock.type", "theta", "alpha", "rho_A", "min", "max", "ci_low", "ci_high"]]
+
+
+def run_caveats(run_id: str) -> list[str]:
+    """Bold titles of the bullets of `docs/results/<run_id>/CAVEATS.md` (caveats added after a run),
+    e.g. "funding_drop unsourced (G114)"."""
+    path = RESULTS / run_id / "CAVEATS.md"
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^- \*\*(.+?)\*\*", line)
+        if m:
+            out.append(m.group(1))
+    return out
 
 
 def report_caveat(run_id: str) -> str:

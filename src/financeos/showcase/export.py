@@ -31,7 +31,9 @@ from financeos.showcase import theory_lab as T
 
 DEFAULT_OUT = S.ROOT / "docs" / "showcase" / "index.html"
 SEVERITIES = (0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0)
-THEORY_PANELS = ((1.0, 500, 5.0), (3.0, 500, 5.0), (3.0, 8000, 5.0))
+# Panels of the theory note figure (ADR-0015: gamma x m, every other key at the scan base, phi 0.5) plus gamma 1
+# for Prop. 1; fixed before looking at the panels' P2 counts in this page.
+THEORY_PANELS = ((1.0, 500, 0.5), (2.0, 500, 0.5), (3.0, 500, 0.5), (3.0, 8000, 0.5))
 SOURCE_FILES = ("pd_pilot_v3/q1_gap_main.csv", "pd_pilot_v3/qc_containment.csv", "r2a_v1/rows.csv",
                 "pilot_v1/figures/main_Lsys_vs_rho_gain0.1.csv")
 
@@ -70,7 +72,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     cont = S.pd_containment()
     c = cont[(cont["alpha"] == 1.0) & (cont["theta"] == 0.2)].groupby("parent")["removed_both"]
     lo, hi = c.min() * 100, c.max() * 100
-    n_rsn = int((sharing["category"] == "Shared vendor model (RSN)").sum())
+    n_rsn = int((sharing["category"] == S.SHARED).sum())
     main = rows.iloc[0]
 
     base = L.Scenario(severity=1.4, n_seeds=seeds)
@@ -108,8 +110,8 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     systemic engine with interbank clearing, fire sales, deposit runs, house prices and the Swiss capital floors.</p>
     <div class='kpis'>
       <div><b>{facts['banks']}</b><span>Swiss banks modelled</span></div>
-      <div><b>{facts['checked_cells']}</b><span>data cells checked against PDF pages</span></div>
-      <div><b>{facts['adrs']}</b><span>decision records written before results</span></div>
+      <div><b>{facts['checked_pass']}</b><span>data cells passing the PDF page check</span></div>
+      <div><b>{facts['adrs']}</b><span>decision records (ADRs)</span></div>
       <div><b>{facts['test_functions']}</b><span>test functions</span></div>
       <div><b>{facts['result_runs']}</b><span>result runs with manifests</span></div>
     </div>
@@ -149,17 +151,18 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   {cells.get('structural-zero', 0)} structural zeros).</p>
   <div class='card'>{_div(F.banks_scatter(banks))}</div>
   <div class='card'>{_div(F.sharing_bar(sharing))}</div>
-  <p class='small'>Banks stating AI / machine learning in rating or PD models: {int(sharing['ai_ml_stated'].sum())}
-  of {len(sharing)}. Sharing a model is a fact about disclosure, not a finding about risk.</p>
+  <p class='small'>{e(S.ai_mentions(sharing))} Sharing a model is a fact about disclosure, not a finding about
+  risk.</p>
 </section>
 
 <section>
   <h2>3 · Theory: the two-bank adoption game</h2>
   <p>Two banks choose an in-house or a shared, more accurate model; the game and the planner problem are solved
   exactly on 315 parameter cells. <b>EXT</b> = welfare loss of the private equilibrium versus the planner.
-  <b>P2</b> (orange squares) = full adoption is an equilibrium <i>and</i> systemically dominated. Left: linear
-  failure costs give no P2 cell; middle: convex costs open a narrow corner; right: large pools close it again.</p>
-  <div class='grid3'>{theory_block()}</div>
+  <b>P2</b> (orange squares) = full adoption is an equilibrium <i>and</i> systemically dominated. From left:
+  linear failure costs (γ 1) give no P2 cell (Prop. 1); convex costs (γ 2, 3) open a narrow corner; a large pool
+  (m 8,000) closes it again (Prop. 3). Panels as in the theory note figure, other parameters at the scan base.</p>
+  <div class='grid4'>{theory_block()}</div>
 </section>
 
 <section>
@@ -185,10 +188,13 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
 
 <section>
   <h2>5 · Results: hidden capital and the Swiss floors</h2>
-  <p>If a shared model <b>understates default probabilities</b>, all its users hold too little capital at once.
-  The engine measures the requirement the reported view does not hold, with and without the floors.</p>
+  <p>When rating models misstate default probabilities (model-level error θ), the capital banks report can fall
+  short of what the true risk requires. The engine measures that unheld requirement with and without the Swiss
+  sectoral and output floors, and how it changes as banks move to one shared model.</p>
   <div class='card'>{_div(F.pd_gap_lines(gap, 0.2, 1))}</div>
+  <p>{e(S.pd_gap_reading(gap, 0.2, 1))}</p>
   <div class='card'>{_div(F.containment_bars(cont, 0.2, 1.0))}</div>
+  <p class='caveat'>{e(S.report_caveat('pd_pilot_v3').replace('**', ''))}</p>
   <p class='small'>{e(pv['pd_pilot_v3'].line())}. Band = range over 23 reconstructed interbank networks with extreme
   bootstrap CI bounds.</p>
 </section>
@@ -205,9 +211,11 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
 <section>
   <h2>7 · Results: engine pilot</h2>
   <div class='card'>{_div(F.pilot_lines(curves, 'combined', 0.2))}</div>
+  <p class='caveat'>Label: {e('; '.join(S.run_caveats('pilot_v1')[:1]))} — the combined shock of this run
+  includes a funding shock without a source (later runs use a sourced value; <code>docs/results/pilot_v1/CAVEATS.md</code>).</p>
   <p>Across every adoption share and error correlation the mean systemic loss varies by only
-  {pilot_spread:.2f}% (note the narrow axis): at the base calibration no bank fails from credit losses, so the
-  engine has no convexity for correlated errors to act on. The severity sweep above shows where it does.</p>
+  {pilot_spread:.2f}% (note the narrow axis): the pilot report finds no bank failing from credit losses at the base
+  calibration, so the engine has no convexity for correlated errors to act on. The severity sweep above shows where it does.</p>
   <p class='small'>{e(pv['pilot_v1'].line())}. Band = range over reconstructed interbank networks.</p>
 </section>
 
@@ -255,14 +263,15 @@ color:var(--ink);background:var(--bg);line-height:1.6;font-size:16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:28px}
 .kpis div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:14px 16px}
 .kpis b{display:block;font-size:1.7rem;line-height:1.2}.kpis span{font-size:.85rem;opacity:.85}
-.kpis.dark div{background:#fff;border:1px solid var(--line)}.kpis.dark span{color:var(--ink2);opacity:1}
+.kpis.dark{margin-bottom:16px}.kpis.dark div{background:#fff;border:1px solid var(--line)}.kpis.dark span{color:var(--ink2);opacity:1}
 section{padding:40px 0 16px;border-bottom:1px solid var(--line)}
 h2{font-size:1.55rem;margin:0 0 .6rem;letter-spacing:-.01em}h3{margin:1.4rem 0 .4rem}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:16px 0;
 box-shadow:0 1px 2px rgba(0,0,0,.03)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.grid2 .card,.grid3 .card{margin:0}
-@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}.hero h1{font-size:1.7rem}}
+.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.grid2 .card,.grid3 .card,.grid4 .card{margin:0}
+@media(max-width:900px){.grid2,.grid3,.grid4{grid-template-columns:1fr}.hero h1{font-size:1.7rem}}
 .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 18px}
 .flow span{border:1.5px solid var(--blue);background:#eef4fc;border-radius:10px;padding:8px 12px;font-size:.88rem;
 text-align:center;line-height:1.3}.flow span.hot{border-color:var(--orange);background:#fde7dc}

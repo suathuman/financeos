@@ -40,9 +40,8 @@ MECHANISM = """<div class='fo-flow'>
 <span class='fo-box'>Simultaneous<br>credit losses</span><span class='fo-arrow'>→</span>
 <span class='fo-box'>Clearing · fire sales<br>runs · house prices</span><span class='fo-arrow'>→</span>
 <span class='fo-box fo-hot'>Systemic<br>loss</span></div>
-<div class='fo-note' style='margin-top:.4rem'>Dashed brake in the model: Swiss sectoral and output capital
-floors
-act on the capital the banks must hold.</div>"""
+<div class='fo-note' style='margin-top:.4rem'>The brake in the model: the Swiss sectoral and output capital
+floors act on the capital the banks must hold.</div>"""
 
 
 def note(text: str) -> None:
@@ -54,7 +53,7 @@ def caveat(text: str) -> None:
 
 
 def chart(fig: object) -> None:
-    st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
+    st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
 
 
 @st.cache_data(show_spinner=False)
@@ -98,7 +97,7 @@ def live_curve(sc: L.Scenario, sev: tuple[float, ...]) -> pd.DataFrame:
 def overview() -> None:
     f = facts()
     sh = sharing()
-    n_rsn = int((sh["category"] == "Shared vendor model (RSN)").sum())
+    n_rsn = int((sh["category"] == S.SHARED).sum())
     st.title("FinanceOS")
     st.markdown(
         "#### When do banks' shared credit models make a banking system fragile — "
@@ -111,7 +110,7 @@ def overview() -> None:
     )
     c = st.columns(5)
     c[0].metric("Swiss banks modelled", f["banks"])
-    c[1].metric("Data cells page-checked", f"{f['checked_cells']}")
+    c[1].metric("PDF-checked data cells", f"{f['checked_pass']}")
     c[2].metric("Decision records (ADRs)", f["adrs"])
     c[3].metric("Test functions", f["test_functions"])
     c[4].metric("Reproducible result runs", f["result_runs"])
@@ -175,14 +174,14 @@ def data_layer() -> None:
     c[0].metric("Banks", len(b))
     c[1].metric("Total assets covered", f"CHF {b['total_assets'].sum() / 1e6:,.2f} tn")
     c[2].metric("Cells passing the page check", f"{cells.get('pass', 0) + cells.get('pass-manual', 0)}")
-    c[3].metric("IRB banks", int((b["approach"] == "IRB").sum()))
+    c[3].metric("Banks on IRB models", int((b["approach"] == "IRB").sum()))
     chart(F.banks_scatter(b))
     st.subheader("Rating-model sharing map")
     sh = sharing()
     chart(F.sharing_bar(sh))
     note(
-        f"Banks stating AI / machine learning in rating or PD models: {int(sh['ai_ml_stated'].sum())} of "
-        f"{len(sh)}. Sharing a model is a fact about disclosure, not a finding about risk (ADR-0087)."
+        S.ai_mentions(sh)
+        + " Sharing a model is a fact about disclosure, not a finding about risk (ADR-0087)."
     )
     with st.expander("Table view"):
         st.dataframe(
@@ -192,7 +191,7 @@ def data_layer() -> None:
                 mortgage_share=lambda d: (d["mortgage_share"] * 100).round(0),
             ),
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
 
@@ -204,9 +203,10 @@ def theory() -> None:
         "choice. **P2** cells: full adoption is an equilibrium *and* systemically dominated."
     )
     c = st.columns(3)
+    # defaults: the theory note Figure 1 panel (gamma 3, m 500), every other key at the scan base (ADR-0015)
     gamma = c[0].select_slider("Convexity of failure costs γ", [0.5, 1.0, 2.0, 3.0], value=3.0)
     m = c[1].select_slider("Borrowers per bank m", [500, 2000, 8000, 32000], value=500)
-    phi = c[2].select_slider("Failure cost φ", [0.5, 2.0, 5.0], value=5.0)
+    phi = c[2].select_slider("Failure cost φ", [0.5, 2.0, 5.0], value=T.base()["failure_cost"])
     p = theory_panel(gamma, m, phi)
     chart(F.theory_heatmap(p, f"Externality of private adoption (γ {gamma:g}, m {m:,}, φ {phi:g})"))
     k = st.columns(3)
@@ -214,7 +214,8 @@ def theory() -> None:
     k[1].metric("Volatility-benchmark cells", f"{int(p['in_vol'].sum())} of {len(p)}")
     k[2].metric("Largest EXT", f"{p['ext'].max():.4f}")
     note(
-        "Try γ ≤ 1: no P2 cell appears (Prop. 1, no wedge without convex failure costs). Raise m: the region "
+        "Defaults: the theory note's Figure 1 panel, other parameters at the scan base. Try γ ≤ 1: no P2 "
+        "cell appears (Prop. 1, no wedge without convex failure costs). Raise m: the region "
         "shrinks, because borrower-level common errors average out (Prop. 3). Parameters: "
         "`experiments/configs/theory/two_bank.yaml`, all uncalibrated mechanism parameters."
     )
@@ -265,15 +266,20 @@ def results() -> None:
     tab1, tab2, tab3 = st.tabs(["PD-bias channel & floors", "Loss comovement (empirics)", "Engine pilot"])
     with tab1:
         st.markdown(
-            "If a shared model **understates default probabilities**, all its users hold too little capital "
-            "at once. How large is that hidden requirement, and how much do the Swiss sectoral and output "
-            "floors contain?"
+            "When rating models misstate default probabilities (model-level error θ), the capital banks "
+            "report "
+            "can fall short of what the true risk requires. How large is that unheld requirement, how "
+            "does it "
+            "change when banks move to one shared model, and how much do the Swiss sectoral and output "
+            "floors "
+            "contain?"
         )
         gap = S.pd_gap()
         c = st.columns(2)
         theta = c[0].selectbox("θ (model-level error, latent)", sorted(set(gap["theta"]) - {0.0}), index=1)
         prov = c[1].selectbox("Number of providers", sorted(gap["providers"].unique()))
         chart(F.pd_gap_lines(gap, theta, prov))
+        st.markdown(S.pd_gap_reading(gap, theta, prov))
         chart(F.containment_bars(S.pd_containment(), theta, 1.0))
         note(S.provenance("pd_pilot_v3").line())
         caveat(S.report_caveat("pd_pilot_v3"))
@@ -285,7 +291,7 @@ def results() -> None:
         )
         rows = S.r2a_rows()
         chart(F.r2a_forest(rows))
-        st.dataframe(rows.round(3), hide_index=True, use_container_width=True)
+        st.dataframe(rows.round(3), hide_index=True, width="stretch")
         note(
             S.provenance("r2a_v1").line() + " · permutation test, design fixed before the data (ADR-0088, "
             "ADR-0090). A null at this power is not evidence of no effect."
@@ -296,6 +302,12 @@ def results() -> None:
         shock = c[0].selectbox("Shock type", sorted(curves["shock.type"].unique()))
         theta_p = c[1].selectbox("θ", sorted(curves["theta"].unique()), index=1)
         chart(F.pilot_lines(curves, shock, theta_p))
+        if shock in ("combined", "liquidity"):
+            caveat(
+                "Label: "
+                + "; ".join(S.run_caveats("pilot_v1")[:1])
+                + " — see `docs/results/pilot_v1/CAVEATS.md`."
+            )
         note(S.provenance("pilot_v1").line() + " · band = range over reconstructed interbank networks.")
 
 
@@ -304,7 +316,7 @@ def reproducibility() -> None:
     f = facts()
     st.markdown(
         "- **Every number comes from code**, with a manifest: git commit, config hash, seeds, data hashes.\n"
-        "- **Decisions before results:** each result-relevant choice is an ADR written before the run it "
+        "- **Decisions before results:** each result-relevant choice is an ADR, written before the run it "
         f"affects ({f['adrs']} so far); pilot seeds are never reused in a confirmatory run.\n"
         f"- **Known unknowns are tracked:** {f['gaps_total']} gap-register entries, {f['gaps_closed']} "
         f"closed.\n"
@@ -317,7 +329,7 @@ def reproducibility() -> None:
         if (p / "manifest.json").exists():
             pv = S.provenance(p.name)
             runs.append({"run": pv.run_id, "git": pv.git, "seeds": pv.seeds, "size": pv.detail})
-    st.dataframe(pd.DataFrame(runs), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(runs), hide_index=True, width="stretch")
     st.code(
         "make setup && make check   # environment + full test suite\n"
         "make demo                  # this dashboard\n"

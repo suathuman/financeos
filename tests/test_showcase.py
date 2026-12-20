@@ -47,8 +47,8 @@ def test_parse_band_rejects(cell: object) -> None:
 @pytest.mark.parametrize(
     "provider, cat",
     [
-        ("RSN Risk Solution Network AG", "Shared vendor model (RSN)"),
-        ("RSN Risk Solution Network AG (PD and LGD data)", "Shared vendor model (RSN)"),
+        ("RSN Risk Solution Network AG", S.SHARED),
+        ("RSN Risk Solution Network AG (PD and LGD data)", S.SHARED),
         ("not named (shared vendor system)", "Shared vendor (not named)"),
         ("not stated", "Not stated in reports"),
         ("own", "Own / group-internal model"),
@@ -68,7 +68,7 @@ def test_bank_layer_is_anonymous_and_complete() -> None:
     assert ((b["cet1_ratio"] > 0) & (b["cet1_ratio"] < 1)).all()
     assert (b["group"].value_counts() >= 3).all()  # no group label identifies a bank (G52)
     assert set(sh["category"]) <= {
-        "Shared vendor model (RSN)",
+        S.SHARED,
         "Shared vendor (not named)",
         "Not stated in reports",
         "Own / group-internal model",
@@ -141,8 +141,9 @@ def test_live_severity_raises_direct_loss() -> None:
 def test_theory_lab_props() -> None:
     lin = T.panel(1.0, 500, 5.0, coarse=3)
     assert not lin["in_p2"].any()  # Prop. 1: no wedge without convex failure costs
-    conv = T.panel(3.0, 500, 5.0)
-    assert conv["in_p2"].sum() == 8  # theory_two_bank_v1 / theory note: at most 8 of 315 cells per panel
+    conv = T.panel(3.0, 500, T.base()["failure_cost"])  # theory note Figure 1 panel, scan base otherwise
+    assert 0 < conv["in_p2"].sum() <= 8  # theory note: P2 in at most 8 of 315 cells per panel
+    assert not T.panel(3.0, 8000, T.base()["failure_cost"], coarse=3)["in_p2"].any()  # empty at m = 8000
     assert (conv["ext"] >= -1e-12).all()
 
 
@@ -173,3 +174,35 @@ def test_export_is_self_contained_and_anonymous() -> None:
     for name in BANK_NAMES:
         assert name not in doc
     assert "UZH" not in doc
+
+
+def test_live_reidentification_rule() -> None:
+    """ADR-0045 pt 10: a scenario where some run has 1 or 2 failed banks shows no loss split."""
+    sc = L.Scenario(severity=1.05, n_seeds=4)
+    r = L.run_scenario(sc)
+    assert ((r["failed_banks"] > 0) & (r["failed_banks"] < 3)).any()  # this calibration point has such runs
+    assert r["suppressed"].all()
+    for col in L.SUPPRESSED:
+        assert r[col].isna().all()
+    assert r["L_sys"].notna().all()
+    assert math.isnan(L.summary(r)["amplification"])
+    fig = F.loss_components(r)
+    assert not fig.data  # annotation only
+    ok = L.run_scenario(L.Scenario(severity=1.4, n_seeds=2))
+    assert not ok["suppressed"].any() and ok["deadweight"].notna().all()
+
+
+@pytest.mark.parametrize("shock", L.SHOCK_TYPES)
+def test_live_every_shock_type_runs(shock: str) -> None:
+    for sev in (0.5, 2.0):
+        r = L.run_scenario(L.Scenario(shock=shock, severity=sev, alpha=1.0, rho_A=1.0, theta=0.5, n_seeds=2))
+        assert r["L_sys"].notna().all()
+
+
+def test_texts_come_from_data() -> None:
+    sh = S.model_sharing()
+    assert f"{int(sh['ai_ml_stated'].sum())} of 30" in S.ai_mentions(sh)
+    text = S.pd_gap_reading(S.pd_gap(), 0.2, 1)
+    assert "CHF" in text and "alpha 0" in text
+    assert any("G114" in c for c in S.run_caveats("pilot_v1"))
+    assert (S.bank_overview()["approach"] == "IRB").sum() == 3

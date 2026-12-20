@@ -116,7 +116,31 @@ def run_scenario(sc: Scenario) -> pd.DataFrame:
                 "failed_liquidity": int((r.failed_liquidity & bank).sum()),
             }
         )
-    return pd.DataFrame(rows)
+    return suppress(pd.DataFrame(rows))
+
+
+SUPPRESSED = (
+    "shareholders_banks",
+    "shareholders_rest",
+    "external_creditors",
+    "senior",
+    "deadweight",
+    "direct_credit_loss",
+)
+
+
+def suppress(runs: pd.DataFrame) -> pd.DataFrame:
+    """Re-identification rule of ADR-0045 pt 10 (G52), applied per scenario.
+
+    If any run has 0 < failed banks < 3, the deadweight cost (c_dw x a failed bank's assets) and everything it
+    can be recovered from (direct loss and the other L_sys components) are set to NaN; L_sys and failure
+    counts stay."""
+    out = runs.copy()
+    hit = bool(((out["failed_banks"] > 0) & (out["failed_banks"] < 3)).any())
+    out["suppressed"] = hit
+    if hit:
+        out.loc[:, list(SUPPRESSED)] = float("nan")
+    return out
 
 
 def summary(runs: pd.DataFrame) -> dict[str, float]:
@@ -129,7 +153,9 @@ def summary(runs: pd.DataFrame) -> dict[str, float]:
         "max_L_sys": float(loss.max()),
         "mean_failed": float(runs["failed_banks"].mean()),
         "share_runs_with_failure": float((runs["failed_banks"] > 0).mean()),
-        "amplification": float(loss.sum() / direct.sum()) if direct.sum() > 0 else float("nan"),
+        "amplification": float(loss.sum() / direct.sum())
+        if np.isfinite(direct).all() and direct.sum() > 0
+        else float("nan"),
     }
 
 
@@ -140,8 +166,8 @@ def worlds(base: Scenario) -> pd.DataFrame:
     rho_A)."""
     specs = [
         ("In-house models (alpha 0)", replace(base, alpha=0.0)),
-        ("All adopt, independent errors (rho_A 0)", replace(base, alpha=1.0, rho_A=0.0)),
-        (f"All adopt, shared errors (rho_A {base.rho_A:g})", replace(base, alpha=1.0)),
+        ("All adopt, uncorrelated borrower errors (rho_A 0)", replace(base, alpha=1.0, rho_A=0.0)),
+        (f"All adopt, correlated borrower errors (rho_A {base.rho_A:g})", replace(base, alpha=1.0)),
     ]
     rows = []
     for name, sc in specs:

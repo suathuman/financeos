@@ -249,7 +249,7 @@ def worlds_dots(worlds: pd.DataFrame) -> go.Figure:
             hovertemplate="%{y}<br>p95 L_sys CHF %{x:,.2f} bn<extra></extra>",
         )
     )
-    _layout(fig, "Three adoption worlds, same shock and seeds", "Systemic loss L_sys, CHF bn", "", height=320)
+    _layout(fig, "Adoption worlds: same shock, seeds and θ", "Systemic loss L_sys, CHF bn", "", height=320)
     fig.update_layout(margin={"l": 270})
     return fig
 
@@ -283,6 +283,22 @@ def loss_components(runs: pd.DataFrame) -> go.Figure:
         "Senior creditors": "senior",
         "Default costs (deadweight)": "deadweight",
     }
+    if bool(runs["suppressed"].iloc[0]) if "suppressed" in runs else False:
+        fig = go.Figure()
+        fig.add_annotation(
+            text="Suppressed: a run has 1-2 failed banks, so the split could identify a bank<br>"
+            "(re-identification rule, ADR-0045 pt 10). Change the severity.",
+            showarrow=False,
+            x=0.5,
+            y=0.5,
+            xref="paper",
+            yref="paper",
+            font={"color": INK_2},
+        )
+        fig.update_xaxes(visible=False)
+        fig.update_yaxes(visible=False)
+        _layout(fig, "Who bears the loss", "", "", height=320, showlegend=False)
+        return fig
     vals = {k: float(runs[v].mean()) / 1000 for k, v in parts.items()}
     fig = go.Figure(
         go.Bar(
