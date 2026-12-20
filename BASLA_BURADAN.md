@@ -42,6 +42,7 @@ make check               # ruff + mypy + pytest
 - `make demo`: etkileşimli dashboard (http://localhost:8501). Sayfalar: Overview, Data layer, Theory lab,
   Live engine (motoru canlı çalıştır), Results, Reproducibility.
 - `make showcase`: sonuçlar değişince HTML'i yeniden üretir.
+- `docs/showcase/FinanceOS_demo.pdf`: aynı sayfanın yazdırılabilir PDF hali (başvurulara eklenebilir); `make showcase-pdf` ile yenilenir.
 
 ## Not
 Toy model bir duman testidir, sonuç değildir. `experiments/toy_sweep.py` yalnızca yüksek dışbükeylikte

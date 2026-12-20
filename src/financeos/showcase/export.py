@@ -294,8 +294,54 @@ text-align:center;line-height:1.3}.flow span.hot{border-color:var(--orange);back
 pre{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:.85rem;overflow:auto}
 code{background:#f0f0ee;padding:1px 5px;border-radius:4px;font-size:.88em}
 footer{padding:28px 28px 60px}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:11pt}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .hero{padding:28px 0 22px}.hero h1{font-size:20pt}
+  section{padding:18px 0 8px;break-inside:auto}
+  h2,h3,.ct{break-after:avoid}
+  .card,.kpis div,.flow,pre,.caveat{break-inside:avoid}
+  .card{box-shadow:none}
+  .grid2,.grid3,.grid4{grid-template-columns:1fr}
+  .modebar-container{display:none!important}
+}
 .ct{margin:6px 4px 0;font-size:1rem;font-weight:600;color:var(--ink);line-height:1.35}
 """
+
+
+CHROME_CANDIDATES = (
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+)
+PRINT_WIDTH_PX = 760  # A4 at 96 dpi minus 12 mm margins: charts are laid out at the printed width
+
+
+def find_chrome() -> str | None:
+    import os
+    import shutil
+
+    env = os.environ.get("CHROME")
+    for c in ((env,) if env else ()) + CHROME_CANDIDATES:
+        path = c if Path(c).is_file() else shutil.which(c)
+        if path:
+            return str(path)
+    return None
+
+
+def write_pdf(html_path: Path, pdf_path: Path, chrome: str | None = None) -> Path:
+    """Print the static page to PDF with headless Chrome (charts laid out at the printed width)."""
+    exe = chrome or find_chrome()
+    if exe is None:
+        raise RuntimeError("Chrome / Chromium not found; set CHROME=/path/to/chrome")
+    cmd = [exe, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--hide-scrollbars",
+           f"--window-size={PRINT_WIDTH_PX},1100", "--virtual-time-budget=20000",
+           f"--print-to-pdf={pdf_path.resolve()}", html_path.resolve().as_uri()]
+    subprocess.run(cmd, check=True, capture_output=True, timeout=180)
+    if not pdf_path.exists() or pdf_path.stat().st_size < 10_000:
+        raise RuntimeError(f"PDF not written: {pdf_path}")
+    return pdf_path
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -304,7 +350,14 @@ def main(argv: list[str] | None = None) -> int:
     ex = sub.add_parser("export", help="write the static HTML showcase and its manifest")
     ex.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ex.add_argument("--seeds", type=int, default=50)
+    pdf = sub.add_parser("pdf", help="print the static page to PDF with headless Chrome")
+    pdf.add_argument("--html", type=Path, default=DEFAULT_OUT)
+    pdf.add_argument("--out", type=Path, default=DEFAULT_OUT.with_name("FinanceOS_demo.pdf"))
     args = ap.parse_args(argv)
+    if args.cmd == "pdf":
+        out = write_pdf(args.html, args.out)
+        print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
+        return 0
     doc, manifest = build(args.seeds)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(doc, encoding="utf-8")
