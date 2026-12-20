@@ -2,6 +2,9 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Research API (ADR-0092): `financeos.api.run_scenario` (exploratory seeds only, ensemble band per network,
+  aggregates and the re-identification rule) and `financeos.api.equilibrium`; the demo explorer calls it (outputs
+  unchanged); MkDocs site (`make docs`, strict) with quickstart (executed by a test) and API reference.
 - Demo: printable PDF of the static page (`make showcase-pdf`, headless Chrome, A4 print stylesheet); a test
   fails when the committed page is older than the result tables it shows (manifest source hashes).
 - Demo and presentation layer (ADR-0091): `financeos.showcase` (committed-result readers, theory lab, labelled live

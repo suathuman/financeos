@@ -18,17 +18,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from financeos.config import deep_merge, load_config
-from financeos.config.schema import ModelConfig, build
-from financeos.credit.decisions import CreditShock
+from financeos import api
+from financeos.config.schema import ModelConfig
 from financeos.engine.failure import REGULATORY_MINIMUM_TOTAL_CAPITAL
-from financeos.engine.run import run
-from financeos.experiments.runner import load_state
-from financeos.showcase.sources import ROOT
 
-SEED_START = 9_100_000  # demo_live block, experiments/seed_registry.yaml
+SEED_START = api.DEFAULT_SEED  # demo_live block, experiments/seed_registry.yaml
 SEED_COUNT = 200
-BASE_CONFIG = ROOT / "experiments" / "configs" / "pd_pilot_v3.yaml"
+BASE_CONFIG = api.BASE_CONFIG
 SHOCK_TYPES = ("combined", "rate", "housing")
 LABEL = "Exploratory live run, not a result of the study (ADR-0091)."
 
@@ -63,10 +59,8 @@ class Scenario:
             raise ValueError(f"n_seeds must be in [1, {SEED_COUNT}]")
 
 
-@lru_cache(maxsize=1)
 def _base_raw() -> dict[str, Any]:
-    raw = load_config(BASE_CONFIG).model_raw
-    return deep_merge(raw, {"channels": {"pd_bias": False}})
+    return api._base_raw()
 
 
 def base_facts() -> dict[str, Any]:
@@ -96,81 +90,24 @@ def setting_label() -> str:
 
 
 def model_for(sc: Scenario) -> ModelConfig:
-    raw = _base_raw()
-    seg: dict[str, Any] = {}
-    for name in ("mortgage", "corporate"):
-        base = raw["credit"][name]
-        seg[name] = {
-            "macro_per_bp": base["macro_per_bp"] * sc.severity,
-            "macro_per_housing_drop": base["macro_per_housing_drop"] * sc.severity,
-        }
-    over = {
-        "shock": {"type": sc.shock},
-        "adoption": {"alpha": sc.alpha},
-        "credit": {"rho_A": sc.rho_A, "accuracy_gain": sc.accuracy_gain, "theta": sc.theta, **seg},
-    }
-    return build(ModelConfig, deep_merge(raw, over))
+    return api.model_config(sc.shock, sc.severity, sc.alpha, sc.rho_A, sc.accuracy_gain, sc.theta,
+                            network="maximum_entropy")
 
 
-@lru_cache(maxsize=4)
-def _state(sample_key: str) -> Any:
-    return load_state(model_for(Scenario()))[0]
+SUPPRESSED = api.SUPPRESSED
+suppress = api.suppress
 
 
 def run_scenario(sc: Scenario) -> pd.DataFrame:
-    """One row per seed: L_sys (total and components), direct credit loss, failed sample banks (CHF mn).
-    Deterministic in `sc` (fixed seeds), so results are memoised; a copy is returned."""
+    """One row per seed: L_sys (total and components), direct credit loss, failed sample banks (CHF mn), via
+    `financeos.api`. Deterministic in `sc` (fixed seeds), so results are memoised; a copy is returned."""
     return _run_cached(sc).copy()
 
 
 @lru_cache(maxsize=512)
 def _run_cached(sc: Scenario) -> pd.DataFrame:
-    mc = model_for(sc)
-    state = _state("2025_v2")
-    rows = []
-    for seed in range(SEED_START, SEED_START + sc.n_seeds):
-        r = run(mc, state, state.network.T.copy(), CreditShock.from_config(mc), seed)
-        bank = np.asarray(r.is_bank, dtype=bool)
-        rows.append(
-            {
-                "seed": seed,
-                "L_sys": r.loss.total,
-                "shareholders_banks": r.loss.shareholders_banks,
-                "shareholders_rest": r.loss.shareholders_rest,
-                "external_creditors": r.loss.ext,
-                "senior": r.loss.senior,
-                "deadweight": r.loss.deadweight,
-                "direct_credit_loss": r.direct_credit_loss,
-                "failed_banks": int((r.failed & bank).sum()),
-                "failed_solvency": int((r.failed_solvency & bank).sum()),
-                "failed_liquidity": int((r.failed_liquidity & bank).sum()),
-            }
-        )
-    return suppress(pd.DataFrame(rows))
-
-
-SUPPRESSED = (
-    "shareholders_banks",
-    "shareholders_rest",
-    "external_creditors",
-    "senior",
-    "deadweight",
-    "direct_credit_loss",
-)
-
-
-def suppress(runs: pd.DataFrame) -> pd.DataFrame:
-    """Re-identification rule of ADR-0045 pt 10 (G52), applied per scenario.
-
-    If any run has 0 < failed banks < 3, the deadweight cost (c_dw x a failed bank's assets) and everything it
-    can be recovered from (direct loss and the other L_sys components) are set to NaN; L_sys and failure
-    counts stay."""
-    out = runs.copy()
-    hit = bool(((out["failed_banks"] > 0) & (out["failed_banks"] < 3)).any())
-    out["suppressed"] = hit
-    if hit:
-        out.loc[:, list(SUPPRESSED)] = float("nan")
-    return out
+    x = api.system_state().network.T
+    return api.suppress(api.per_seed_runs(model_for(sc), x, range(SEED_START, SEED_START + sc.n_seeds)))
 
 
 def summary(runs: pd.DataFrame) -> dict[str, float]:

@@ -1,0 +1,36 @@
+site_name: FinanceOS (working title)
+docs_dir: docs
+site_dir: site
+theme:
+  name: material
+  palette:
+    scheme: default
+    primary: custom
+    accent: custom
+exclude_docs: |
+  results/
+  outputs/
+  reports/
+  showcase/manifest.json
+  related_work_search.md
+extra_css:
+  - stylesheets/extra.css
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Research API: api.md
+  - Demo: demo.md
+  - For researchers:
+      - research/FOR_RESEARCHERS.md
+      - research/OPEN_QUESTIONS.md
+  - Specs:
+      - 00_PROJECT_BRIEF.md
+      - 01_SCIENCE_SPEC.md
+      - 02_ARCHITECTURE.md
+      - 03_DATA_SPEC.md
+      - 05_VALIDATION_AND_EXPERIMENTS.md
+      - 06_PRODUCTS.md
+  - Status:
+      - STATUS.md
+      - GAP_REGISTER.md
+  - Decisions: decisions/index.md

@@ -43,5 +43,6 @@ showcase:  ## static, self-contained HTML demo -> docs/showcase/index.html + man
 showcase-pdf: showcase  ## the static page printed to docs/showcase/FinanceOS_demo.pdf (needs Chrome/Chromium)
 	$(RUN) python -m financeos.showcase pdf
 figures: showcase  ## every demo figure, from committed results (paper figures stay per run: docs/results/*/)
-docs:
-	@echo "mkdocs.yml not created yet (build plan M6)"; exit 1
+docs:  ## build the MkDocs site into site/ (strict)
+	$(RUN) python scripts/gen_decisions_index.py
+	$(RUN) mkdocs build --strict -d site
