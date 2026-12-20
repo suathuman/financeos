@@ -1,6 +1,6 @@
 {
   "generator": "financeos.showcase.export",
-  "git": "f12ab1d",
+  "git": "884e034",
   "seeds": {
     "start": 9100000,
     "count": 50
@@ -45,7 +45,7 @@
       0.5
     ]
   ],
-  "code_tree": "3ea85e87a6ba",
+  "code_tree": "67febc1c373b",
   "sources": {
     "pd_pilot_v3/q1_gap_main.csv": "43e0c3d71ffb0bc521713e5dccfdeadfd3f516c649ee247a955d58b0c7f04d76",
     "pd_pilot_v3/qc_containment.csv": "49a00bb23592a1e2312cd61eb07132f6c3fae97026f5027273a59fa2c7c8b5f3",
@@ -69,5 +69,5 @@
     "checked_pass": 516,
     "banks": 30
   },
-  "wall_seconds": 14.0
+  "wall_seconds": 10.1
 }
