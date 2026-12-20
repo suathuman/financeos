@@ -1,4 +1,4 @@
-.PHONY: setup check validate verify-banks data crosscheck state-report pilot pd-pilot pd-pilot-v2 size-check timing figures docs
+.PHONY: setup check demo showcase validate verify-banks data crosscheck state-report pilot pd-pilot pd-pilot-v2 size-check timing figures docs
 UV := $(shell command -v uv 2>/dev/null)
 RUN := uv run
 
@@ -8,7 +8,7 @@ ifndef UV
 endif
 	uv sync --all-extras
 check:
-	$(RUN) ruff check src tests experiments scripts && $(RUN) mypy src && $(RUN) pytest -q
+	$(RUN) ruff check src tests experiments scripts apps && $(RUN) mypy src && $(RUN) pytest -q
 verify-banks:  ## local only: needs the bank PDFs (downloaded into data/raw, git-ignored)
 	$(RUN) python scripts/verify_bank_extracts.py
 	$(RUN) python scripts/bank_extract_columns.py > /dev/null
@@ -36,7 +36,10 @@ size-check:  ## G99: size / power of the P2 test on the ADR-0007 neutral null (A
 	$(RUN) python -m financeos.experiments archive results/g99_size_v2
 timing:  ## seconds per run on this machine + confirmatory extrapolation (writes nothing)
 	$(RUN) python -m financeos.experiments timing experiments/configs/pilot_grid.yaml
-figures:
-	@echo "financeos.experiments figures not built yet (build plan M4)"; exit 1
+demo:  ## interactive dashboard on http://localhost:8501 (ADR-0091; committed results + labelled live runs)
+	$(RUN) streamlit run apps/dashboard/app.py --browser.gatherUsageStats false
+showcase:  ## static, self-contained HTML demo -> docs/showcase/index.html + manifest.json (ADR-0091)
+	$(RUN) python -m financeos.showcase export $(ARGS)
+figures: showcase  ## every demo figure, from committed results (paper figures stay per run: docs/results/*/)
 docs:
 	@echo "mkdocs.yml not created yet (build plan M6)"; exit 1

@@ -37,6 +37,12 @@ make check               # ruff + mypy + pytest
 | M3 öne çekilir (credit.decisions, aisignal) | ~40 USD |
 | Rezerv | ~15 USD |
 
+## Demo (başvurularda göstermek için)
+- `docs/showcase/index.html`: tek dosya, internet gerekmez; çift tıkla tarayıcıda açılır. Tüm grafikler ve analizler.
+- `make demo`: etkileşimli dashboard (http://localhost:8501). Sayfalar: Overview, Data layer, Theory lab,
+  Live engine (motoru canlı çalıştır), Results, Reproducibility.
+- `make showcase`: sonuçlar değişince HTML'i yeniden üretir.
+
 ## Not
 Toy model bir duman testidir, sonuç değildir. `experiments/toy_sweep.py` yalnızca yüksek dışbükeylikte
 (gamma=3) ve küçük doğruluk avantajında iç optimum gösteriyor. Ana hipotez P2 bu yüzden

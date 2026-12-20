@@ -11,8 +11,12 @@ Not affiliated with or endorsed by any university or authority.
 
 ```bash
 make setup && make check
-uv run python experiments/toy_sweep.py   # theory smoke test
+make demo        # interactive dashboard (http://localhost:8501): data layer, theory lab, live engine, results
+make showcase    # static one-file demo report -> docs/showcase/index.html (opens offline in any browser)
 ```
+
+**Demo:** open `docs/showcase/index.html` for the one-page overview with every chart; `make demo` for the interactive
+version (ADR-0091). Live engine runs in the demo are labelled exploratory and never results.
 
 Docs: `docs/00_PROJECT_BRIEF.md` (start here), `docs/01_SCIENCE_SPEC.md`, `docs/04_BUILD_PLAN.md`.
 License: Apache-2.0 (code), CC-BY-4.0 (docs) — ADR-0004. Repository is private.
