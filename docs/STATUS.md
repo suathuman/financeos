@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-10-07 · **Milestone:** M4; PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-12-20 · **Milestone:** M4; demo v0 built (ADR-0091); PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -622,8 +622,17 @@
   5,457 = CMS2 a - CR6 over corporate classes; Raiffeisen / BCV not identified: Raiffeisen's 5a fits an
   all-mortgage floor at an effective 70% within 8 CHF mn) and Q-C row `pd_bias.corporate_floor: data` (floor binds
   at the data, absorbs the first a_c of an increase; with the main form it brackets the corporate containment).
+- 2026-12-20 local (no credit): **demo and presentation layer (ADR-0091)**. `financeos.showcase` + Streamlit
+  dashboard (`make demo`: Overview, Data layer, Theory lab, Live engine, Results, Reproducibility) + static one-file
+  page `docs/showcase/index.html` (`make showcase`, also `make figures`). Numbers only from committed files or live
+  code; live engine runs labelled exploratory, seeds `demo_live` 9,100,000+; no per-bank outcome; bank groups with
+  fewer than 3 banks merged (a test caught the single-bank group labels). Live exploratory reading at severity 1.4,
+  theta 0.2, 50 seeds: L_sys about 1.65x the direct credit loss, the three adoption worlds within about 1% of each
+  other; failures rise from 0 to 30 between severity 1.0 and 2.0. `make check` green: 983 tests. Theme pinned light (`.streamlit/config.toml`).
 
 ## Next
+- Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add Shapley / policy screens
+  only once those results exist (ADR-0091 pt 8).
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.
 - Local: G134 (where each IRB bank books its OV1 5a: per-class floor split, Swiss / non-Swiss mortgages), G135
   (BCV OV1 line 26 cell), G136 (regulatory capital per bank for the requirement view), postfinance requirement.

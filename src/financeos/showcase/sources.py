@@ -1,0 +1,301 @@
+"""Readers for committed artifacts (ADR-0091). Read-only; every value comes from a file in the repository.
+
+Results live in `docs/results/<run_id>/` (tables + `manifest.json`), data in `data/external/`. Banks appear
+only
+under their anonymous public label (`data.build.label_public`) and only with *reported* balance-sheet facts or
+a stated model provider; simulated outcomes are never shown per bank (Hard Rule 6).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+RESULTS = ROOT / "docs" / "results"
+BANKS = ROOT / "data" / "external" / "banks"
+
+_NUM = r"-?[\d']+(?:\.\d+)?(?:e[+-]?\d+)?"
+_BAND = re.compile(rf"^\s*({_NUM})(?:\s*\.\.\s*({_NUM}))?(?:\s*\[\s*({_NUM})\s*,\s*({_NUM})\s*\])?\s*$")
+
+
+def _num(s: str) -> float:
+    return float(s.replace("'", ""))
+
+
+def parse_band(cell: Any) -> tuple[float, float, float]:
+    """Parse a report cell into (value, ci_low, ci_high).
+
+    Accepted forms: `27.2`, `27.2 [-13.8, 67.2]`, `4'784.4 .. 4'790.0 [4'700.1, 4'800.2]` (band min .. max
+    over networks, then extreme CI bounds; the value is the band midpoint). Thousands separators `'` are
+    removed.
+    Anything else ("none", "no effect to remove", NaN) gives (nan, nan, nan).
+    """
+    nan = float("nan")
+    if isinstance(cell, int | float):
+        v = float(cell)
+        return v, v, v
+    if not isinstance(cell, str):
+        return nan, nan, nan
+    m = _BAND.match(cell)
+    if m is None:
+        return nan, nan, nan
+    lo_band = _num(m.group(1))
+    hi_band = _num(m.group(2)) if m.group(2) else lo_band
+    value = (lo_band + hi_band) / 2
+    if m.group(3) is not None:
+        return value, _num(m.group(3)), _num(m.group(4))
+    return value, lo_band, hi_band
+
+
+@dataclass(frozen=True)
+class Provenance:
+    """What a reader shows under every figure: run, git commit, seeds and the generating command."""
+
+    run_id: str
+    git: str
+    seeds: str
+    detail: str
+
+    def line(self) -> str:
+        return f"Source: `docs/results/{self.run_id}` · git `{self.git}` · seeds {self.seeds} · {self.detail}"
+
+
+def manifest(run_id: str) -> dict[str, Any]:
+    path = RESULTS / run_id / "manifest.json"
+    with path.open(encoding="utf-8") as f:
+        data: dict[str, Any] = json.load(f)
+    return data
+
+
+def provenance(run_id: str) -> Provenance:
+    m = manifest(run_id)
+    seeds = m.get("seeds", m.get("seed", "n/a"))
+    if isinstance(seeds, Mapping):
+        seeds = f"{seeds['start']}..{seeds['start'] + seeds['count'] - 1}"
+    elif isinstance(seeds, list):
+        seeds = f"{seeds[0]}..{seeds[-1]}" if seeds else "n/a"
+    runs = m.get("runs", m.get("n_runs"))
+    if runs is not None:
+        detail = f"{int(runs):,} engine runs"
+    elif "replications" in m:
+        detail = f"{int(m['replications']):,} replications"
+    elif "draws" in m:
+        detail = f"{int(m['draws']):,} permutation draws"
+    elif "reps" in m:
+        detail = f"{int(m['reps']):,} replications"
+    else:
+        detail = "runtime measurement"
+    return Provenance(run_id=run_id, git=str(m.get("git", "n/a"))[:7], seeds=str(seeds), detail=detail)
+
+
+def read_table(run_id: str, name: str) -> pd.DataFrame:
+    return pd.read_csv(RESULTS / run_id / name)
+
+
+# --- data layer -------------------------------------------------------------------------------------
+
+
+@lru_cache(maxsize=1)
+def _bank_build() -> Any:
+    from financeos.data import build as B
+
+    return B.build(B.DEFAULT_BANKS_DIR, B.DEFAULT_SNB_DIR, B.DEFAULT_SNB_LIST, sample="2025_v2")
+
+
+APPROACH = {"irb": "IRB", "sa_only": "Standardised", "unknown": "Not disclosed"}
+
+
+def display_group(group: str) -> str:
+    """Coarse bank group for display: any group with fewer than 3 sample banks is merged into "Other banks"
+    so a
+    group label never identifies a bank (G52)."""
+    return {"cantonal": "Cantonal banks", "regional": "Regional banks"}.get(group, "Other banks")
+
+
+def bank_overview() -> pd.DataFrame:
+    """Reported 31.12.2025 facts of the 30 sample banks, anonymous labels only (CHF mn, ratios as shares)."""
+    t = _bank_build().table
+    b = t[t["node_type"] == "bank"].copy()
+    out = pd.DataFrame(
+        {
+            "label": b["label_public"],
+            "bank_id": b["bank_id"],
+            "group": b["group"].map(display_group),
+            "total_assets": b["total_assets"].astype(float),
+            "rwa": b["rwa"].astype(float),
+            "cet1_ratio": b["cet1_ratio"].astype(float),
+            "mortgage_share": (b["mortgages"].astype(float) / b["total_assets"].astype(float)),
+            "approach": b["irb_approach"].map(APPROACH).fillna("Not disclosed"),
+            "capital_requirement": b["capital_requirement"].astype(float),
+        }
+    )
+    return out.reset_index(drop=True)
+
+
+SHARED = "Shared vendor model (one provider)"
+
+
+def provider_category(provider: str) -> str:
+    """Group the stated rating-model provider (ADR-0087) into four display categories."""
+    p = provider.lower()
+    if "rsn" in p:
+        return SHARED
+    if "not named" in p:
+        return "Shared vendor (not named)"
+    if p == "not stated":
+        return "Not stated in reports"
+    return "Own / group-internal model"
+
+
+def model_sharing() -> pd.DataFrame:
+    """One row per sample bank: anonymous label, stated provider category, AI/ML statement found."""
+    with (BANKS / "model_network_2025.yaml").open(encoding="utf-8") as f:
+        banks = yaml.safe_load(f)["banks"]
+    labels = bank_overview().set_index("bank_id")
+    rows = []
+    for bank_id, entry in banks.items():
+        rows.append(
+            {
+                "label": labels.loc[bank_id, "label"],
+                "bank_id": bank_id,
+                "group": labels.loc[bank_id, "group"],
+                "total_assets": labels.loc[bank_id, "total_assets"],
+                "category": provider_category(str(entry["rating_model"]["provider"])),
+                "ai_ml_stated": bool(entry.get("ai_ml_statement", {}).get("found", False)),
+                "ai_ml_meaning": "; ".join(
+                    e.get("meaning", "") for e in entry.get("ai_ml_statement", {}).get("evidence", [])
+                ),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def ai_mentions(sharing: pd.DataFrame) -> str:
+    """One sentence on AI statements in the reports, built from the R1 map's `meaning` fields."""
+    hits = sharing[sharing["ai_ml_stated"]]
+    if hits.empty:
+        return f"No sample bank's reports mention AI applications (0 of {len(sharing)})."
+    what = " | ".join(sorted(set(hits["ai_ml_meaning"])))
+    return f"Reports mentioning AI applications: {len(hits)} of {len(sharing)} ({what})."
+
+
+def pd_gap_reading(gap: pd.DataFrame, theta: float, providers: int) -> str:
+    """Plain reading of the Q1 curve, numbers formatted from the table (alpha 0 vs alpha 1, both views)."""
+    d = gap[(gap["theta"] == theta) & (gap["providers"] == providers)].set_index("alpha")
+    a0, a1 = d.loc[0.0], d.loc[1.0]
+    trend = "falls" if a1["econ"] < a0["econ"] else "rises"
+    return (
+        f"Without floors the mean unheld requirement is CHF {a0['econ']:,.0f} mn when every bank uses "
+        f"its own "
+        f"model (alpha 0) and CHF {a1['econ']:,.0f} mn when all adopt the shared model (alpha 1): it {trend} "
+        f"with adoption, in line with the shared model's smaller error (the PD error scales with each "
+        f"model's "
+        f"sigma, ADR-0052). With the Swiss floors it is "
+        f"CHF {a0['reg']:,.0f} mn and CHF {a1['reg']:,.0f} mn."
+    )
+
+
+def verified_cells() -> dict[str, int]:
+    """Status counts of the page checks of the 2025 extracts (`verification.json`): pass, pass-manual, ..."""
+    with (BANKS / "2025" / "verification.json").open(encoding="utf-8") as f:
+        v = json.load(f)
+    counts: dict[str, int] = {}
+    for bank in v["banks"].values():
+        for status in bank["fields"].values():
+            counts[status] = counts.get(status, 0) + 1
+    return counts
+
+
+# --- results ----------------------------------------------------------------------------------------
+
+
+def r2a_rows() -> pd.DataFrame:
+    """R2 Arm A (ADR-0090): excess loss comovement Delta of the shared-model group, with the permutation
+    null."""
+    return read_table("r2a_v1", "rows.csv")
+
+
+def pd_gap(table: str = "q1_gap_main.csv", run_id: str = "pd_pilot_v3") -> pd.DataFrame:
+    """Upward requirement gap Req_unc (CHF mn) by theta, providers and adoption, regulatory vs economic
+    view."""
+    t = read_table(run_id, table)
+    out = t[["theta", "providers", "alpha", "PC"]].copy()
+    for col, key in (("Req_unc mean (reg)", "reg"), ("Req_unc mean (econ)", "econ")):
+        parsed = t[col].map(parse_band)
+        out[key] = [p[0] for p in parsed]
+        out[f"{key}_lo"] = [p[1] for p in parsed]
+        out[f"{key}_hi"] = [p[2] for p in parsed]
+    return out
+
+
+def pd_containment(statistic: str = "E[Req_unc]") -> pd.DataFrame:
+    """Share of the floor-free requirement gap removed by both Swiss floors, by scenario (pd_pilot_v3 Q-C)."""
+    t = read_table("pd_pilot_v3", "qc_containment.csv")
+    t = t[t["X"] == statistic].copy()
+    col = "removed by both floors (vs econ)"
+    t["removed_both"] = pd.to_numeric(t[col], errors="coerce")
+    t["removed_sectoral"] = pd.to_numeric(t["removed by sectoral floor 0.60"], errors="coerce")
+    t["removed_output"] = pd.to_numeric(t["removed by applied output floor"], errors="coerce")
+    return t[["parent", "theta", "providers", "alpha", "removed_both", "removed_sectoral", "removed_output"]]
+
+
+def pilot_curves(outcome: str = "Lsys", gain: str = "0.1") -> pd.DataFrame:
+    """pilot_v1 figure table: network band of an outcome against rho_A per shock type, theta and alpha."""
+    t = pd.read_csv(RESULTS / "pilot_v1" / "figures" / f"main_{outcome}_vs_rho_gain{gain}.csv")
+    return t[["shock.type", "theta", "alpha", "rho_A", "min", "max", "ci_low", "ci_high"]]
+
+
+def run_caveats(run_id: str) -> list[str]:
+    """Bold titles of the bullets of `docs/results/<run_id>/CAVEATS.md` (caveats added after a run),
+    e.g. "funding_drop unsourced (G114)"."""
+    path = RESULTS / run_id / "CAVEATS.md"
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^- \*\*(.+?)\*\*", line)
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def report_caveat(run_id: str) -> str:
+    """The caveat paragraph of a generated report (first paragraph starting with **Caveat**), if any."""
+    text = (RESULTS / run_id / "report.md").read_text(encoding="utf-8")
+    for para in text.split("\n\n"):
+        if para.startswith("**Caveat"):
+            return para.strip()
+    return ""
+
+
+# --- repository facts ---------------------------------------------------------------------------------
+
+
+def repo_facts() -> dict[str, int]:
+    """Counts computed from the repository: ADRs, test functions, gaps, result runs, verified data cells."""
+    gaps = (ROOT / "docs" / "GAP_REGISTER.md").read_text(encoding="utf-8").splitlines()
+    gap_rows = [r for r in gaps if r.startswith("| G")]
+    tests = sum(
+        len(re.findall(r"^\s*def test_", p.read_text(encoding="utf-8"), flags=re.M))
+        for p in (ROOT / "tests").glob("test_*.py")
+    )
+    cells = verified_cells()
+    return {
+        "adrs": len(list((ROOT / "docs" / "decisions").glob("ADR-*.md"))),
+        "test_functions": tests,
+        "gaps_total": len(gap_rows),
+        "gaps_closed": sum("CLOSED" in r for r in gap_rows),
+        "result_runs": sum(1 for p in RESULTS.iterdir() if (p / "manifest.json").exists()),
+        "checked_cells": sum(cells.values()),
+        "checked_pass": cells.get("pass", 0) + cells.get("pass-manual", 0),
+        "banks": len(bank_overview()),
+    }

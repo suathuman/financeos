@@ -1,0 +1,17 @@
+# Demo dashboard (ADR-0091): figures are drawn for a light surface, so the theme is pinned to light.
+[theme]
+base = "light"
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f4f6"
+textColor = "#191919"
+
+[theme.sidebar]
+backgroundColor = "#f3f4f6"
+textColor = "#191919"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

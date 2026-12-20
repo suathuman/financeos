@@ -1,0 +1,55 @@
+{
+  "generator": "financeos.showcase.export",
+  "git": "1c72c5e",
+  "seeds": {
+    "start": 9100000,
+    "count": 50
+  },
+  "live_scenario": {
+    "shock": "combined",
+    "severity": 1.4,
+    "alpha": 0.7,
+    "rho_A": 0.8,
+    "accuracy_gain": 0.3,
+    "theta": 0.2,
+    "n_seeds": 50
+  },
+  "severities": [
+    0.8,
+    1.0,
+    1.2,
+    1.4,
+    1.6,
+    1.8,
+    2.0
+  ],
+  "theory_panels": [
+    [
+      1.0,
+      500,
+      0.5
+    ],
+    [
+      2.0,
+      500,
+      0.5
+    ],
+    [
+      3.0,
+      500,
+      0.5
+    ],
+    [
+      3.0,
+      8000,
+      0.5
+    ]
+  ],
+  "sources": {
+    "pd_pilot_v3/q1_gap_main.csv": "43e0c3d71ffb0bc521713e5dccfdeadfd3f516c649ee247a955d58b0c7f04d76",
+    "pd_pilot_v3/qc_containment.csv": "49a00bb23592a1e2312cd61eb07132f6c3fae97026f5027273a59fa2c7c8b5f3",
+    "r2a_v1/rows.csv": "2e7ad8cf0a81b968be2cfd4fb553d5841d350226ca423bcbf75ead0d339ea85b",
+    "pilot_v1/figures/main_Lsys_vs_rho_gain0.1.csv": "fcd787fbfad69ecb480cdef68fd2ac9a699d5625c891488311337ebedf1b7945"
+  },
+  "wall_seconds": 10.7
+}
