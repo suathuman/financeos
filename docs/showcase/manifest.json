@@ -1,6 +1,6 @@
 {
   "generator": "financeos.showcase.export",
-  "git": "e224493",
+  "git": "a108e7e-dirty",
   "seeds": {
     "start": 9100000,
     "count": 50
@@ -60,8 +60,8 @@
     "data/external/snb/2026-10-03": "eee06f967e8a19dfc8da6b2dae53cd3b6959979ea782754caf3df04be9a0e890"
   },
   "facts": {
-    "adrs": 73,
-    "test_functions": 617,
+    "adrs": 74,
+    "test_functions": 631,
     "gaps_total": 126,
     "gaps_closed": 57,
     "result_runs": 12,
@@ -69,5 +69,5 @@
     "checked_pass": 516,
     "banks": 30
   },
-  "wall_seconds": 10.5
+  "wall_seconds": 10.9
 }

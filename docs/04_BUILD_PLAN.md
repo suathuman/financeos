@@ -66,7 +66,7 @@ Gate G3: main heatmap with equilibrium/optimum lines reproducible by one command
 
 ## M6 — Extension B + confirmatory run (9-29 Jan)
 - [ ] Flight Simulator MVP (single player, 6 rounds, component scores shown)
-- [ ] `pip install financeos` + API docs (MkDocs)
+- [ ] `pip install financeos` + API docs (MkDocs) — API and MkDocs site done 2026-12-20 (ADR-0092); packaging open
 - [ ] Freeze `docs/preregistration.md` (date + hash), optionally post to OSF (Suat decides)
 - [ ] Confirmatory run + all figures
 Gate G4: every layer has a working MVP; confirmatory results archived with manifests.

@@ -635,6 +635,9 @@
   accurate shared model lowers loss; no fragility wedge at this calibration). Printable PDF (`make showcase-pdf`,
   10 A4 pages, charts redrawn at print height). Manifest records the code tree id (survives squash merges), input
   hashes (configs, bank and SNB data) and the repository counts; a test fails when the committed page is stale.
+  Research API (ADR-0092): `financeos.api.run_scenario` / `equilibrium` per docs/06 section 5; seeds only in
+  registered exploratory blocks; ensemble band reported per network; the demo explorer delegates to it (outputs
+  identical on 12 scenarios x 6 seeds). MkDocs site `make docs` (strict) with quickstart and API pages.
 
 ## Next
 - Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add Shapley / policy screens
