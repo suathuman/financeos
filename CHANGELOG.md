@@ -5,7 +5,9 @@ All notable changes. Semantic versioning. Dates in ISO format.
 - Demo and presentation layer (ADR-0091): `financeos.showcase` (committed-result readers, theory lab, labelled live
   engine explorer, plotly figures, static export), Streamlit dashboard `apps/dashboard/app.py` (`make demo`), static
   self-contained page `docs/showcase/index.html` (`make showcase`; `make figures` now builds it); seed block
-  `demo_live`; `make check` lints `apps/`; 39 new tests incl. the re-identification rule on live runs.
+  `demo_live`; dashboard on `st.navigation` (pages in `apps/dashboard/ui.py`, one URL per page); paired
+  adoption-effect chart (alpha vs 0 on the same seeds) as the live research question; labels read from the
+  config; `make check` lints `apps/`; 39 new tests incl. the re-identification rule on live runs.
 - `pd_pilot_v3` (ADR-0086, 30 banks) results; correction ADR-0089 (early-warning count on one numerator) before the
   re-run; `bank_sample` config key; report extended for the corporate-floor and book-equity rows.
 - R2 Arm A (ADR-0090): `financeos.empirics.arm_a`, `scripts/r2a_analysis.py`, canton unemployment data (SECO via

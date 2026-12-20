@@ -1,13 +1,10 @@
 """Live engine explorer for the demo (ADR-0091). Exploratory: never a result of the study.
 
-One call runs the full engine (`engine.run.run`) on the committed 30-bank 2025 state for a handful of seeds
-and
-returns *aggregate* outcomes per seed only (systemic loss and its components, number of failed sample banks):
-no per-bank outcome leaves this module (Hard Rule 6). Base model: the `pd_pilot_v3.yaml` model (sample
-2025_v2,
-combined +200 bp / -15% house prices, failure at 8% of RWA) with the PD-bias channel off; `severity`
-multiplies
-both macro loadings of the credit segments (severity 1 = the base calibration, as in
+One call runs the full engine (`engine.run.run`) on the committed 30-bank 2025 state for a handful of
+seeds and returns *aggregate* outcomes per seed only (systemic loss and its components, number of failed
+sample banks): no per-bank outcome leaves this module (Hard Rule 6). Base model: the `pd_pilot_v3.yaml`
+model (its combined shock and failure rule, see `base_facts`) with the PD-bias channel off; `severity`
+multiplies both macro loadings of the credit segments (severity 1 = the base calibration, as in
 `scripts/audit_2026_10_06.py`). Seeds come from the `demo_live` block of `experiments/seed_registry.yaml`.
 rho_A is a latent mechanism parameter (Hard Rule 3), not a measured property of Swiss banks.
 """
@@ -24,6 +21,7 @@ import pandas as pd
 from financeos.config import deep_merge, load_config
 from financeos.config.schema import ModelConfig, build
 from financeos.credit.decisions import CreditShock
+from financeos.engine.failure import REGULATORY_MINIMUM_TOTAL_CAPITAL
 from financeos.engine.run import run
 from financeos.experiments.runner import load_state
 from financeos.showcase.sources import ROOT
@@ -71,6 +69,32 @@ def _base_raw() -> dict[str, Any]:
     return deep_merge(raw, {"channels": {"pd_bias": False}})
 
 
+def base_facts() -> dict[str, Any]:
+    """Shock and failure rule of the base model, read from the config (for labels; nothing typed)."""
+    raw = _base_raw()
+    thr = raw["failure"]["solvency_threshold"]
+    f_e = REGULATORY_MINIMUM_TOTAL_CAPITAL if thr == "regulatory_minimum" else float(thr)
+    return {
+        "size_bp": raw["shock"]["size_bp"],
+        "housing_drop_pct": raw["shock"]["housing_drop"] * 100,
+        "failure_pct": f_e * 100,
+        "n_banks": raw["n_banks"],
+    }
+
+
+def severity_label() -> str:
+    f = base_facts()
+    return f"1 = base calibration: +{f['size_bp']:g} bp, −{f['housing_drop_pct']:g}% house prices"
+
+
+def setting_label() -> str:
+    f = base_facts()
+    return (
+        f"{f['n_banks']}-bank 2025 state, maximum-entropy interbank network, failure below "
+        f"{f['failure_pct']:g}% of RWA."
+    )
+
+
 def model_for(sc: Scenario) -> ModelConfig:
     raw = _base_raw()
     seg: dict[str, Any] = {}
@@ -94,7 +118,13 @@ def _state(sample_key: str) -> Any:
 
 
 def run_scenario(sc: Scenario) -> pd.DataFrame:
-    """One row per seed: L_sys (total and components), direct credit loss, failed sample banks (CHF mn)."""
+    """One row per seed: L_sys (total and components), direct credit loss, failed sample banks (CHF mn).
+    Deterministic in `sc` (fixed seeds), so results are memoised; a copy is returned."""
+    return _run_cached(sc).copy()
+
+
+@lru_cache(maxsize=512)
+def _run_cached(sc: Scenario) -> pd.DataFrame:
     mc = model_for(sc)
     state = _state("2025_v2")
     rows = []
@@ -174,6 +204,50 @@ def worlds(base: Scenario) -> pd.DataFrame:
         runs = run_scenario(sc)
         rows.append({"world": name, **summary(runs)})
     return pd.DataFrame(rows)
+
+
+def paired_effect(base: Scenario, severities: tuple[float, ...]) -> pd.DataFrame:
+    """Adoption effect on the same seeds: L_sys(base alpha) - L_sys(alpha 0) per seed, then mean and a
+    normal 95% interval over seeds (paired design: common random numbers), and the mean difference in
+    failed banks."""
+    rows = []
+    for sev in severities:
+        a = run_scenario(replace(base, severity=sev, alpha=0.0))
+        b = run_scenario(replace(base, severity=sev))
+        d = (b["L_sys"] - a["L_sys"]).to_numpy()
+        half = 1.96 * d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else float("nan")
+        rows.append(
+            {
+                "severity": sev,
+                "alpha": base.alpha,
+                "diff_mean": float(d.mean()),
+                "diff_lo": float(d.mean() - half),
+                "diff_hi": float(d.mean() + half),
+                "diff_pct": float(d.mean() / a["L_sys"].mean() * 100),
+                "failed_diff": float((b["failed_banks"] - a["failed_banks"]).mean()),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def effect_reading(effect: pd.DataFrame) -> str:
+    """One sentence on the paired adoption effect, formatted from the table."""
+    below = int((effect["diff_hi"] < 0).sum())
+    above = int((effect["diff_lo"] > 0).sum())
+    n = len(effect)
+    alpha = float(effect["alpha"].iloc[0])
+    return (
+        f"Moving from in-house models to adoption α {alpha:g} changes mean systemic loss by "
+        f"{effect['diff_pct'].min():+.2f}% to {effect['diff_pct'].max():+.2f}% across the {n} severities; "
+        f"the 95% interval lies below zero at {below} and above zero at {above} of them. "
+        + (
+            "At this setting the more accurate shared model lowers systemic loss: no fragility wedge."
+            if below and not above
+            else "At this setting adoption raises systemic loss somewhere: a fragility wedge."
+            if above
+            else "No adoption effect is distinguishable from zero at this setting."
+        )
+    )
 
 
 def severity_curve(base: Scenario, severities: tuple[float, ...]) -> pd.DataFrame:

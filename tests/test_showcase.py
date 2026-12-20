@@ -206,3 +206,26 @@ def test_texts_come_from_data() -> None:
     assert "CHF" in text and "alpha 0" in text
     assert any("G114" in c for c in S.run_caveats("pilot_v1"))
     assert (S.bank_overview()["approach"] == "IRB").sum() == 3
+
+
+def test_labels_come_from_config() -> None:
+    f = L.base_facts()
+    assert f["failure_pct"] == pytest.approx(8.0) and f["n_banks"] == 30
+    assert f"+{f['size_bp']:g} bp" in L.severity_label()
+
+
+def test_paired_effect_is_paired() -> None:
+    base = L.Scenario(severity=1.4, n_seeds=4)
+    eff = L.paired_effect(base, (1.4,))
+    a = L.run_scenario(L.Scenario(severity=1.4, alpha=0.0, n_seeds=4))
+    b = L.run_scenario(base)
+    assert eff["diff_mean"].iloc[0] == pytest.approx((b["L_sys"] - a["L_sys"]).mean())
+    assert eff["diff_lo"].iloc[0] <= eff["diff_mean"].iloc[0] <= eff["diff_hi"].iloc[0]
+    zero = L.paired_effect(L.Scenario(alpha=0.0, n_seeds=3), (1.0,))
+    assert zero["diff_mean"].iloc[0] == 0.0
+    assert "severities" in L.effect_reading(eff)
+
+
+def test_scatter_shows_every_bank() -> None:
+    fig = F.banks_scatter(S.bank_overview())
+    assert sum(len(t.x) for t in fig.data) == 30

@@ -52,8 +52,12 @@ def _git() -> str:
 
 
 def _div(fig: go.Figure) -> str:
-    return str(fig.to_html(full_html=False, include_plotlyjs=False, config={"displaylogo": False,
-                                                                             "responsive": True}))
+    """Chart HTML with the title moved out of the canvas into a heading, so it wraps on narrow screens."""
+    title = fig.layout.title.text or ""
+    fig = go.Figure(fig).update_layout(title=None, margin={"t": 48})
+    chart = fig.to_html(full_html=False, include_plotlyjs=False,
+                        config={"displaylogo": False, "responsive": True})
+    return f"<h4 class='ct'>{html.escape(title)}</h4>{chart}"
 
 
 def _sha(path: Path) -> str:
@@ -80,6 +84,11 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     summ = L.summary(runs)
     worlds = L.worlds(base)
     curve = L.severity_curve(base, SEVERITIES)
+    effect = L.paired_effect(base, SEVERITIES)
+    sev_label = L.severity_label()
+    n_networks = sum(1 for k in S.manifest("pd_pilot_v3")["networks"])
+    g_cells, r_cells = T.grid()
+    n_cells = len(g_cells) * len(r_cells)
 
     panels = [(g, m, phi, T.panel(g, m, phi)) for g, m, phi in THEORY_PANELS]
     zmax = max(max(float(p["ext"].max()) for *_, p in panels), 0.01)
@@ -120,9 +129,9 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
 <main class='wrap'>
 <section>
   <h2>1 · The mechanism</h2>
-  <div class='flow'><span>Shared model<br><b>σ ↓ · ρ ↑</b></span><i>→</i><span>Same borrowers<br>mis-scored</span>
-  <i>→</i><span>Simultaneous<br>credit losses</span><i>→</i><span>Clearing · fire sales<br>runs · house prices</span>
-  <i>→</i><span class='hot'>Systemic<br>loss</span></div>
+  <div class='flow'><span>Shared model<br><b>σ ↓ · ρ ↑</b></span><b class='st'><i>→</i><span>Same borrowers<br>mis-scored</span></b>
+  <b class='st'><i>→</i><span>Simultaneous<br>credit losses</span></b><b class='st'><i>→</i><span>Clearing · fire sales<br>runs · house prices</span></b>
+  <b class='st'><i>→</i><span class='hot'>Systemic<br>loss</span></b></div>
   <p>A shared credit model is <b>more accurate</b> for each bank (smaller scoring error σ) but its errors are
   <b>common</b> to all its users (correlation ρ). Each bank's choice is privately rational; the system can still
   become more fragile, because banks misjudge the <i>same</i> borrowers at the <i>same</i> time. The Swiss sectoral
@@ -158,7 +167,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
 <section>
   <h2>3 · Theory: the two-bank adoption game</h2>
   <p>Two banks choose an in-house or a shared, more accurate model; the game and the planner problem are solved
-  exactly on 315 parameter cells. <b>EXT</b> = welfare loss of the private equilibrium versus the planner.
+  exactly on {n_cells} parameter cells. <b>EXT</b> = welfare loss of the private equilibrium versus the planner.
   <b>P2</b> (orange squares) = full adoption is an equilibrium <i>and</i> systemically dominated. From left:
   linear failure costs (γ 1) give no P2 cell (Prop. 1); convex costs (γ 2, 3) open a narrow corner; a large pool
   (m 8,000) closes it again (Prop. 3). Panels as in the theory note figure, other parameters at the scan base.</p>
@@ -167,8 +176,8 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
 
 <section>
   <h2>4 · The systemic engine, live</h2>
-  <p class='caveat'>{e(L.LABEL)} 30-bank 2025 state, maximum-entropy interbank network, failure below 8% of RWA,
-  combined shock at severity {base.severity:g} (1 = +200 bp and −15% house prices), α {base.alpha:g},
+  <p class='caveat'>{e(L.LABEL)} {e(L.setting_label())} Combined shock at severity {base.severity:g}
+  ({e(sev_label)}), α {base.alpha:g},
   ρ_A {base.rho_A:g}, θ {base.theta:g}, {seeds} seeds from {L.SEED_START}. Aggregate outcomes only.</p>
   <div class='kpis dark'>
     <div><b>CHF {summ['mean_L_sys'] / 1000:,.1f} bn</b><span>mean systemic loss</span></div>
@@ -178,12 +187,15 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   </div>
   <div class='grid2'><div class='card'>{_div(F.worlds_dots(worlds))}</div>
   <div class='card'>{_div(F.loss_components(runs))}</div></div>
+  <h3>The research question: does adoption make the system more fragile?</h3>
+  <div class='card'>{_div(F.adoption_effect(effect, sev_label))}</div>
+  <p>{e(L.effect_reading(effect))}</p>
   <div class='grid2'><div class='card'>{_div(F.severity_lines(curve, 'mean_L_sys', 'Mean L_sys, CHF bn',
-                                                                'Systemic loss vs severity', 1000))}</div>
-  <div class='card'>{_div(F.severity_lines(curve, 'mean_failed', 'Failed banks (of 30)', 'Failures vs severity'))}</div>
+                                                                'Systemic loss vs severity', sev_label, 1000))}</div>
+  <div class='card'>{_div(F.severity_lines(curve, 'mean_failed', 'Failed banks (of 30)', 'Failures vs severity',
+                                           sev_label))}</div>
   </div>
-  <p>Losses are amplified once capital is breached, and failures jump within a narrow band of shock severity. At
-  this calibration the model choice (α, ρ_A) moves losses far less than the shock size does.</p>
+  <p>Losses are amplified once capital is breached, and failures jump within a narrow band of shock severity.</p>
 </section>
 
 <section>
@@ -195,7 +207,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   <p>{e(S.pd_gap_reading(gap, 0.2, 1))}</p>
   <div class='card'>{_div(F.containment_bars(cont, 0.2, 1.0))}</div>
   <p class='caveat'>{e(S.report_caveat('pd_pilot_v3').replace('**', ''))}</p>
-  <p class='small'>{e(pv['pd_pilot_v3'].line())}. Band = range over 23 reconstructed interbank networks with extreme
+  <p class='small'>{e(pv['pd_pilot_v3'].line())}. Band = range over {n_networks} reconstructed interbank networks with extreme
   bootstrap CI bounds.</p>
 </section>
 
@@ -276,11 +288,13 @@ box-shadow:0 1px 2px rgba(0,0,0,.03)}
 .flow span{border:1.5px solid var(--blue);background:#eef4fc;border-radius:10px;padding:8px 12px;font-size:.88rem;
 text-align:center;line-height:1.3}.flow span.hot{border-color:var(--orange);background:#fde7dc}
 .flow i{font-style:normal;color:var(--ink2);font-size:1.2rem}
+.flow .st{display:inline-flex;align-items:center;gap:8px;font-weight:normal;white-space:nowrap}
 .findings li{margin:.35rem 0}.small{color:var(--ink2);font-size:.85rem}
 .caveat{border-left:3px solid #f2a600;background:#fffaf0;padding:10px 14px;color:#444;font-size:.9rem;border-radius:0 8px 8px 0}
 pre{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:.85rem;overflow:auto}
 code{background:#f0f0ee;padding:1px 5px;border-radius:4px;font-size:.88em}
 footer{padding:28px 28px 60px}
+.ct{margin:6px 4px 0;font-size:1rem;font-weight:600;color:var(--ink);line-height:1.35}
 """
 
 

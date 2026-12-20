@@ -67,8 +67,10 @@ def _rgba(hex_color: str, a: float) -> str:
 def banks_scatter(banks: pd.DataFrame) -> go.Figure:
     """Reported size vs CET1 ratio of the sample banks (anonymous labels), coloured by capital approach."""
     fig = go.Figure()
-    for color, approach in zip(SERIES, ("Standardised", "IRB"), strict=False):
+    for color, approach in zip(SERIES, ("Standardised", "IRB", "Not disclosed"), strict=True):
         d = banks[banks["approach"] == approach]
+        if d.empty:
+            continue
         fig.add_trace(
             go.Scatter(
                 x=d["total_assets"] / 1000,
@@ -107,7 +109,7 @@ def sharing_bar(sharing: pd.DataFrame) -> go.Figure:
             y=counts.index,
             orientation="h",
             marker={"color": BLUE, "cornerradius": 4},
-            text=[f"{c} banks · {s:.0f}% of sample assets" for c, s in zip(counts, share, strict=True)],
+            text=[f"{c} · {s:.0f}% of assets" for c, s in zip(counts, share, strict=True)],
             textposition="outside",
             cliponaxis=False,
             hovertemplate="%{y}: %{x} banks<extra></extra>",
@@ -254,7 +256,9 @@ def worlds_dots(worlds: pd.DataFrame) -> go.Figure:
     return fig
 
 
-def severity_lines(curve: pd.DataFrame, value: str, ylabel: str, title: str, scale: float = 1.0) -> go.Figure:
+def severity_lines(
+    curve: pd.DataFrame, value: str, ylabel: str, title: str, xlabel: str, scale: float = 1.0
+) -> go.Figure:
     fig = go.Figure()
     for color, (alpha, g) in zip(SERIES, curve.groupby("alpha"), strict=False):
         fig.add_trace(
@@ -268,8 +272,46 @@ def severity_lines(curve: pd.DataFrame, value: str, ylabel: str, title: str, sca
                 hovertemplate=f"alpha {alpha:g}<br>severity %{{x}}<br>%{{y:,.2f}}<extra></extra>",
             )
         )
+    _layout(fig, title, f"Shock severity ({xlabel})", ylabel, height=380)
+    return fig
+
+
+def adoption_effect(effect: pd.DataFrame, xlabel: str) -> go.Figure:
+    """Paired adoption effect L_sys(alpha) - L_sys(0) against severity, 95% band over seeds, zero line."""
+    x = list(effect["severity"])
+    alpha = float(effect["alpha"].iloc[0])
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=x + x[::-1],
+            y=list(effect["diff_hi"] / 1000) + list(effect["diff_lo"] / 1000)[::-1],
+            fill="toself",
+            mode="lines",
+            fillcolor=_rgba(BLUE, 0.15),
+            line={"width": 0},
+            hoverinfo="skip",
+            name="95% interval over seeds",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=x,
+            y=effect["diff_mean"] / 1000,
+            mode="lines+markers",
+            name="mean paired difference",
+            line={"color": BLUE, "width": 2},
+            marker={"size": 8},
+            customdata=effect["diff_pct"],
+            hovertemplate=("severity %{x}<br>ΔL_sys CHF %{y:,.2f} bn (%{customdata:+.2f}%)<extra></extra>"),
+        )
+    )
+    fig.add_hline(y=0, line={"color": INK_2, "width": 1, "dash": "dot"})
     _layout(
-        fig, title, "Shock severity (1 = base calibration: +200 bp, -15% house prices)", ylabel, height=380
+        fig,
+        f"Effect of adoption (α {alpha:g} vs 0) on systemic loss, same seeds",
+        f"Shock severity ({xlabel})",
+        "ΔL_sys, CHF bn",
+        height=380,
     )
     return fig
 

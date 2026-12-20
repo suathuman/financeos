@@ -39,6 +39,10 @@ and charts that he can show in applications.
    Simulator, indices screen. They need results that do not exist yet; the demo lists them under "Planned, not
    built yet" instead of mocking them.
 
+9. **The research question on screen.** The live page shows the paired adoption effect L_sys(alpha) - L_sys(0)
+   on the same seeds with a 95% interval over seeds, and a sentence formatted from it; at the base model the
+   interval lies below zero (the more accurate shared model lowers loss), and the page says so.
+
 ## Consequences
 - `make check` lints `apps/`; tests: `tests/test_showcase.py` (readers, anonymity, live invariants alpha = 0 ->
   no rho dependence and monotone direct loss, theory Prop. 1 / Prop. 3 and P2 in at most 8 of 315 cells, the re-identification rule, every shock type, export self-contained and
