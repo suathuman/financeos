@@ -629,6 +629,12 @@
   fewer than 3 banks merged (a test caught the single-bank group labels). Live exploratory reading at severity 1.4,
   theta 0.2, 50 seeds: L_sys about 1.65x the direct credit loss, the three adoption worlds within about 1% of each
   other; failures rise from 0 to 30 between severity 1.0 and 2.0. `make check` green: 983 tests. Theme pinned light (`.streamlit/config.toml`).
+  Follow-ups the same day (PRs #43-#45): dashboard on `st.navigation` (pages in `apps/dashboard/ui.py`, one URL
+  each); live page shows the paired adoption effect L_sys(alpha) - L_sys(0) on the same seeds with a 95% interval
+  (severity sweeps capped at 20 seeds); at the base model the interval lies below zero at every severity (the more
+  accurate shared model lowers loss; no fragility wedge at this calibration). Printable PDF (`make showcase-pdf`,
+  10 A4 pages, charts redrawn at print height). Manifest records the code tree id (survives squash merges), input
+  hashes (configs, bank and SNB data) and the repository counts; a test fails when the committed page is stale.
 
 ## Next
 - Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add Shapley / policy screens

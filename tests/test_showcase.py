@@ -111,7 +111,9 @@ def test_scenario_validation() -> None:
 
 def test_live_runs_are_aggregate_and_reproducible() -> None:
     sc = L.Scenario(severity=1.4, n_seeds=3)
-    a, b = L.run_scenario(sc), L.run_scenario(sc)
+    a = L.run_scenario(sc)
+    L._run_cached.cache_clear()  # recompute: compare two engine runs, not a cache hit with itself
+    b = L.run_scenario(sc)
     assert a.equals(b)
     assert list(a["seed"]) == [L.SEED_START, L.SEED_START + 1, L.SEED_START + 2]
     parts = a[["shareholders_banks", "shareholders_rest", "external_creditors", "senior", "deadweight"]].sum(
@@ -236,12 +238,14 @@ def test_committed_showcase_is_not_stale() -> None:
     """The committed page was built from the result tables as they are now (else: `make showcase`)."""
     import json
 
-    from financeos.showcase.export import DEFAULT_OUT, SOURCE_FILES, _sha
+    from financeos.showcase.export import DEFAULT_OUT, SOURCE_FILES, _sha, input_hashes
 
     manifest = json.loads((DEFAULT_OUT.parent / "manifest.json").read_text())
     assert set(manifest["sources"]) == set(SOURCE_FILES)
     for name, digest in manifest["sources"].items():
         assert _sha(S.RESULTS / name) == digest, f"{name} changed since docs/showcase was built"
+    assert manifest["inputs"] == input_hashes(), "configs or bank data changed since docs/showcase was built"
+    assert manifest["facts"] == S.repo_facts(), "repository counts on the page are out of date"
 
 
 @pytest.mark.slow
