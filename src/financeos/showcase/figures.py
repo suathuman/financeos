@@ -48,7 +48,13 @@ def _layout(fig: go.Figure, title: str, x: str, y: str, height: int = 420, **kw:
         **kw,
     )
     fig.update_xaxes(
-        title=x, gridcolor=GRID, zeroline=False, linecolor=LINE, ticks="outside", tickcolor=LINE, automargin=True
+        title=x,
+        gridcolor=GRID,
+        zeroline=False,
+        linecolor=LINE,
+        ticks="outside",
+        tickcolor=LINE,
+        automargin=True,
     )
     fig.update_yaxes(title=y, gridcolor=GRID, zeroline=False, linecolor=LINE, automargin=True)
     return fig

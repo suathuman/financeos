@@ -638,6 +638,9 @@
   Research API (ADR-0092): `financeos.api.run_scenario` / `equilibrium` per docs/06 section 5; seeds only in
   registered exploratory blocks; ensemble band reported per network; the demo explorer delegates to it (outputs
   identical on 12 scenarios x 6 seeds). MkDocs site `make docs` (strict) with quickstart and API pages.
+  Design system (ADR-0093): one token set (`showcase/theme.py`) for the static page/PDF (12 A4 pages), dashboard
+  and docs; self-hosted OFL fonts (no remote request); redesigned static page and dashboard overview; desktop
+  and 390 px checked with no overflow or clipped chart text.
 
 ## Next
 - Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add Shapley / policy screens

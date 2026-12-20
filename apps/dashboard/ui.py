@@ -6,6 +6,7 @@ Reads committed artifacts only, plus labelled live engine / theory calls. Every 
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 
 import pandas as pd
@@ -13,43 +14,35 @@ import streamlit as st
 
 from financeos.showcase import figures as F
 from financeos.showcase import live as L
+from financeos.showcase import mechanism
 from financeos.showcase import sources as S
+from financeos.showcase import theme as th
 from financeos.showcase import theory_lab as T
 
 
 def setup() -> None:
-    """Page config and the shared stylesheet; called once per run by app.py (and by the tests)."""
+    """Page config and the shared stylesheet (tokens from `showcase.theme`); called once per run."""
     st.set_page_config(page_title="FinanceOS (working title)", page_icon=":material/hub:", layout="wide")
     st.markdown(
-        """<style>
-      .block-container {padding-top: 2rem; max-width: 1240px;}
-      [data-testid="stMetricValue"] {font-size: 1.9rem;}
-      .fo-note {color:#666; font-size:0.85rem;}
-      .fo-flow {display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin:.6rem 0;}
-      .fo-box {border:1.5px solid #257de0; background:#eef4fc; border-radius:8px; padding:.45rem .6rem;
-               font-size:.82rem; color:#191919; text-align:center; line-height:1.25;}
-      .fo-hot {border-color:#f47230; background:#fde7dc;}
-      .fo-arrow {color:#666; font-size:1.1rem; margin-right:.35rem;}
-      .fo-step {display:inline-flex; align-items:center; white-space:nowrap;}
-      .fo-caveat {border-left: 3px solid #f2a600; padding: 0.4rem 0.8rem; background:#fffaf0; color:#444;
-                  font-size:0.85rem; margin: 0.5rem 0 1rem 0;}
+        f"""<style>
+      {th.css_variables()}
+      {mechanism.CSS}
+      .block-container {{padding-top: 2.2rem; max-width: 1200px;}}
+      [data-testid="stMetricValue"] {{font-family: var(--serif); font-weight: 600; font-size: 1.75rem;}}
+      [data-testid="stMetric"] {{border-top: 2px solid var(--ink); padding-top: .4rem;}}
+      .fo-masthead {{display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; font-size:.9rem;
+                    border-bottom:1px solid var(--line); padding-bottom:.6rem; margin-bottom:1.6rem;}}
+      .fo-masthead b {{font-family: var(--serif);}} .fo-masthead span {{color: var(--caution);}}
+      .fo-lede {{font-size:1.15rem; line-height:1.55; color:var(--ink2); max-width:64ch;}}
+      .fo-note {{color:var(--ink2); font-size:0.9rem;}}
+      .fo-finding {{border-top:2px solid var(--ink); padding-top:.6rem; margin-bottom:.8rem;}}
+      .fo-caveat {{border-left:3px solid var(--caution); padding:.55rem .9rem; background:var(--caution-bg);
+                  color:var(--ink); font-size:0.92rem; margin:.5rem 0 1rem 0; border-radius:0 4px 4px 0;}}
+      .fo-caveat b {{color: var(--caution);}}
+      .mechanism {{margin: 1.6rem 0 .6rem;}}
     </style>""",
         unsafe_allow_html=True,
     )
-
-
-MECHANISM = """<div class='fo-flow'>
-<span class='fo-box'>Shared model<br><b>σ ↓ · ρ ↑</b></span>
-<span class='fo-step'>
-<span class='fo-arrow'>→</span><span class='fo-box'>Same borrowers<br>mis-scored</span></span>
-<span class='fo-step'>
-<span class='fo-arrow'>→</span><span class='fo-box'>Simultaneous<br>credit losses</span></span>
-<span class='fo-step'>
-<span class='fo-arrow'>→</span><span class='fo-box'>Clearing · fire sales<br>runs · house prices</span></span>
-<span class='fo-step'>
-<span class='fo-arrow'>→</span><span class='fo-box fo-hot'>Systemic<br>loss</span></span></div>
-<div class='fo-note' style='margin-top:.4rem'>The brake in the model: the Swiss sectoral and output capital
-floors act on the capital the banks must hold.</div>"""
 
 
 def note(text: str) -> None:
@@ -57,7 +50,9 @@ def note(text: str) -> None:
 
 
 def caveat(text: str) -> None:
-    st.markdown(f"<div class='fo-caveat'>{text}</div>", unsafe_allow_html=True)
+    """An exploratory / caveat box; **bold** in source text becomes the box's label style."""
+    html = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    st.markdown(f"<div class='fo-caveat'>{html}</div>", unsafe_allow_html=True)
 
 
 def chart(fig: object) -> None:
@@ -111,72 +106,79 @@ def live_curve(sc: L.Scenario, sev: tuple[float, ...]) -> pd.DataFrame:
 # --- pages ------------------------------------------------------------------------------------------------
 
 
+def finding(title: str, text: str) -> None:
+    st.markdown(f"<div class='fo-finding'><b>{title}</b> {text}</div>", unsafe_allow_html=True)
+
+
 def overview() -> None:
     f = facts()
     sh = sharing()
     n_rsn = int((sh["category"] == S.SHARED).sum())
-    st.title("FinanceOS")
     st.markdown(
-        "#### When do banks' shared credit models make a banking system fragile — "
-        "and how much of that risk do capital rules contain?"
+        "<div class='fo-masthead'><b>FinanceOS (working title)</b><span>Research prototype on public data. "
+        "All results are exploratory.</span></div>",
+        unsafe_allow_html=True,
     )
-    note(
-        "Working title · research prototype · public data · not affiliated with or endorsed by any "
-        "university "
-        "or authority · nothing here is a forecast about a real bank."
+    st.title(
+        "When do banks' shared credit models make a banking system fragile, and how much of that risk do "
+        "capital rules contain?"
     )
+    st.markdown(
+        f"<p class='fo-lede'>A reproducible, public-data model of the Swiss banking system: {f['banks']} "
+        "banks with page-referenced disclosures, an observed map of who builds their rating models, a solved "
+        "theory model and a systemic engine with interbank clearing, fire sales, deposit runs, house prices "
+        "and the Swiss capital floors.</p>" + mechanism.SVG,
+        unsafe_allow_html=True,
+    )
+    st.subheader("What the evidence shows so far")
+    rows = S.r2a_rows().iloc[0]
+    cont = S.pd_containment()
+    cont = cont[(cont["alpha"] == 1.0) & (cont["theta"] == 0.2)].groupby("parent")["removed_both"]
+    lo, hi = cont.min() * 100, cont.max() * 100
+    left, right = st.columns(2, gap="large")
+    with left:
+        finding(
+            "Model sharing is observable.",
+            f"{n_rsn} of {len(sh)} sample banks state the same external rating-model provider in their "
+            "public reports (Data layer).",
+        )
+        finding(
+            "The fragile region exists in theory but is narrow:",
+            "small accuracy gains, high error correlation, convex failure costs, small borrower pools "
+            "(Theory lab).",
+        )
+    with right:
+        finding(
+            "No excess loss comovement detected yet.",
+            f"2016–2024: Δ = {rows['delta']:.3f}, p = {rows['p_one_sided']:.2f} (a low-loss decade; limited "
+            "power).",
+        )
+        finding(
+            "Swiss floors contain most of a hidden capital gap in the base scenario",
+            f"({lo['main']:.0f}–{hi['main']:.0f}% removed) and far less in the stress corner "
+            f"({lo['stress_corner']:.0f}–{hi['stress_corner']:.0f}%) (θ 0.2, full adoption; Results).",
+        )
+    caveat(
+        "<b>Exploratory.</b> All results are exploratory pilots, not confirmatory tests. ρ and θ are latent "
+        "mechanism parameters, never measurements of Swiss banks. Nothing here is a forecast about a real "
+        "bank; banks appear only under anonymous labels. Not affiliated with or endorsed by any university "
+        "or authority."
+    )
+    st.subheader("Where to go next")
+    st.markdown(
+        "- **Data layer:** the 30 banks and who builds their rating models.\n"
+        "- **Theory lab:** solve the two-bank adoption game for any parameters.\n"
+        "- **Live engine:** run the full systemic engine and test the research question yourself.\n"
+        "- **Results:** committed pilot results with their bands and caveats.\n"
+        "- **Reproducibility:** where every number comes from."
+    )
+    st.subheader("The project in numbers")
     c = st.columns(5)
     c[0].metric("Swiss banks modelled", f["banks"])
     c[1].metric("PDF-checked data cells", f"{f['checked_pass']}")
     c[2].metric("Decision records (ADRs)", f["adrs"])
     c[3].metric("Test functions", f["test_functions"])
     c[4].metric("Reproducible result runs", f["result_runs"])
-    st.divider()
-    left, right = st.columns([1.05, 1])
-    with left:
-        st.subheader("The mechanism")
-        st.markdown(
-            "A shared credit model is **more accurate** for each bank (smaller scoring error σ) but its "
-            "errors "
-            "are **common** to all banks that use it (correlation ρ). Each bank's choice is privately "
-            "rational; "
-            "the system may still end up more fragile, because banks now misjudge the *same* borrowers "
-            "at the "
-            "*same* time and their losses arrive together — then amplify through interbank clearing, "
-            "fire sales, "
-            "deposit runs and house prices."
-        )
-        st.markdown(MECHANISM, unsafe_allow_html=True)
-    with right:
-        st.subheader("What the evidence shows so far")
-        rows = S.r2a_rows().iloc[0]
-        cont = S.pd_containment()
-        cont = cont[(cont["alpha"] == 1.0) & (cont["theta"] == 0.2)].groupby("parent")["removed_both"]
-        lo, hi = cont.min() * 100, cont.max() * 100
-        st.markdown(
-            f"- **Model sharing is observable.** {n_rsn} of {len(sh)} sample banks state the same external "
-            "rating-model provider in their public reports (data layer).\n"
-            f"- **No excess loss comovement yet.** In 2016–2024 those banks' credit losses did not move "
-            f"together "
-            f"more than others' (Δ = {rows['delta']:.3f}, p = {rows['p_one_sided']:.2f}) — a low-loss decade "
-            "with limited power.\n"
-            "- **Theory: the fragile region exists but is narrow** — small accuracy gains, high error "
-            "correlation, convex failure costs, small pools (Theory lab).\n"
-            f"- **Swiss floors contain most of a hidden capital gap in the base scenario** "
-            f"({lo['main']:.0f}–{hi['main']:.0f}% removed), **far less in the stress corner** "
-            f"({lo['stress_corner']:.0f}–{hi['stress_corner']:.0f}%) (θ 0.2, full adoption; Results)."
-        )
-        caveat(
-            "All results are exploratory pilots, not confirmatory tests. ρ and θ are latent mechanism "
-            "parameters, never measurements of Swiss banks."
-        )
-    st.subheader("How to read this demo")
-    st.markdown(
-        "**Data layer** → the 30 banks and who builds their rating models · **Theory lab** → solve the "
-        "two-bank adoption game live · **Live engine** → run the full systemic engine yourself · "
-        "**Results** → committed pilot results with confidence bands · **Reproducibility** → where every "
-        "number comes from."
-    )
 
 
 def data_layer() -> None:
@@ -240,7 +242,7 @@ def theory() -> None:
 
 def live() -> None:
     st.title("Live engine: run the systemic model yourself")
-    caveat(f"{L.LABEL} {L.setting_label()} Aggregate outcomes only; no bank is shown.")
+    caveat(f"**{L.LABEL}** {L.setting_label()} Aggregate outcomes only; no bank is shown.")
     c = st.columns(6)
     shock = c[0].selectbox("Shock", L.SHOCK_TYPES)
     sev = c[1].slider("Severity", 0.5, 2.0, 1.4, 0.05, help=L.severity_label())

@@ -34,7 +34,9 @@ SANS = "Source Sans 3"
 SERIF = "Source Serif 4"
 SANS_STACK = f"'{SANS}', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif"
 SERIF_STACK = f"'{SERIF}', Georgia, 'Times New Roman', serif"
-CHART_FONT = f"'{SANS}', 'Segoe UI', system-ui, Helvetica, Arial, sans-serif"  # quoted: a bare name ending in a digit is invalid CSS
+# quoted: a bare family name ending in a digit is invalid CSS and the whole list would be dropped
+# the second name is the family the dashboard registers (Streamlit font families carry no spaces)
+CHART_FONT = f"'{SANS}', {SANS.replace(' ', '')}, 'Segoe UI', system-ui, Helvetica, Arial, sans-serif"
 
 # unicode ranges of the fontsource subsets (their unicode.json)
 LATIN = (
@@ -85,8 +87,18 @@ def font_face_css(url_prefix: str | None = None) -> str:
 def css_variables() -> str:
     """The colour and type tokens as CSS custom properties."""
     tokens = {
-        "paper": PAPER, "ground": GROUND, "ink": INK, "ink2": INK_2, "line": LINE, "accent": ACCENT,
-        "caution": CAUTION, "caution-bg": CAUTION_BG, "blue": BLUE, "orange": ORANGE, "aqua": AQUA,
-        "sans": SANS_STACK, "serif": SERIF_STACK,
+        "paper": PAPER,
+        "ground": GROUND,
+        "ink": INK,
+        "ink2": INK_2,
+        "line": LINE,
+        "accent": ACCENT,
+        "caution": CAUTION,
+        "caution-bg": CAUTION_BG,
+        "blue": BLUE,
+        "orange": ORANGE,
+        "aqua": AQUA,
+        "sans": SANS_STACK,
+        "serif": SERIF_STACK,
     }
     return ":root{" + ";".join(f"--{k}:{v}" for k, v in tokens.items()) + "}"

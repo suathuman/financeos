@@ -174,9 +174,12 @@ def test_export_is_self_contained_and_anonymous() -> None:
     assert doc.startswith("<!DOCTYPE html>") and "Plotly" in doc
     assert "<script src=" not in doc  # no network dependency
     assert manifest["seeds"] == {"start": L.SEED_START, "count": 2}
+    import re
+
+    text = re.sub(r"data:font/woff2;base64,[A-Za-z0-9+/=]+", "", doc)  # embedded font bytes are not text
     for name in BANK_NAMES:
-        assert name not in doc
-    assert "UZH" not in doc
+        assert name not in text
+    assert "UZH" not in text
 
 
 def test_live_reidentification_rule() -> None:
@@ -257,3 +260,110 @@ def test_pdf_export(tmp_path: Path) -> None:
     pdf = write_pdf(DEFAULT_OUT, tmp_path / "demo.pdf")
     head = pdf.read_bytes()[:5]
     assert head == b"%PDF-" and pdf.stat().st_size > 100_000
+
+
+# --- design tokens (ADR-0093) ---------------------------------------------------------------------------
+
+
+def _contrast(fg: str, bg: str) -> float:
+    def lum(h: str) -> float:
+        c = [int(h.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    hi, lo = sorted((lum(fg), lum(bg)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_text_tokens_meet_wcag_aa() -> None:
+    from financeos.showcase import theme as th
+
+    for fg, bg in (
+        (th.INK, th.PAPER),
+        (th.INK_2, th.PAPER),
+        (th.INK_2, th.GROUND),
+        (th.ACCENT, th.PAPER),
+        (th.CAUTION, th.CAUTION_BG),
+        (th.INK, th.CAUTION_BG),
+    ):
+        assert _contrast(fg, bg) >= 4.5, (fg, bg)
+
+
+def test_font_subsets_cover_the_symbols_the_pages_use() -> None:
+    from financeos.showcase import theme as th
+
+    def covered(ch: str, ranges: str) -> bool:
+        for part in ranges.split(","):
+            a, _, b = part.strip().removeprefix("U+").partition("-")
+            if int(a, 16) <= ord(ch) <= int(b or a, 16):
+                return True
+        return False
+
+    for family in (th.SANS, th.SERIF):
+        faces = [f for f in th.FONT_FACES if f.family == family and f.style == "normal"]
+        for ch in "αγθρσφΔ−×·–—’" + "abcXYZ0123456789%":
+            assert any(covered(ch, f.unicode_range) for f in faces), (family, ch)
+    for f in th.FONT_FACES:
+        assert f.path.read_bytes()[:4] == b"wOF2"
+    assert "SIL Open Font License" in (th.FONT_DIR / "OFL.txt").read_text(encoding="utf-8")
+
+
+def test_chart_font_is_valid_css() -> None:
+    from financeos.showcase import theme as th
+
+    assert th.CHART_FONT.startswith(f"'{th.SANS}'")  # a bare family name ending in a digit is invalid CSS
+
+
+@pytest.mark.slow
+def test_page_embeds_its_fonts_and_loads_nothing_remote() -> None:
+    from financeos.showcase.export import build
+
+    doc, _ = build(seeds=2)
+    assert doc.count("data:font/woff2;base64,") == 5
+    for bad in (
+        "fonts.googleapis",
+        "fonts.gstatic",
+        "@import",
+        "<link ",
+        "src='http",
+        'src="http',
+        "url(http",
+    ):
+        assert bad not in doc, bad
+
+
+def test_dashboard_theme_mirrors_the_tokens() -> None:
+    """ADR-0093: .streamlit/config.toml carries the same colours and fonts as showcase.theme."""
+    import tomllib
+
+    from financeos.showcase import theme as th
+
+    root = Path(__file__).resolve().parents[1]
+    cfg = tomllib.loads((root / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
+    t = cfg["theme"]
+    assert cfg["server"]["enableStaticServing"] is True
+    assert (t["primaryColor"], t["backgroundColor"], t["secondaryBackgroundColor"], t["textColor"]) == (
+        th.ACCENT,
+        th.PAPER,
+        th.GROUND,
+        th.INK,
+    )
+    assert t["font"].startswith(th.SANS.replace(" ", "")) and t["headingFont"].startswith(
+        th.SERIF.replace(" ", "")
+    )
+    faces = {(f["family"], f["url"].rsplit("/", 1)[-1], f["unicodeRange"]) for f in t["fontFaces"]}
+    assert faces == {(f.family.replace(" ", ""), f.file, f.unicode_range) for f in th.FONT_FACES}
+    for f in th.FONT_FACES:  # served copies are byte-identical to the packaged fonts
+        assert (root / "apps" / "dashboard" / "static" / "fonts" / f.file).read_bytes() == f.path.read_bytes()
+
+
+def test_docs_theme_is_generated_from_the_tokens() -> None:
+    import runpy
+
+    root = Path(__file__).resolve().parents[1]
+    gen = runpy.run_path(str(root / "scripts" / "gen_docs_theme.py"))
+    assert (root / "docs" / "stylesheets" / "extra.css").read_text(encoding="utf-8") == gen["render"]()
+    from financeos.showcase import theme as th
+
+    for f in th.FONT_FACES:
+        assert (root / "docs" / "stylesheets" / "fonts" / f.file).read_bytes() == f.path.read_bytes()

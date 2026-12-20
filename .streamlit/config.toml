@@ -1,14 +1,58 @@
-# Demo dashboard (ADR-0091): figures are drawn for a light surface, so the theme is pinned to light.
+# Demo dashboard theme (ADR-0091, ADR-0093). Values mirror src/financeos/showcase/theme.py; a test keeps them
+# in step. Fonts are served from apps/dashboard/static/fonts (copies of src/financeos/showcase/assets/fonts,
+# SIL OFL 1.1). Figures are drawn for a light surface, so the theme is pinned to light.
+[server]
+enableStaticServing = true
+
 [theme]
 base = "light"
-primaryColor = "#257de0"
+primaryColor = "#1f6fc9"
 backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f3f4f6"
-textColor = "#191919"
+secondaryBackgroundColor = "#f4f6f9"
+textColor = "#14213d"
+borderColor = "#dbe2ea"
+linkColor = "#1f6fc9"
+font = "SourceSans3, 'Segoe UI', system-ui, sans-serif"
+headingFont = "SourceSerif4, Georgia, serif"
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+baseRadius = "small"
+showWidgetBorder = true
 
 [theme.sidebar]
-backgroundColor = "#f3f4f6"
-textColor = "#191919"
+backgroundColor = "#f4f6f9"
+textColor = "#14213d"
+borderColor = "#dbe2ea"
+
+[[theme.fontFaces]]
+family = "SourceSerif4"
+url = "app/static/fonts/source-serif-4-latin-wght-normal.woff2"
+style = "normal"
+weight = "200 900"
+unicodeRange = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+[[theme.fontFaces]]
+family = "SourceSerif4"
+url = "app/static/fonts/source-serif-4-greek-wght-normal.woff2"
+style = "normal"
+weight = "200 900"
+unicodeRange = "U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF"
+[[theme.fontFaces]]
+family = "SourceSans3"
+url = "app/static/fonts/source-sans-3-latin-wght-normal.woff2"
+style = "normal"
+weight = "200 900"
+unicodeRange = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+[[theme.fontFaces]]
+family = "SourceSans3"
+url = "app/static/fonts/source-sans-3-latin-wght-italic.woff2"
+style = "italic"
+weight = "200 900"
+unicodeRange = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+[[theme.fontFaces]]
+family = "SourceSans3"
+url = "app/static/fonts/source-sans-3-greek-wght-normal.woff2"
+style = "normal"
+weight = "200 900"
+unicodeRange = "U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF"
 
 [browser]
 gatherUsageStats = false

@@ -26,6 +26,7 @@ from plotly.offline import get_plotlyjs
 
 from financeos.showcase import figures as F
 from financeos.showcase import live as L
+from financeos.showcase import mechanism
 from financeos.showcase import sources as S
 from financeos.showcase import theme
 from financeos.showcase import theory_lab as T
@@ -170,7 +171,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   <p class='lede'>A reproducible, public-data model of the Swiss banking system: {facts['banks']} banks with
   page-referenced disclosures, an observed map of who builds their rating models, a solved theory model and a
   systemic engine with interbank clearing, fire sales, deposit runs, house prices and the Swiss capital floors.</p>
-  {MECHANISM_SVG}
+  {mechanism.SVG}
 </div></header>
 <main class='wrap'>
 <section class='evidence' aria-labelledby='evidence'>
@@ -230,8 +231,8 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   {fig(F.loss_components(runs))}
   <h3>The research question: does adoption make the system more fragile?</h3>
   {fig(F.adoption_effect(effect, sev_label), e(L.effect_reading(effect)))}
-  <div class='grid2'>{fig(F.severity_lines(curve, 'mean_L_sys', 'Mean L_sys, CHF bn', 'Systemic loss vs severity', 'Shock severity', 1000))}
-  {fig(F.severity_lines(curve, 'mean_failed', 'Failed banks (of 30)', 'Failures vs severity', 'Shock severity'))}</div>
+  <div class='grid2'>{fig(F.severity_lines(curve, 'mean_L_sys', 'Mean L_sys, CHF bn', 'Systemic loss vs severity', '1 = base', 1000))}
+  {fig(F.severity_lines(curve, 'mean_failed', 'Failed banks (of 30)', 'Failures vs severity', '1 = base'))}</div>
   <p class='source'>Shock severity: {e(sev_label)}.</p>
   <p>Losses are amplified once capital is breached, and failures jump within a narrow band of shock severity.</p>
 </div></section>
@@ -295,6 +296,7 @@ fonts SIL OFL 1.1.</div></footer>
 <title>FinanceOS — shared credit models and systemic risk (research prototype)</title>
 <style>{theme.font_face_css()}
 {theme.css_variables()}
+{mechanism.CSS}
 {CSS}</style><script>{get_plotlyjs()}</script></head><body>{body}<script>{PRINT_JS}</script></body></html>"""
     manifest = {
         "generator": "financeos.showcase.export", "git": git, "seeds": {"start": L.SEED_START, "count": seeds},
@@ -325,37 +327,6 @@ PRINT_JS = """
 })();
 """
 
-# The mechanism as five drawn stages (hero). Shapes only: no number is drawn.
-_STAGES = (
-    ("A shared model", "smaller error σ, common error ρ",
-     "<circle cx='60' cy='14' r='9' class='a'/>"
-     + "".join(f"<line x1='60' y1='23' x2='{x}' y2='56' class='l'/><rect x='{x - 8}' y='56' width='16' height='16' rx='2' class='b'/>"
-               for x in (18, 46, 74, 102))),
-    ("The same borrowers <span class='nw'>mis-scored</span>", "every adopter errs on the same names",
-     "".join(f"<circle cx='{14 + 18 * i}' cy='{16 + 22 * j}' r='5' class='{'h' if (i, j) in ((2, 1), (3, 1), (3, 2)) else 'd'}'/>"
-             for i in range(6) for j in range(3))),
-    ("Losses arrive together", "credit losses hit adopters at once",
-     "".join(f"<rect x='{10 + 27 * k}' y='12' width='18' height='60' rx='2' class='d'/>"
-             f"<rect x='{10 + 27 * k}' y='12' width='18' height='{22 + (k % 2) * 4}' rx='2' class='h'/>" for k in range(4))),
-    ("Amplified through the system", "clearing, fire sales, runs, house prices",
-     "".join(f"<line x1='{a}' y1='{b}' x2='{c}' y2='{d}' class='l'/>" for a, b, c, d in
-             ((20, 20, 60, 44), (60, 44, 100, 18), (60, 44, 34, 68), (60, 44, 92, 66), (20, 20, 34, 68), (100, 18, 92, 66)))
-     + "".join(f"<circle cx='{x}' cy='{y}' r='8' class='{c}'/>" for x, y, c in
-               ((20, 20, 'b'), (100, 18, 'b'), (60, 44, 'h'), (34, 68, 'b'), (92, 66, 'h')))),
-    ("Systemic loss", "convex in the shock once capital breaks",
-     "<line x1='10' y1='72' x2='112' y2='72' class='l'/><line x1='10' y1='72' x2='10' y2='6' class='l'/>"
-     "<path d='M12 70 C 50 69, 70 62, 84 46 S 104 12, 110 8' class='c'/>"),
-)
-MECHANISM_SVG = (
-    "<figure class='mechanism' aria-label='The mechanism in five stages'><ol>"
-    + "".join(
-        f"<li style='--i:{i}'><svg viewBox='0 0 120 80' role='img' aria-hidden='true'>{svg}</svg>"
-        f"<b>{title}</b><span>{sub}</span></li>"
-        for i, (title, sub, svg) in enumerate(_STAGES)
-    )
-    + "</ol></figure>"
-)
-
 CSS = """
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -382,26 +353,6 @@ pre{background:var(--ground);border:1px solid var(--line);border-radius:6px;padd
 .hero{padding:56px 0 8px}
 .lede{font-size:1.2rem;line-height:1.55;color:var(--ink2);max-width:64ch}
 
-.mechanism{margin:40px 0 8px}
-.mechanism ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0}
-.mechanism li{position:relative;padding:0 18px 0 0;display:flex;flex-direction:column;gap:4px}
-.mechanism li+li{padding-left:22px}
-.mechanism li+li::before{content:'';position:absolute;left:-2px;top:44px;width:14px;height:14px;
-  border-top:2px solid var(--ink2);border-right:2px solid var(--ink2);transform:rotate(45deg) translateY(-7px)}
-.mechanism svg{width:100%;max-width:150px;height:auto;margin-bottom:10px;overflow:visible}
-.mechanism b{font-size:1rem;line-height:1.3}
-.mechanism span{font-size:.92rem;color:var(--ink2);line-height:1.4}
-.mechanism .a{fill:var(--accent)}
-.mechanism .b{fill:#fff;stroke:var(--ink);stroke-width:2}
-.mechanism .d{fill:var(--line)}
-.mechanism .h{fill:var(--orange)}
-.mechanism .l{stroke:var(--ink2);stroke-width:1.5}
-.mechanism .c{fill:none;stroke:var(--orange);stroke-width:3;stroke-linecap:round}
-@media (prefers-reduced-motion:no-preference){
-  .mechanism li{animation:reveal .5s ease-out both;animation-delay:calc(var(--i) * .14s + .15s)}
-  @keyframes reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-}
-
 main{padding-bottom:40px}
 .evidence{border-top:1px solid var(--line);margin-top:40px;padding:40px 0 8px}
 .evidence h2{font-size:1.35rem;margin-bottom:18px}
@@ -423,6 +374,7 @@ section.evidence{display:block}
 .fig figcaption{font-size:.92rem;color:var(--ink2);margin-top:6px;max-width:72ch}
 .ct{font-family:var(--sans);font-size:1.02rem;font-weight:600;margin:0 0 2px;line-height:1.35}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+@media (max-width:980px){.grid2{grid-template-columns:1fr}}
 .source{font-size:.88rem;color:var(--ink2)}
 .stats,.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 28px;margin:22px 0 8px}
 .facts{grid-template-columns:repeat(3,1fr)}
@@ -435,10 +387,6 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:.88rem;col
   section{grid-template-columns:1fr;gap:12px}
   .rail{position:static;display:flex;align-items:baseline;gap:14px}
   .rail .no{font-size:1.75rem;margin:0}
-  .mechanism ol{grid-template-columns:1fr;gap:14px}
-  .mechanism li,.mechanism li+li{display:grid;grid-template-columns:96px 1fr;grid-template-rows:auto 1fr;column-gap:16px;padding:0}
-  .mechanism li+li::before{display:none}
-  .mechanism svg{grid-row:1 / span 2;margin:0}
   .stats{grid-template-columns:1fr 1fr}
 }
 @media (max-width:640px){
