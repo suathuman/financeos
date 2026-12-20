@@ -8,7 +8,7 @@
 
 The demo has three surfaces: the static page and its PDF (`docs/showcase`), the Streamlit dashboard
 (`apps/dashboard`) and the MkDocs site. Before this record each had its own colours and the system default
-fonts. The docs theme also loaded its fonts from Google Fonts, which sends every reader's IP address to a third party.
+fonts. The docs theme also loaded its fonts from Google Fonts: the built pages linked `fonts.googleapis.com`, so every reader's browser contacted a third party.
 
 ## Decision
 
@@ -36,5 +36,6 @@ fonts. The docs theme also loaded its fonts from Google Fonts, which sends every
 ## Consequences
 
 - Restyling means one change in `theme.py`; the tests point to any surface that has drifted.
-- Repository size grows by about 0.4 MB of font files, held in three copies.
+- Font files: five WOFF2 subsets (148 KB per copy by `du`), held in three copies; the static page grows by their
+  base64 size.
 - No reader of the docs site contacts Google Fonts.

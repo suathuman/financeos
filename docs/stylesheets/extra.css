@@ -15,7 +15,8 @@
   --md-default-fg-color: #14213d;
   --md-default-fg-color--light: #4f5f78;
 }
-.md-typeset h1, .md-typeset h2, .md-typeset h3, .md-header__title {
+.md-header__title { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; }
+.md-typeset h1, .md-typeset h2, .md-typeset h3 {
   font-family: "Source Serif 4", Georgia, serif; font-weight: 600; color: #14213d; letter-spacing: -0.01em;
 }
 .md-typeset h1 { font-size: 2.1em; line-height: 1.15; }

@@ -45,7 +45,8 @@ CSS = """
   border-top:2px solid var(--ink2);border-right:2px solid var(--ink2);transform:rotate(45deg) translateY(-7px)}
 .mechanism svg{width:100%;max-width:150px;height:auto;margin-bottom:10px;overflow:visible}
 .mechanism b{font-size:1rem;line-height:1.3}
-.mechanism span{font-size:.92rem;color:var(--ink2);line-height:1.4}
+.mechanism li>span{font-size:.92rem;color:var(--ink2);line-height:1.4}
+.mechanism .nw{white-space:nowrap}
 .mechanism .a{fill:var(--accent)}
 .mechanism .b{fill:#fff;stroke:var(--ink);stroke-width:2}
 .mechanism .d{fill:var(--line)}

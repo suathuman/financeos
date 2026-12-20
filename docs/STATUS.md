@@ -633,7 +633,7 @@
   each); live page shows the paired adoption effect L_sys(alpha) - L_sys(0) on the same seeds with a 95% interval
   (severity sweeps capped at 20 seeds); at the base model the interval lies below zero at every severity (the more
   accurate shared model lowers loss; no fragility wedge at this calibration). Printable PDF (`make showcase-pdf`,
-  10 A4 pages, charts redrawn at print height). Manifest records the code tree id (survives squash merges), input
+  A4 pages, charts redrawn at print height). Manifest records the code tree id (survives squash merges), input
   hashes (configs, bank and SNB data) and the repository counts; a test fails when the committed page is stale.
   Research API (ADR-0092): `financeos.api.run_scenario` / `equilibrium` per docs/06 section 5; seeds only in
   registered exploratory blocks; ensemble band reported per network; the demo explorer delegates to it (outputs

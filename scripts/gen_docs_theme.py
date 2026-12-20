@@ -25,7 +25,8 @@ def render() -> str:
   --md-default-fg-color: {th.INK};
   --md-default-fg-color--light: {th.INK_2};
 }}
-.md-typeset h1, .md-typeset h2, .md-typeset h3, .md-header__title {{
+.md-header__title {{ font-family: "{th.SERIF}", Georgia, serif; font-weight: 600; }}
+.md-typeset h1, .md-typeset h2, .md-typeset h3 {{
   font-family: "{th.SERIF}", Georgia, serif; font-weight: 600; color: {th.INK}; letter-spacing: -0.01em;
 }}
 .md-typeset h1 {{ font-size: 2.1em; line-height: 1.15; }}
