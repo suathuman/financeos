@@ -40,7 +40,9 @@ def _git() -> str:
     try:
         out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=S.ROOT, capture_output=True, text=True,
                              check=True)
-        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=S.ROOT, capture_output=True, text=True,
+        # tracked changes only, the generated page itself excluded (it is rewritten by this run)
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no", "--", ".",
+                                ":(exclude)docs/showcase"], cwd=S.ROOT, capture_output=True, text=True,
                                check=True).stdout.strip()
         return out.stdout.strip() + ("-dirty" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
