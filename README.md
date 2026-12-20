@@ -13,6 +13,7 @@ Not affiliated with or endorsed by any university or authority.
 make setup && make check
 make demo        # interactive dashboard (http://localhost:8501): data layer, theory lab, live engine, results
 make showcase    # static one-file demo report -> docs/showcase/index.html (opens offline in any browser)
+make showcase-pdf  # the same page as a printable PDF -> docs/showcase/FinanceOS_demo.pdf (needs Chrome)
 ```
 
 **Demo:** open `docs/showcase/index.html` for the one-page overview with every chart; `make demo` for the interactive

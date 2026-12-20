@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -229,3 +230,26 @@ def test_paired_effect_is_paired() -> None:
 def test_scatter_shows_every_bank() -> None:
     fig = F.banks_scatter(S.bank_overview())
     assert sum(len(t.x) for t in fig.data) == 30
+
+
+def test_committed_showcase_is_not_stale() -> None:
+    """The committed page was built from the result tables as they are now (else: `make showcase`)."""
+    import json
+
+    from financeos.showcase.export import DEFAULT_OUT, SOURCE_FILES, _sha
+
+    manifest = json.loads((DEFAULT_OUT.parent / "manifest.json").read_text())
+    assert set(manifest["sources"]) == set(SOURCE_FILES)
+    for name, digest in manifest["sources"].items():
+        assert _sha(S.RESULTS / name) == digest, f"{name} changed since docs/showcase was built"
+
+
+@pytest.mark.slow
+def test_pdf_export(tmp_path: Path) -> None:
+    from financeos.showcase.export import DEFAULT_OUT, find_chrome, write_pdf
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium on this machine")
+    pdf = write_pdf(DEFAULT_OUT, tmp_path / "demo.pdf")
+    head = pdf.read_bytes()[:5]
+    assert head == b"%PDF-" and pdf.stat().st_size > 100_000

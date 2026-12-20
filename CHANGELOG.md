@@ -2,6 +2,8 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Demo: printable PDF of the static page (`make showcase-pdf`, headless Chrome, A4 print stylesheet); a test
+  fails when the committed page is older than the result tables it shows (manifest source hashes).
 - Demo and presentation layer (ADR-0091): `financeos.showcase` (committed-result readers, theory lab, labelled live
   engine explorer, plotly figures, static export), Streamlit dashboard `apps/dashboard/app.py` (`make demo`), static
   self-contained page `docs/showcase/index.html` (`make showcase`; `make figures` now builds it); seed block

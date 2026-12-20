@@ -1,4 +1,4 @@
-.PHONY: setup check demo showcase validate verify-banks data crosscheck state-report pilot pd-pilot pd-pilot-v2 size-check timing figures docs
+.PHONY: setup check demo showcase showcase-pdf validate verify-banks data crosscheck state-report pilot pd-pilot pd-pilot-v2 size-check timing figures docs
 UV := $(shell command -v uv 2>/dev/null)
 RUN := uv run
 
@@ -40,6 +40,8 @@ demo:  ## interactive dashboard on http://localhost:8501 (ADR-0091; committed re
 	$(RUN) streamlit run apps/dashboard/app.py --browser.gatherUsageStats false
 showcase:  ## static, self-contained HTML demo -> docs/showcase/index.html + manifest.json (ADR-0091)
 	$(RUN) python -m financeos.showcase export $(ARGS)
+showcase-pdf: showcase  ## the static page printed to docs/showcase/FinanceOS_demo.pdf (needs Chrome/Chromium)
+	$(RUN) python -m financeos.showcase pdf
 figures: showcase  ## every demo figure, from committed results (paper figures stay per run: docs/results/*/)
 docs:
 	@echo "mkdocs.yml not created yet (build plan M6)"; exit 1

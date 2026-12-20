@@ -474,7 +474,7 @@ def r2a_forest(rows: pd.DataFrame) -> go.Figure:
     _layout(
         fig,
         "Do banks on the shared rating model have co-moving credit losses? (2016-2024)",
-        "Delta = excess pairwise loss correlation within the shared-model group",
+        "Delta: excess loss correlation in the shared-model group",
         "",
         height=420,
     )
