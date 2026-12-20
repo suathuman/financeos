@@ -15,4 +15,4 @@ uv run python experiments/toy_sweep.py   # theory smoke test
 ```
 
 Docs: `docs/00_PROJECT_BRIEF.md` (start here), `docs/01_SCIENCE_SPEC.md`, `docs/04_BUILD_PLAN.md`.
-License: Apache-2.0 (code), CC-BY-4.0 (docs) — ADR-0004. Repository is private.
+License: Apache-2.0 (code), CC-BY-4.0 (docs) — ADR-0004.
