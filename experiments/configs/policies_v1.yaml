@@ -1,0 +1,35 @@
+# Exploratory policy contrasts (ADR-0097, spec 2.3). Runs with
+#   python -m financeos.experiments policies experiments/configs/policies_v1.yaml
+# Model: the equilibrium_v1 / shapley_v1 base (pd_pilot_v3 model: 30 banks, combined scenario, AI-signal channel
+# off, PD-bias channel off, default costs on) with each row's overrides. Rows and levels fixed before the run
+# (ADR-0097 pt 8): main and the pd_pilot_v3 stress corner at theta 0.2, alpha 1 (the equilibrium_v1 equilibrium),
+# one provider, by-size assignment. Levels are unsourced sweeps (G164). P3 is not tested (no P2 region in these
+# rows); this measures what the policies cost where there is no wedge. Exploratory: registered block policies_v1.
+run_id: policies_v1
+role: exploratory
+label: policy_contrasts
+base: pd_pilot_v3.yaml
+seed_start: 9400000            # registered block policies_v1 (experiments/seed_registry.yaml)
+seeds: 200
+network_seed: 1000000          # the pilot band of pilot_v1 (maxent, acvp, greedy, 20 draws)
+networks: band
+resamples: 9999
+levels:
+  - {label: cap_0.25, policy: {name: adoption_cap, max_provider_share: 0.25}}
+  - {label: cap_0.50, policy: {name: adoption_cap, max_provider_share: 0.5}}
+  - {label: cap_0.75, policy: {name: adoption_cap, max_provider_share: 0.75}}
+  - {label: split_0.10, policy: {name: fallback_model, crosscheck_share: 0.1, disagreement_threshold: 0.0}}
+  - {label: split_0.25, policy: {name: fallback_model, crosscheck_share: 0.25, disagreement_threshold: 0.0}}
+  - {label: split_0.50, policy: {name: fallback_model, crosscheck_share: 0.5, disagreement_threshold: 0.0}}
+rows:
+  - {name: main_theta02_a1, model: {adoption: {alpha: 1.0}, credit: {theta: 0.2}}}
+  # stress corner of pd_pilot_v3 (q0.9999, approval 0.5, illiquid depth, 30-day run-off 0.4, run trigger 0.128)
+  - name: corner_theta02_a1
+    model:
+      adoption: {alpha: 1.0}
+      credit:
+        theta: 0.2
+        mortgage: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+        corporate: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+      firesale: {depth: 24496.59826}
+      deposit_run: {outflow_share: 0.112363215, capital_threshold: 0.128}

@@ -200,6 +200,46 @@ def adopter_count(alpha: float, n_banks: int) -> int:
     return int(math.floor(alpha * n_banks + 0.5))
 
 
+def cap_adopters(candidates: np.ndarray, assets: np.ndarray, total: float, *, providers: int,
+                 cap: float) -> np.ndarray:
+    """Adoption cap (spec 2.3, ADR-0097 pt 2): keep the candidates, in order, whose provider's share of
+    `total` (sample-bank t = 0 total assets, CHF mn) stays within `cap`; the next kept adopter goes to
+    provider (number kept so far) mod `providers`. A refused bank stays in-house. Returns the kept
+    candidates."""
+    load = np.zeros(providers)
+    kept: list[int] = []
+    for i in candidates:
+        g = len(kept) % providers
+        if (load[g] + assets[i]) / total <= cap * (1.0 + 1e-12):
+            load[g] += assets[i]
+            kept.append(int(i))
+    return np.array(kept, dtype=int)
+
+
+def _policy_terms(policy: Any) -> tuple[float | None, float]:
+    """(cap or None, book-split share s) of a policy (spec 2.3); refuse what the layer does not implement."""
+    if policy is None or policy == "none":
+        return None, 0.0
+    name = policy.name
+    if name == "adoption_cap":
+        return float(policy.max_provider_share), 0.0
+    if name == "fallback_model":
+        if policy.disagreement_threshold != 0:
+            raise CreditConfigError("fallback_model: only disagreement_threshold 0 (cross-check always "
+                                    "applied) is modelled; a two-model approval rule has no closed form "
+                                    "here (G161)")
+        return None, float(policy.crosscheck_share)
+    if name == "human_override":
+        return None, float(policy.share)  # the book split with s = h (ADR-0097 pt 4, G162)
+    if name == "reference_portfolio":
+        raise CreditConfigError("reference_portfolio cannot act under the static book (no lending after "
+                                "t = 0); not implemented (G163, ADR-0097 pt 6)")
+    if name == "concentration_addon":
+        raise CreditConfigError("concentration_addon is not implemented yet: it acts in the PD-bias "
+                                "channel and follows ADR-0097 with its own ADR (pt 5)")
+    raise CreditConfigError(f"unknown policy {name!r}")
+
+
 # --- parameters and realization -----------------------------------------------------------------------------
 
 
@@ -223,6 +263,7 @@ class CreditParams:
     profile: tuple[bool, ...] | None
     size_bp: float
     housing_drop: float
+    policy: Any = None  # the config's policy spec (spec 2.3); None = no policy, the unchanged path
 
     def __post_init__(self) -> None:
         for name in SEGMENTS:
@@ -242,7 +283,8 @@ class CreditParams:
                    corporate=SegmentParams.from_config(cr.corporate, "corporate"),
                    alpha=config.adoption.alpha, assignment=config.adoption.assignment,
                    shock_type=config.shock.type, profile=config.adoption.profile,
-                   size_bp=config.shock.size_bp, housing_drop=config.shock.housing_drop)
+                   size_bp=config.shock.size_bp, housing_drop=config.shock.housing_drop,
+                   policy=None if config.policy == "none" else config.policy)
 
 
 def _ro(x: Any, dtype: Any = float) -> np.ndarray:
@@ -335,7 +377,12 @@ class CreditShock:
                                  providers=p.providers)
 
     def check_run(self, config: ModelConfig, state: SystemState) -> None:
-        """Refuse a run whose config differs from the one this shock was built from (ADR-0034 pt 3)."""
+        """Refuse a run whose config differs from the one this shock was built from (ADR-0034 pt 3), or whose
+        policy the layer does not implement (spec 2.3)."""
+        if (None if config.policy == "none" else config.policy) != self._params.policy:
+            raise CreditConfigError("the credit shock was built from another config: section 'policy' "
+                                    "differs")
+        _policy_terms(self._params.policy)
         for name, mine, theirs in zip(("credit", "adoption", "shock"), self._sections,
                                       (config.credit, config.adoption, config.shock), strict=True):
             if mine != theirs:
@@ -345,7 +392,10 @@ class CreditShock:
             raise CreditConfigError("the credit layer needs at least one sample bank")
 
     def fingerprint(self) -> str:
-        payload = json.dumps(dataclasses.asdict(self._params), sort_keys=True)
+        d = dataclasses.asdict(self._params)
+        if d["policy"] is None:
+            del d["policy"]  # no policy: the payload (and fingerprint) of the engine before ADR-0097
+        payload = json.dumps(d, sort_keys=True)
         return digest("CreditShock", payload)
 
     def realize(self, state: SystemState, rng: np.random.Generator) -> CreditRealization:
@@ -382,6 +432,12 @@ class CreditShock:
         else:
             raise CreditConfigError(f"unknown assignment {p.assignment!r}")
         adopters = order[:k]
+        cap, split = _policy_terms(p.policy)
+        if cap is not None:  # spec 2.3: the cap filters the row's adopters, no draw is touched
+            sample_total = float(state.total_assets[bank_idx].sum())
+            adopters = cap_adopters(adopters, np.asarray(state.total_assets, dtype=float), sample_total,
+                                    providers=p.providers, cap=cap)
+            k = len(adopters)
         adopt = np.zeros(n, dtype=bool)
         adopt[adopters] = True
         provider = np.full(n, -1, dtype=int)
@@ -403,6 +459,14 @@ class CreditShock:
             if bank_idx.size:
                 rate[is_bank, j] = loss_rate(m, b[is_bank], sigma[is_bank], theta=p.theta,
                                              beta_spread=p.beta_spread, segment=seg)
+                if split > 0.0:  # spec 2.3 book split: a share s of an adopter's book on its in-house model
+                    own = loss_rate(m, btilde[is_bank, j], np.full(bank_idx.size, p.sigma_H), theta=p.theta,
+                                    beta_spread=p.beta_spread, segment=seg)
+                    mix = np.where(adopt[is_bank], (1.0 - split) * rate[is_bank, j] + split * own,
+                                   rate[is_bank, j])
+                    if split == 1.0:  # every adopter scores its whole book in-house: alpha = 0 bit for bit
+                        mix = np.where(adopt[is_bank], own, rate[is_bank, j])
+                    rate[is_bank, j] = mix
             if (~is_bank).any():
                 rate[~is_bank, j] = expected_loss_rate(m, p.sigma_H, theta=p.theta, beta_spread=p.beta_spread,
                                                        segment=seg)
