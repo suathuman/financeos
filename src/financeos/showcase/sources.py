@@ -492,28 +492,68 @@ def policy_summary(run_id: str = "policies_v1") -> pd.DataFrame:
     return read_table(run_id, "summary.csv")
 
 
+def largest_bank_share() -> float:
+    """Largest sample bank's share of sample-bank total assets (decides which caps admit no bank)."""
+    a = bank_overview()["total_assets"]
+    return float(a.max() / a.sum())
+
+
+def policy_planner_check(band: pd.DataFrame, row: str, eq_row: str) -> tuple[str, str] | None:
+    """The cap that admits no bank is alpha 0, a point of the planner curve: (its change in mean L_sys over
+    networks, W(0) - W(1) over networks from `equilibrium_v1` planner.csv on seed half B). Different seeds,
+    so the two are compared as ranges, never subtracted."""
+    ls = band[(band["row"] == row) & (band["outcome"] == "L_sys") & (band["adopters"] == 0)]
+    if ls.empty:
+        return None
+    t = read_table("equilibrium_v1", "planner.csv")
+    q = t[t["row"] == eq_row].pivot(index="network", columns="alpha", values="W_half_b")
+    d = q[0.0] - q[1.0]
+    return _rng(ls["change_min"].min(), ls["change_max"].max()), _rng(d.min(), d.max())
+
+
 def policy_reading(band: pd.DataFrame, summary: pd.DataFrame, row: str) -> str:
     """Plain-language reading of one row, every number from the run tables: how many levels raise / lower
-    E[L_sys] with a CI beyond zero on every network, the range of the change, and the direct credit loss
-    (accuracy cost) as a share of that change, per network and level (never across band ends)."""
+    E[L_sys] with a CI beyond zero on every network, the range of the change, and the direct credit loss as a
+    share of that change, per network and level (never across band ends)."""
     ls = band[(band["row"] == row) & (band["outcome"] == "L_sys")]
+    fn = band[(band["row"] == row) & (band["outcome"] == "F_n")]
     n = int(ls["networks"].iloc[0])
     up = int((ls["ci_above_zero"] == ls["networks"]).sum())
     down = int((ls["ci_below_zero"] == ls["networks"]).sum())
     lo, hi = ls["change_min"].min(), ls["change_max"].max()
+    flat = bool((ls["change_min_at"].fillna("") == "").all())  # band blanks the ends when min == max
+    where = "the same on every network" if flat else f"on all {n} networks"
+    text = (
+        f"{up} of {len(ls)} policy levels raise mean systemic loss ({where}, 95% interval above zero), "
+        f"{down} lower it; the change ranges from {_chf(lo)} to {_chf(hi)}."
+    )
     s = summary[summary["row"] == row].pivot_table(
         index=["network", "level"], columns="outcome", values="change"
     )
     s = s[s["L_sys"] != 0]
-    text = (
-        f"{row_title(row)}: {up} of {len(ls)} policy levels raise mean systemic loss with a 95% interval "
-        f"above zero on all {n} networks, {down} lower it that way; the change ranges from {_chf(lo)} "
-        f"to {_chf(hi)}."
+    quiet = bool(
+        (fn["change_min"] == 0).all() and (fn["change_max"] == 0).all() and (fn["reference_max"] == 0).all()
     )
-    if len(s):
+    if quiet:
+        text += (
+            " No bank fails with or without a policy, so the whole change is the direct credit loss: the "
+            "network plays no role, and the fallback's cost grows in proportion to the share of the book "
+            "moved."
+        )
+    elif len(s):
         r = s["direct_credit_loss"] / s["L_sys"] * 100
         text += (
-            f" The direct credit loss, the accuracy cost of moving books back to the in-house model, is "
-            f"{r.min():.0f}–{r.max():.0f}% of that change (per network and level)."
+            " The direct credit loss of moving books back to the in-house model is "
+            f"{_rng(r.min(), r.max(), _pct)} of that change; the rest comes from "
+            f"{_rng(fn['change_min'].min(), fn['change_max'].max(), _num1)} more failed banks and their "
+            "amplification."
         )
     return text
+
+
+def _pct(x: float) -> str:
+    return f"{x:.0f}%"
+
+
+def _num1(x: float) -> str:
+    return f"{x:.1f}"

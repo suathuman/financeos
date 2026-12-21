@@ -663,7 +663,9 @@ def policy_dots(band: pd.DataFrame, row: str, outcome: str = "L_sys") -> go.Figu
                      "width": 6},
         ))
         fig.add_trace(go.Scatter(
-            x=mid, y=y, mode="markers+text", name=name, text=[f"{v:+,.2f}" for v in mid],
+            x=mid, y=y, mode="markers+text", name=name,
+            text=[f"{a:+,.2f}" if f"{a:+,.2f}" == f"{b:+,.2f}" else f"{a:+,.2f} to {b:+,.2f}"
+                  for a, b in zip(g["change_min"] / scale, g["change_max"] / scale, strict=True)],
             textposition="top center", textfont={"color": INK, "size": 12}, cliponaxis=False,
             marker={"size": 12, "color": colour, "line": {"color": "#ffffff", "width": 2}},
             error_x={"type": "data", "symmetric": False, "array": (g["change_max"] / scale - mid).tolist(),
