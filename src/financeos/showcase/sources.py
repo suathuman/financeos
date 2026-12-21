@@ -13,13 +13,14 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import yaml
 
-ROOT = Path(__file__).resolve().parents[3]
+from financeos.provenance import REPO_ROOT
+
+ROOT = REPO_ROOT  # the repository; the demo needs a checkout (ADR-0094)
 RESULTS = ROOT / "docs" / "results"
 BANKS = ROOT / "data" / "external" / "banks"
 

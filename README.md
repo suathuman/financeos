@@ -10,6 +10,7 @@ Status: exploratory results (`docs/results/`); nothing here is a forecast about 
 Not affiliated with or endorsed by any university or authority.
 
 ```bash
+pip install "git+https://github.com/suathuman/financeos"   # research API only (docs/quickstart.md)
 make setup && make check
 make demo        # interactive dashboard (http://localhost:8501): data layer, theory lab, live engine, results
 make showcase    # static one-file demo report -> docs/showcase/index.html (opens offline in any browser)

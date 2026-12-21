@@ -2,6 +2,10 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Packaging (ADR-0094), version 0.1.0: `pip install "git+https://github.com/suathuman/financeos"` installs the research
+  API with its inputs bundled at repository paths; one root resolver; no git calls outside a checkout; API
+  provenance gains `mode` and `package_version`; demo and experiment CLI refuse clearly outside a checkout;
+  `scripts/wheel_smoke.py --locked` in CI checks installed outputs are identical to the checkout's; `DATA_NOTICE.md`.
 - Design system (ADR-0093): shared tokens (`showcase/theme.py`, WCAG AA text contrast), self-hosted Source Serif 4
   / Source Sans 3 (SIL OFL) on the static page, dashboard and docs (no Google Fonts request), redesigned static page
   (masthead, drawn mechanism, findings, section rail, figure captions, responsive to 390 px, print layout),

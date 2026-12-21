@@ -641,6 +641,9 @@
   Design system (ADR-0093): one token set (`showcase/theme.py`) for the static page/PDF (12 A4 pages), dashboard
   and docs; self-hosted OFL fonts (no remote request); redesigned static page and dashboard overview; desktop
   and 390 px checked with no overflow or clipped chart text.
+  Packaging (ADR-0094): version 0.1.0 installs with pip from GitHub. The API inputs are bundled at their
+  repository paths. In CI the installed wheel gives outputs identical to the checkout under locked dependency
+  versions. Python 3.11 and 3.12 were checked locally. Not on PyPI (Suat decides).
 
 ## Next
 - Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add Shapley / policy screens

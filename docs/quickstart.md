@@ -1,5 +1,14 @@
 # Quickstart
 
+Only the research API (Python 3.11 or newer, base dependencies numpy, scipy, pandas and pyyaml):
+
+```bash
+pip install "git+https://github.com/suathuman/financeos"
+```
+
+The package carries the configurations, the seed registry and the bank and SNB inputs the API reads (ADR-0094;
+see `DATA_NOTICE.md` for the data terms). The demo, the experiment CLI and the test suite need the repository:
+
 ```bash
 git clone https://github.com/suathuman/financeos && cd financeos
 make setup        # uv sync --all-extras (Python 3.12, pinned in .python-version)

@@ -23,6 +23,7 @@ import pandas as pd
 
 from financeos.experiments.pdpilot import EXISTING, SHARE_RULE, _pc, load_raw
 from financeos.experiments.report import md_table
+from financeos.provenance import REPO_ROOT
 from financeos.metrics.inference import DRAW_PREFIX
 from financeos.metrics.outcomes import (
     MEAN,
@@ -343,7 +344,7 @@ def _sample_and_numerator(manifest: dict[str, Any]) -> tuple[str, str]:
 
     cfg = Path(manifest["config"])
     if not cfg.is_absolute() and not cfg.exists():
-        cfg = Path(__file__).resolve().parents[3] / "experiments" / "configs" / cfg
+        cfg = REPO_ROOT / "experiments" / "configs" / cfg
     try:
         model = load_config(cfg).model
     except Exception:  # noqa: BLE001  (config moved or older schema: the v2 defaults)
