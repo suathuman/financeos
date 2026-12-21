@@ -10,7 +10,7 @@ import dataclasses
 import numpy as np
 import pytest
 from engine_helpers import StepParams, all_off, one_step, random_state, scaled
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from financeos.engine.firesale import FireSaleParams
@@ -97,6 +97,7 @@ def test_larger_shock_never_lowers_loss(seed, n, x, y, f, dw):
 
 @settings(max_examples=60, deadline=None)
 @given(seed=st.integers(0, 10_000), n=st.integers(2, 10), f1=st.floats(0.0, 1.0), f2=st.floats(0.0, 1.0))
+@example(seed=5363, n=2, f1=0.0, f2=0.0027920745940013263)  # G165: closed cycle, slow Picard fallback
 def test_larger_funding_shock_never_raises_prices_or_lowers_loss(seed, n, f1, f2):
     lo, hi = min(f1, f2), max(f1, f2)
     s = random_state(seed, n)

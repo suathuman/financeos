@@ -63,6 +63,19 @@ def test_slow_cycle_converges_exactly():
 
 
 @pytest.mark.invariant
+def test_closed_cycle_with_small_negative_leak_clears():
+    """G165 regression (Hypothesis, seed 5363): a closed two-bank cycle whose external assets sum to a small
+    negative number. The partial-payer system is singular and Picard falls about 0.0045 per two steps from
+    p_bar, so it needs about 22,000 steps; with the old cap of 10,000 the run raised. The greatest clearing
+    vector is (e_0, 0): bank 1 can pay nothing, bank 0 pays its own external assets."""
+    L = np.array([[0.0, 46.15516092], [49.43454875, 0.0]])
+    e = np.array([5.14428643, -5.14878669])
+    p = eisenberg_noe(L, e)
+    assert np.allclose(p, [5.14428643, 0.0], rtol=0, atol=1e-9)
+    p_bar, Pi = relative_liabilities(L)
+    assert np.allclose(p, np.minimum(p_bar, np.maximum(0.0, e + Pi.T @ p)), atol=1e-9)
+
+
 def test_no_shock_no_shortfall():
     L, _ = _random_system(5, 8)
     e = np.full(8, 1_000.0)

@@ -77,8 +77,11 @@ def picard_clearing(liabilities: np.ndarray, external_assets: np.ndarray,
     raise RuntimeError("Picard clearing did not converge")
 
 
+PICARD_FALLBACK_STEPS = 1_000_000  # G165: a closed cycle of partial payers with a small leak needs many steps
+
+
 def eisenberg_noe(liabilities: np.ndarray, external_assets: np.ndarray,
-                  tol: float = 1e-9, max_iter: int = 10_000,
+                  tol: float = 1e-9, max_iter: int = PICARD_FALLBACK_STEPS,
                   external_liabilities: np.ndarray | None = None) -> np.ndarray:
     """Greatest clearing payment vector.
 
@@ -95,7 +98,12 @@ def eisenberg_noe(liabilities: np.ndarray, external_assets: np.ndarray,
     The result is accepted only if it satisfies the fixed-point equation within `tol` (relative to
     max p_bar). Otherwise, or if the linear system is singular (closed cycle of defaulters, the only
     case where the clearing vector can be non-unique), it falls back to Picard iteration from p_bar,
-    which converges monotonically to the greatest clearing vector.
+    which converges monotonically to the greatest clearing vector. In a closed cycle whose external assets
+    sum to a small negative number Picard falls by that amount per round, so the fallback allows up to
+    `max_iter` = 1,000,000 steps (about 10 s for a two-bank cycle) and raises beyond. A leak per step below
+    Picard's tolerance stops it near p_bar: the result meets the fixed-point equation to that tolerance but
+    can be far from the exact greatest vector (G165: an exact step for the singular case is open). Results
+    that converged before are unchanged by the cap.
     """
     L, e, ext = _validate(liabilities, external_assets, external_liabilities)
     p_bar, Pi = relative_liabilities(L, ext)
