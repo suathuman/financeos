@@ -2,6 +2,10 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Channel attribution (ADR-0096, spec 8.3): exact Shapley over five channels (AI correlation, clearing, fire
+  sale, housing, run) with a per-seed efficiency check, paired bootstrap and the full coalition table
+  (`financeos.counterfactual.shapley`); exploratory run command `python -m financeos.experiments shapley` and
+  config `shapley_v1.yaml` (seed block shapley_v1); gap G159.
 - Engine equilibrium (ADR-0095, spec 3.1): explicit adoption profiles (`adoption.assignment: profile`), private
   cost CL + ell E0 F, Gauss-Seidel best responses from both starts, planner alpha* on seed half A and EXT on half B
   with bootstrap CIs (`financeos.counterfactual.adoption`); exploratory run command

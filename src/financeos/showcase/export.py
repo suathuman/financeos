@@ -278,8 +278,8 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     <div><dt>Result runs with manifests</dt><dd>{facts['result_runs']}</dd></div>
     <div><dt>Gap-register entries, closed</dt><dd>{facts['gaps_total']}, {facts['gaps_closed']}</dd></div>
   </dl>
-  <p><b>Planned, not built yet:</b> Shapley attribution by channel, policy frontier, 2023 counterfactual, AI
-  Decision Passport, teaching simulator. Open thesis-sized questions: <code>docs/research/OPEN_QUESTIONS.md</code>.</p>
+  <p><b>Planned, not built yet:</b> policy frontier, 2023 counterfactual, AI Decision Passport, teaching
+  simulator. The equilibrium and Shapley runs are in <code>docs/results/</code> (exploratory). Open thesis-sized questions: <code>docs/research/OPEN_QUESTIONS.md</code>.</p>
   <pre>make setup &amp;&amp; make check   # environment + full test suite
 make demo                  # interactive dashboard
 make showcase              # this page

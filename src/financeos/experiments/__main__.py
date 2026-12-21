@@ -565,6 +565,30 @@ def cmd_equilibrium(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_shapley(args: argparse.Namespace) -> int:
+    """Exact Shapley attribution over five channels (ADR-0096) -> results/<run_id>/; `archive` commits it."""
+    from financeos.experiments import shapley as SHX
+
+    started, git = _now(), git_hash()
+    path = Path(args.config).resolve()
+    run = SHX.load(path)
+    blocks = load_registry()
+    check_seeds(run.role, list(run.seed_range), blocks)
+    for k in range(len(SHX.SH.PLAYERS) + 1):  # the totals' stream and one stream per player
+        check_bootstrap_seed(SHX.SH.BOOTSTRAP_SEED + k, blocks)
+    out_dir = Path(args.out or X.RESULTS_DIR) / run.run_id
+    if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
+        print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
+        return 2
+    print(f"{run.run_id}: {len(run.rows)} rows x {run.seeds} seeds x 32 coalitions", flush=True)
+    t0 = __import__("time").perf_counter()
+    results, hashes, nets = SHX.execute(path, args.workers)
+    wall = __import__("time").perf_counter() - t0
+    SHX.write(out_dir, path, results, hashes, nets, git, started, wall, args.workers)
+    print(f"wrote {_rel(out_dir)} ({wall:.0f} s)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     require_checkout("python -m financeos.experiments")
     ap = argparse.ArgumentParser(prog="python -m financeos.experiments")
@@ -601,6 +625,11 @@ def main(argv: list[str] | None = None) -> int:
     eqp.add_argument("--workers", type=int, default=default_workers())
     eqp.add_argument("--force", action="store_true")
     eqp.add_argument("--out", default=None, help="results root (default results/)")
+    shp = sub.add_parser("shapley")
+    shp.add_argument("config")
+    shp.add_argument("--workers", type=int, default=default_workers())
+    shp.add_argument("--force", action="store_true")
+    shp.add_argument("--out", default=None, help="results root (default results/)")
     a = ap.parse_args(argv)
     fn: dict[str, Any] = {
         "run": cmd_run,
@@ -611,6 +640,7 @@ def main(argv: list[str] | None = None) -> int:
         "archive": cmd_archive,
         "pd-pilot": cmd_pd_pilot,
         "equilibrium": cmd_equilibrium,
+        "shapley": cmd_shapley,
     }
     return int(fn[a.cmd](a))
 

@@ -11,3 +11,4 @@ blocks:
   - {name: pd_pilot_v3, role: exploratory, start: 4200000, count: 100}    # pd_pilot_v3.yaml, 30 banks (ADR-0086)
   - {name: demo_live, role: exploratory, start: 9100000, count: 200}      # live demo explorer + static showcase (ADR-0091)
   - {name: equilibrium_v1, role: exploratory, start: 9200000, count: 200}  # equilibrium_v1.yaml, engine best responses (ADR-0095)
+  - {name: shapley_v1, role: exploratory, start: 9300000, count: 200}      # shapley_v1.yaml, channel attribution (ADR-0096)

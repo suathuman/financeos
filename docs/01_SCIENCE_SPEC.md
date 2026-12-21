@@ -662,7 +662,8 @@ outside buyers (ADR-0029 point 8, G74). Direct losses are monotone.
   sensitivity dimension, components always shown. Operational definitions: 8.2.
 - ABRI = asset share of banks reacting within window w to a common signal x reaction speed (8.2)
 - Attribution: exact Shapley over 5 channels {AI correlation, housing, fire sale, clearing, run}
-  using 2^5 on/off runs with common random numbers; report efficiency check (sum = total).
+  using 2^5 on/off runs with common random numbers; report efficiency check (sum = total). Engine
+  definition: 8.3.
 
 ### 8.1 Cell aggregation (`metrics.outcomes`, ADR-0041)
 
@@ -727,6 +728,37 @@ aggregates without a decision, ADR-0033 pt 3).
   mean reaction speed 1 / (1 + d_i) (speed 1 = reaction in the onset step). Components: asset share, speed,
   onset, number of reacting banks. No onset (S stays 0) or channel off: ABRI = 0. The window is truncated at
   the horizon; with an early stop the reactions repeat (fixed point), so the steps run are enough.
+
+### 8.3 Channel attribution (`counterfactual.shapley`, ADR-0096)
+
+Players P = {ai_correlation, clearing, firesale, housing, run}, n = 5. A coalition S (subset of P) is the
+config with the players in S on and the others off; everything else is the config's.
+
+- **Off.** clearing, firesale, housing, run: `channels.<name>: false` (section 5, each channel's own off).
+  ai_correlation: rho_A = 0 with sigma_A, alpha, assignment, providers and every draw unchanged, so adopters keep
+  the accuracy gain and lose only the shared part of their errors (ADR-0007). It acts wherever rho_A acts: the
+  credit layer's model draws b (2.1) and the AI-signal reading (5.5.1).
+- **Held fixed** in all 2^5 coalitions: `ai_signal`, `default_costs`, `pd_bias` and every parameter. With
+  default costs on, deadweight losses of failures are attributed to the channels that cause the failures; the
+  components of L_sys are reported per coalition next to the values.
+- **Value.** v_s(S) = outcome of seed s under coalition S on one network, paired by seed and network (common
+  random numbers, 8.1). Outcomes: L_sys (main) and F_n. Per-seed Shapley value
+  phi_p(s) = sum over S not containing p of |S|! (n - |S| - 1)! / n! x (v_s(S + p) - v_s(S)); the reported
+  phi_p is its mean over seeds, which equals the Shapley value of the mean game (linearity). Tail statistics
+  are not attributed this way (not linear); a tail attribution would be a separate, labelled game.
+- **Efficiency check.** Every coalition value must be finite; for every seed, |sum_p phi_p(s) - (v_s(P) -
+  v_s(empty))| <= 1e-9 x max(1, max over S of |v_s(S)|); a violation is an error. Total = v(P) - v(empty). It
+  checks the computation (efficiency holds by telescoping), not the engine.
+- **Inference and band.** 95% percentile bootstrap over seeds per network (B and seed recorded); band over
+  networks as in 8.1 (min .. max of the per-network phi with the networks at the ends; never a mean over
+  networks). Shares phi_p / total only when |total| > epsilon of section 8; negative values are kept (channels
+  need not be monotone, G74, G87).
+- **Identities.** With theta = 0, rho_A does not move any loss (Prop. 3 in the engine, 2.1) and with the
+  AI-signal channel off ai_correlation is a null player bit for bit; the report flags a player whose phi is 0
+  on every seed as null by identity rather than as an estimate.
+- **Output.** phi and shares per row, network and player; the full table of the 2^5 coalition values (L_sys,
+  its components direct_credit_loss, mtm_loss, L_deadweight, and F_n) as a band over networks, because an equal
+  split hides which interaction carries the loss. Aggregates only (Hard Rule 6, G52).
 
 ## 9. Hypotheses (pre-registered before the confirmatory run)
 
