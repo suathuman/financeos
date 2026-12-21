@@ -347,7 +347,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   adoption already matches the planner, so the run measures what each policy costs where there is no wedge.
   Policy levels are unsourced sweeps (gap register G164).</p>
   <p>The cap moves banks along the planner's curve: the largest sample bank holds {top_share:.1%} of sample
-  assets, so {e(S.policy_label(po_zero))} admits no bank and equals no adoption. Its cost in the stress corner,
+  assets, so the {e(S.policy_label(po_zero).lower())} admits no bank and equals no adoption. Its cost in the stress corner,
   {po_check[0]} over networks, can be set beside the planner's own gap between no and full adoption,
   {po_check[1]} (first equilibrium run, other seeds). The fallback was not on the planner's search path and is measured here.</p>
   {''.join(fig(F.policy_dots(po_band, r), e(S.row_title(r) + ': ' + S.policy_reading(po_band, po_sum, r)))
