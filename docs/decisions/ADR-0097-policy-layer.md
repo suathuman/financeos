@@ -23,11 +23,16 @@ choices move results, so they are fixed here before any policy run.
    bit-identical to the engine before this ADR; every policy run is paired with `none` on the same draws.
 2. **Adoption cap** (`adoption_cap`, `max_provider_share` c in (0, 1]). Measured like PC (8.2): the share of
    sample-bank t = 0 total assets scored by one provider. Adopters are taken in the row's adoption order and spread
-   round robin over the G providers as before; an adopter whose provider would then exceed c stays in-house, and
-   the next of the row's adopters is tried (a bank larger than c of sample assets never adopts; no bank outside
-   the row's adopters is added). [ASSUMPTION] the cap
+   round robin over the G providers as before. Adoption stops at the first adopter whose provider would then
+   exceed c: that bank and every later one stay in-house (the longest prefix of the adoption order within the
+   cap; no bank outside the row's adopters is added). Prefix, not skip-and-continue: with skipping, a lower cap
+   can exclude a large bank and fill up with small ones while a higher cap keeps it, so the levels would change
+   who adopts, not only how much (checked on the pd_pilot_v3 sample: cap 0.25 then picked other banks than cap
+   0.5). With the prefix rule the adopter sets are nested in c, so the levels are a dose. Consequence, stated in
+   the report: a cap below the largest sample bank's asset share means nobody adopts under by-size order (in
+   `policies_v1` cap 0.25 realises no adoption). [ASSUMPTION] the cap
    is applied to the row's assignment: banks do not re-optimise (no equilibrium under the cap here). The realised
-   adoption share (count and assets) and PC are reported next to the nominal alpha. Neutral: c = 1. With
+   adopter count and asset share are reported next to the nominal alpha. Neutral: c = 1. With
    `assignment: profile` the cap applies to the named adopters in by-size order (the profile's provider order).
    Test oracle: a capped run equals the `profile` run with the adopters the cap selects, bit for bit.
 3. **Fallback as a book split** (`fallback_model`, `crosscheck_share` s in [0, 1]). Each adopter scores a share s
@@ -54,18 +59,23 @@ choices move results, so they are fixed here before any policy run.
 6. **Reference portfolio, not implemented.** Supervisory detection after `detection_lag_steps` can act only on
    decisions after detection; with the static book there are none (G88). A config with it is refused in
    `CreditShock.check_run` naming G163. Dropping it from the plan is Suat's call; it is on his decision list.
-7. **Outcomes per policy level**, paired with `none` (same seeds and networks): change in E[L_sys], p99 L_sys,
-   E[F_n]; costs: accuracy cost = change in E[direct credit loss], credit-supply cost = change in E[dCredit]; the
-   realised adoption share and PC. 95% paired percentile bootstrap over seeds per network, band over networks
-   (8.1). Exploratory; never a P3 decision.
+7. **Outcomes per policy level**, paired with `none` (same seeds and networks): change in E[L_sys], in ES_0.95
+   of L_sys (spec 7 Tail, the mean of the worst 5% of seeds: 10 seeds of 200, steadier than VaR_0.99, which
+   rests on two), E[F_n]; costs: accuracy cost = change in E[direct credit loss], credit-supply cost = change in
+   E[dCredit]; the realised adopter count and asset share. 95% paired percentile bootstrap over seeds per
+   network, band over networks (8.1). Counting rule for the report: a level "reduces" (or "raises") E[L_sys]
+   when the CI is entirely below (above) zero on at least 80% of networks (spec 9 share rule); otherwise the
+   report gives only the counts. Exploratory; never a P3 decision.
 8. **First run `policies_v1`** (exploratory, new seed block `policies_v1`, 200 seeds, the pilot band, network seed
    1,000,000; model = the `equilibrium_v1` / `shapley_v1` base, PD-bias and AI-signal off, default costs on).
    Rows fixed before the run, not searched: main and stress corner at theta 0.2, alpha 1, providers 1. Levels
    (unsourced sweeps, G164): cap c in {0.25, 0.5, 0.75}; book split s in {0.1, 0.25, 0.5}.
    **What this run can and cannot say.** P3 is not tested: these rows have no P2 region. The committed tables
-   already sign the result: W falls with adoption (`equilibrium_v1` planner curve, W(0) - W(1) about 0.95 bn main,
-   about 10 bn corner) and removing the shared part of the errors moves L_sys little (`shapley_v1`, all-on minus
-   all-on without rho_A, about 0.03 bn main, about 0.2 bn corner). Expected before the run: both policies raise
+   already sign the result: W falls with adoption (`equilibrium_v1` planner.csv, W(0) - W(1) per network and
+   seed half: CHF 953.7..999.1 mn main, CHF 7,828.2..13,311.8 mn corner) and removing the shared part of the
+   errors moves L_sys little (`shapley_v1` coalitions.csv, all on minus all on without rho_A, per network:
+   CHF 33.2 mn main, CHF -17.4..355.1 mn corner). Figures computed from those files per network, never across
+   band ends. Expected before the run: both policies raise
    E[L_sys] in both rows, by an amount the run measures with its accuracy and credit cost. The report says "P3 not
    tested; this measures what the policies cost where there is no wedge". Rows where W can rise are a post hoc
    follow-up, labelled as chosen after `equilibrium_v1`.

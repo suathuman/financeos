@@ -329,9 +329,10 @@ acts on lending after t = 0 has nothing to act on.
 
 - **Adoption cap** (`adoption_cap`, c = `max_provider_share` in (0, 1]). A provider's share is its adopters' share
   of sample-bank t = 0 total assets (as PC, 8.2). The row's k adopters (2.1; `profile`: the named banks in by-size
-  order) are taken in adoption order; the next kept adopter goes to provider (number kept so far) mod G; if that
-  provider's share would exceed c (relative tolerance 1e-12) the bank stays in-house and the next of the k is
-  tried. No bank outside the row's k adopters is added. The cap is applied to the row's assignment; banks
+  order) are taken in adoption order; the next kept adopter goes to provider (number kept so far) mod G; at the
+  first adopter whose provider's share would exceed c (relative tolerance 1e-12) adoption stops: it and every
+  later one of the k stay in-house. The adopter sets are therefore nested in c (a dose), and a cap below the
+  largest adopter's share means no adoption under by-size order. No bank outside the row's k adopters is added. The cap is applied to the row's assignment; banks
   do not re-optimise [ASSUMPTION]. The realised adoption share (count and assets) is reported. c = 1 is neutral.
 - **Fallback, book split** (`fallback_model`, s = `crosscheck_share` in [0, 1], `disagreement_threshold` must be
   0). Each adopter scores a share s of each segment book with its in-house model (sigma_H, draw Btilde_is) and
@@ -344,8 +345,10 @@ acts on lending after t = 0 has nothing to act on.
 - **Concentration add-on** (`concentration_addon`): as 2.2 "Policy levers"; implemented with its own ADR in the
   PD-bias channel (a config with it is refused until then).
 - **Reference portfolio** (`reference_portfolio`): refused (static book, G163).
-- **Outcomes** (ADR-0097 pt 7), paired with `none`: change in E[L_sys], p99 L_sys, E[F_n]; accuracy cost = change
-  in E[direct credit loss]; credit-supply cost = change in E[dCredit]; realised adoption share and PC.
+- **Outcomes** (ADR-0097 pt 7), paired with `none`: change in E[L_sys], ES_0.95 of L_sys (section 7 Tail), E[F_n];
+  accuracy cost = change in E[direct credit loss]; credit-supply cost = change in E[dCredit]; realised adopter
+  count and asset share. Report wording "reduces"/"raises" E[L_sys] only under the section 9 share rule (CI
+  entirely below/above zero on at least 80% of networks); otherwise counts only.
 
 ## 3. Adoption decision (P1) and social optimum
 

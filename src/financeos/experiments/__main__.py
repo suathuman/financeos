@@ -603,7 +603,8 @@ def cmd_policies(args: argparse.Namespace) -> int:
     if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
         print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
         return 2
-    print(f"{run.run_id}: {len(run.rows)} rows x {run.seeds} seeds x {len(run.levels) + 1} configs", flush=True)
+    n_cfg = len(run.levels) + 1
+    print(f"{run.run_id}: {len(run.rows)} rows x {run.seeds} seeds x {n_cfg} configs", flush=True)
     t0 = __import__("time").perf_counter()
     results, hashes, nets = POX.execute(path, args.workers)
     wall = __import__("time").perf_counter() - t0

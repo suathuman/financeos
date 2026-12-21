@@ -14,6 +14,10 @@ seeds: 200
 network_seed: 1000000          # the pilot band of pilot_v1 (maxent, acvp, greedy, 20 draws)
 networks: band
 resamples: 9999
+scope: >-
+  P3 is not tested here: these rows have no P2 region (equilibrium_v1: the private equilibrium is alpha 1 and
+  the planner's W falls with adoption, so EXT = 0), so this measures what each policy costs where there is no
+  wedge.
 levels:
   - {label: cap_0.25, policy: {name: adoption_cap, max_provider_share: 0.25}}
   - {label: cap_0.50, policy: {name: adoption_cap, max_provider_share: 0.5}}

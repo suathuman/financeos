@@ -202,17 +202,18 @@ def adopter_count(alpha: float, n_banks: int) -> int:
 
 def cap_adopters(candidates: np.ndarray, assets: np.ndarray, total: float, *, providers: int,
                  cap: float) -> np.ndarray:
-    """Adoption cap (spec 2.3, ADR-0097 pt 2): keep the candidates, in order, whose provider's share of
-    `total` (sample-bank t = 0 total assets, CHF mn) stays within `cap`; the next kept adopter goes to
-    provider (number kept so far) mod `providers`. A refused bank stays in-house. Returns the kept
-    candidates."""
+    """Adoption cap (spec 2.3, ADR-0097 pt 2): the longest prefix of the candidates (in adoption order) in
+    which no provider's share of `total` (sample-bank t = 0 total assets, CHF mn) exceeds `cap`; the j-th
+    adopter goes to provider j mod `providers`. The first adopter that would breach the cap and every later
+    candidate stay in-house, so a lower cap gives a subset of adopters (nested levels)."""
     load = np.zeros(providers)
     kept: list[int] = []
     for i in candidates:
         g = len(kept) % providers
-        if (load[g] + assets[i]) / total <= cap * (1.0 + 1e-12):
-            load[g] += assets[i]
-            kept.append(int(i))
+        if (load[g] + assets[i]) / total > cap * (1.0 + 1e-12):
+            break
+        load[g] += assets[i]
+        kept.append(int(i))
     return np.array(kept, dtype=int)
 
 

@@ -41,6 +41,7 @@ KEYS = {
     "resamples",
     "levels",
     "rows",
+    "scope",
 }
 ROW_KEYS = {"name", "model"}
 LEVEL_KEYS = {"label", "policy"}
@@ -72,6 +73,7 @@ class PolicyRun:
     resamples: int
     levels: tuple[Level, ...]
     rows: tuple[Row, ...]
+    scope: str  # what the run can and cannot say (ADR-0097 pt 8), printed at the top of the report
 
     @property
     def seed_range(self) -> range:
@@ -87,6 +89,8 @@ def load(path: str | Path) -> PolicyRun:
         raise ValueError("policy runs are exploratory (ADR-0097 pt 8)")
     if int(d["seeds"]) < 2:
         raise ValueError("seeds must be >= 2")
+    if "P3" not in str(d["scope"]):
+        raise ValueError("scope must say what the run implies for P3 (ADR-0097 pt 8)")
     rows, levels = [], []
     for i, r in enumerate(d["rows"]):
         if not isinstance(r, dict) or set(r) != ROW_KEYS:
@@ -112,6 +116,7 @@ def load(path: str | Path) -> PolicyRun:
         resamples=int(d["resamples"]),
         levels=tuple(levels),
         rows=tuple(rows),
+        scope=" ".join(str(d["scope"]).split()),
     )
     for row in run.rows:  # every level must build (unknown or refused policies fail here, before any run)
         model_for(run, row)
@@ -179,7 +184,7 @@ def execute(
 
 # --- tables ------------------------------------------------------------------------------------------------
 
-STATS = (*PO.OUTCOMES, "p99_L_sys")
+STATS = (*PO.OUTCOMES, PO.TAIL_KEY)
 
 
 def tables(results: Sequence[Mapping[str, Any]]) -> pd.DataFrame:
@@ -275,9 +280,11 @@ def _md(df: pd.DataFrame) -> list[str]:
 
 
 def report(run: PolicyRun, band: pd.DataFrame, n_banks: int) -> str:
+    band = band.assign(adopters=(band["count_share"] * n_banks).round().astype(int))
     cols = [
         "row",
         "level",
+        "adopters",
         "count_share",
         "asset_share",
         "networks",
@@ -295,7 +302,7 @@ def report(run: PolicyRun, band: pd.DataFrame, n_banks: int) -> str:
     parts = []
     for outcome, title in (
         ("L_sys", "Change in mean systemic loss L_sys (CHF mn)"),
-        ("p99_L_sys", "Change in the 99th percentile of L_sys (CHF mn)"),
+        (PO.TAIL_KEY, "Change in ES_0.95 of L_sys, the mean of the worst 5% of seeds (CHF mn)"),
         ("F_n", "Change in mean failed sample banks F_n"),
         ("direct_credit_loss", "Accuracy cost: change in mean direct credit loss (CHF mn)"),
         ("dCredit", "Credit-supply cost: change in mean dCredit (CHF mn)"),
@@ -304,8 +311,7 @@ def report(run: PolicyRun, band: pd.DataFrame, n_banks: int) -> str:
     levels = "; ".join(f"`{lv.label}` = {dict(lv.policy)}" for lv in run.levels)
     return f"""# {run.run_id}: policy contrasts (exploratory, ADR-0097)
 
-**Exploratory, never a P3 decision. P3 is not tested here:** these rows have no P2 region (`equilibrium_v1`:
-EXT = 0 by identity), so this measures what each policy costs where there is no wedge. Seeds
+**Exploratory, never a P3 decision.** {run.scope} Seeds
 {run.seed_start}..{run.seed_start + run.seeds - 1} (registered block `{run.run_id}`), {n_banks} sample banks.
 rho_A and theta are latent mechanism parameters, not measurements of Swiss banks. Policy levels are unsourced
 sweeps (G164): {levels}. The fallback is a within-bank book split, not a two-model approval rule (G161); the
@@ -314,8 +320,9 @@ override equals the split and is not run separately (G162). Aggregates only (G52
 How to read: `change` = mean over seeds of (policy minus `policy: none`) on the same seeds and network;
 `ci_lo` / `ci_hi`: lowest / highest 95% paired percentile-bootstrap bound over networks; `ci_above_zero` /
 `ci_below_zero`: networks whose CI lies entirely above / below zero; `reference_*`: the no-policy value;
-`count_share` / `asset_share`: realised share of sample banks on the shared model (count / t = 0 assets) under
-the policy. Band = extremes over networks with the networks at the ends (spec 8.1).
+`adopters`, `count_share` / `asset_share`: realised number and share of sample banks on the shared model
+(count / t = 0 assets) under the policy (the cap stops adoption at the first bank that would breach it,
+spec 2.3). Band = extremes over networks with the networks at the ends (spec 8.1).
 
 ## Checks (computed from the outputs)
 

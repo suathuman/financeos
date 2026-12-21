@@ -53,20 +53,25 @@ def test_policy_none_keeps_the_fingerprint() -> None:
     assert a == b
 
 
-def test_cap_selects_by_asset_share_in_adoption_order() -> None:
+def test_cap_is_the_longest_prefix_within_the_cap() -> None:
     assets = np.array([50.0, 20.0, 15.0, 10.0, 5.0])
-    order = np.arange(5)
-    # one provider, cap 0.4 of 100: bank 0 (0.5) never adopts; 1 + 2 = 0.35, adding 3 would give 0.45
-    assert cap_adopters(order, assets, assets.sum(), providers=1, cap=0.4).tolist() == [1, 2, 4]
-    # two providers round robin: shares are per provider
-    kept = cap_adopters(order, assets, assets.sum(), providers=2, cap=0.3)
-    assert kept.tolist() == [1, 2, 3, 4]
-    assert cap_adopters(order, assets, assets.sum(), providers=1, cap=1.0).tolist() == [0, 1, 2, 3, 4]
+    total = assets.sum()
+    # one provider, by-size order: 0.5, 0.7, then 0.85 > 0.75 stops adoption
+    assert cap_adopters(np.arange(5), assets, total, providers=1, cap=0.75).tolist() == [0, 1]
+    # the largest bank alone breaches 0.4: nobody adopts (later banks are not filled in)
+    assert cap_adopters(np.arange(5), assets, total, providers=1, cap=0.4).tolist() == []
+    # two providers round robin, shares per provider: 1->p0 .2, 2->p1 .15, 3->p0 .3, 4->p1 .2, 0->p0 .8 stops
+    order = np.array([1, 2, 3, 4, 0])
+    assert cap_adopters(order, assets, total, providers=2, cap=0.3).tolist() == [1, 2, 3, 4]
+    assert cap_adopters(np.arange(5), assets, total, providers=1, cap=1.0).tolist() == [0, 1, 2, 3, 4]
+    # nested: a lower cap keeps a prefix of a higher cap's adopters
+    sets = [cap_adopters(np.arange(5), assets, total, providers=1, cap=c).tolist() for c in (0.5, 0.75, 0.9)]
+    assert all(a == b[: len(a)] for a, b in zip(sets, sets[1:], strict=False))
 
 
 @invariant
 def test_cap_equals_profile_of_the_selected_banks() -> None:
-    cfg = credit_config(STATE, alpha=1.0, policy={"name": "adoption_cap", "max_provider_share": 0.3})
+    cfg = credit_config(STATE, alpha=1.0, policy={"name": "adoption_cap", "max_provider_share": 0.6})
     shock = CreditShock.from_config(cfg)
     r = run(cfg, STATE, lending(STATE), shock, 4)
     z = shock.realization
@@ -79,7 +84,7 @@ def test_cap_equals_profile_of_the_selected_banks() -> None:
     assert _same(r, _run(oracle, STATE, 4))
     share = STATE.total_assets[[STATE.labels.index(a) for a in z.adopters]].sum() / STATE.total_assets[
         STATE.is_bank].sum()
-    assert share <= 0.3 + 1e-12
+    assert share <= 0.6 + 1e-12
 
 
 @invariant
@@ -138,7 +143,7 @@ def test_unimplemented_policies_are_refused(policy: dict, gap: str) -> None:
 
 
 def test_realization_reports_the_realised_share() -> None:
-    cfg = credit_config(STATE, alpha=1.0, policy={"name": "adoption_cap", "max_provider_share": 0.3})
+    cfg = credit_config(STATE, alpha=1.0, policy={"name": "adoption_cap", "max_provider_share": 0.6})
     sh = CreditShock.from_config(cfg)
     z = sh.realize(STATE, np.random.default_rng(0))
     assert z.adoption_share == len(z.adopters) / int(STATE.is_bank.sum()) < 1.0
@@ -153,7 +158,7 @@ def test_contrast_of_identical_runs_is_zero() -> None:
     cfg = credit_config(STATE, alpha=1.0)
     neutral = credit_config(STATE, alpha=1.0, policy={"name": "adoption_cap", "max_provider_share": 1.0})
     out = P.summarize(cfg, {"cap 1": neutral}, STATE, lending(STATE), range(4), resamples=99)
-    for o in (*P.OUTCOMES, "p99_L_sys"):
+    for o in (*P.OUTCOMES, P.TAIL_KEY):
         assert out["cap 1"][o]["mean"] == 0.0 and out["cap 1"][o]["ci"] == (0.0, 0.0)
     assert out["none"]["adoption"]["count_share"] == 1.0
 

@@ -2,9 +2,9 @@
 network (common random numbers; the policy layer touches no draw).
 
 Per level and outcome: mean paired change (policy minus none) with a 95% percentile bootstrap over seeds;
-the change in the 99th percentile of L_sys with the same resamples; the realised adoption (count and asset
-share of sample banks). Units: CHF mn (L_sys, direct credit loss, dCredit), banks (F_n). Aggregates only
-(G52).
+the change in ES_0.95 of L_sys (spec 7 Tail) with the same resamples; the realised adoption (count and
+asset share of sample banks). Units: CHF mn (L_sys, direct credit loss, dCredit), banks (F_n). Aggregates
+only (G52).
 """
 
 from __future__ import annotations
@@ -19,11 +19,13 @@ from financeos.counterfactual.adoption import CI_LEVEL
 from financeos.credit.decisions import CreditShock
 from financeos.engine.run import run
 from financeos.engine.state import SystemState
+from financeos.metrics.outcomes import expected_shortfall
 
 OUTCOMES = ("L_sys", "F_n", "direct_credit_loss", "dCredit")
 RESAMPLES = 9999
+TAIL_KEY = "ES95_L_sys"
 BOOTSTRAP_SEED = 20_261_223  # outside every registered run-seed block (checked by the CLI, G129)
-TAIL_Q = 0.99
+TAIL_Q = 0.95  # ES_0.95 (spec 7 Tail, 8.1): the mean of the worst 5% of seeds, steadier than VaR_0.99
 
 
 def outcomes(config: ModelConfig, state: SystemState, network: Any, seeds: Iterable[int]) -> dict[str, Any]:
@@ -69,9 +71,9 @@ def contrast(base: Mapping[str, np.ndarray], pol: Mapping[str, np.ndarray], *, r
         d = np.asarray(pol[o]) - np.asarray(base[o])
         out[o] = {"mean": float(d.mean()), "ci": _ci(d[idx].mean(axis=1)), "base_mean": float(base[o].mean())}
     b, p = np.asarray(base["L_sys"]), np.asarray(pol["L_sys"])
-    tail = np.quantile(p[idx], TAIL_Q, axis=1) - np.quantile(b[idx], TAIL_Q, axis=1)
-    out["p99_L_sys"] = {"mean": float(np.quantile(p, TAIL_Q) - np.quantile(b, TAIL_Q)), "ci": _ci(tail),
-                        "base_mean": float(np.quantile(b, TAIL_Q))}
+    tail = expected_shortfall(p[idx], TAIL_Q) - expected_shortfall(b[idx], TAIL_Q)
+    out[TAIL_KEY] = {"mean": float(expected_shortfall(p, TAIL_Q) - expected_shortfall(b, TAIL_Q)),
+                     "ci": _ci(tail), "base_mean": float(expected_shortfall(b, TAIL_Q))}
     return out
 
 
