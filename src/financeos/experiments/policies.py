@@ -206,6 +206,7 @@ def tables(results: Sequence[Mapping[str, Any]]) -> pd.DataFrame:
                         "lo": rec[o]["ci"][0],
                         "hi": rec[o]["ci"][1],
                         "reference": rec[o]["base_mean"],
+                        "adopters": rec["adoption"]["count"],
                         "adopters_count_share": rec["adoption"]["count_share"],
                         "adopters_asset_share": rec["adoption"]["asset_share"],
                         "reference_asset_share": ref["asset_share"],
@@ -235,6 +236,7 @@ def band_table(summary: pd.DataFrame) -> pd.DataFrame:
             "reference_min": g["reference"].min(),
             "reference_max": g["reference"].max(),
             "asset_share": g["adopters_asset_share"].iloc[0],
+            "adopters": int(g["adopters"].iloc[0]),
             "count_share": g["adopters_count_share"].iloc[0],
         }
         if np.isclose(rec["change_min"], rec["change_max"], rtol=1e-9, atol=0.0):
@@ -280,7 +282,6 @@ def _md(df: pd.DataFrame) -> list[str]:
 
 
 def report(run: PolicyRun, band: pd.DataFrame, n_banks: int) -> str:
-    band = band.assign(adopters=(band["count_share"] * n_banks).round().astype(int))
     cols = [
         "row",
         "level",

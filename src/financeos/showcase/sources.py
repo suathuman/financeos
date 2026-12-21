@@ -472,3 +472,48 @@ def repo_facts() -> dict[str, int]:
         "checked_pass": cells.get("pass", 0) + cells.get("pass-manual", 0),
         "banks": len(bank_overview()),
     }
+
+
+def policy_band(run_id: str = "policies_v1") -> pd.DataFrame:
+    """Policy contrasts (ADR-0097): per row, level and outcome the change against `policy: none` as a band
+    over networks, CHF mn (F_n in banks), with the realised adopters."""
+    return read_table(run_id, "band.csv")
+
+
+def policy_label(level: str) -> str:
+    """Readable name of a policy level id: 'cap_0.25' -> 'Adoption cap 25%', 'split_0.10' -> 'Fallback on 10%
+    of the book'. Built from the id, never typed per level."""
+    kind, _, v = level.partition("_")
+    pct = f"{float(v) * 100:g}%"
+    return {"cap": f"Adoption cap {pct}", "split": f"Fallback on {pct} of the book"}.get(kind, level)
+
+
+def policy_summary(run_id: str = "policies_v1") -> pd.DataFrame:
+    return read_table(run_id, "summary.csv")
+
+
+def policy_reading(band: pd.DataFrame, summary: pd.DataFrame, row: str) -> str:
+    """Plain-language reading of one row, every number from the run tables: how many levels raise / lower
+    E[L_sys] with a CI beyond zero on every network, the range of the change, and the direct credit loss
+    (accuracy cost) as a share of that change, per network and level (never across band ends)."""
+    ls = band[(band["row"] == row) & (band["outcome"] == "L_sys")]
+    n = int(ls["networks"].iloc[0])
+    up = int((ls["ci_above_zero"] == ls["networks"]).sum())
+    down = int((ls["ci_below_zero"] == ls["networks"]).sum())
+    lo, hi = ls["change_min"].min(), ls["change_max"].max()
+    s = summary[summary["row"] == row].pivot_table(
+        index=["network", "level"], columns="outcome", values="change"
+    )
+    s = s[s["L_sys"] != 0]
+    text = (
+        f"{row_title(row)}: {up} of {len(ls)} policy levels raise mean systemic loss with a 95% interval "
+        f"above zero on all {n} networks, {down} lower it that way; the change ranges from {_chf(lo)} "
+        f"to {_chf(hi)}."
+    )
+    if len(s):
+        r = s["direct_credit_loss"] / s["L_sys"] * 100
+        text += (
+            f" The direct credit loss, the accuracy cost of moving books back to the in-house model, is "
+            f"{r.min():.0f}–{r.max():.0f}% of that change (per network and level)."
+        )
+    return text

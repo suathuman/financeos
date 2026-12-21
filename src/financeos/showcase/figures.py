@@ -635,3 +635,50 @@ def planner_curve(planner: pd.DataFrame, row: str, alpha_priv: float | None = No
     _layout(fig, f"Planner's curve: {row_title(row)}", "Share of sample banks on the shared model (by size)",
             "Expected systemic loss W, CHF bn", height=360)
     return fig
+
+
+def policy_dots(band: pd.DataFrame, row: str, outcome: str = "L_sys") -> go.Figure:
+    """Change in mean systemic loss against no policy, per policy level (ADR-0097): dot = midpoint of the
+    range over networks, thick bar = that range, thin whisker = extreme 95% paired-bootstrap bounds. Cap
+    levels blue, fallback levels orange; each label carries the realised number of adopting banks."""
+    from financeos.showcase.sources import policy_label, row_title
+
+    d = band[(band["row"] == row) & (band["outcome"] == outcome)]
+    unit, scale = ("CHF bn", 1000.0) if outcome == "L_sys" else ("failed banks", 1.0)
+    fig = go.Figure()
+    order: list[str] = []
+    for kind, colour, name in (("cap", BLUE, "Adoption cap"), ("split", ORANGE, "Fallback (book split)")):
+        g = d[d["level"].str.startswith(kind + "_")]
+        if g.empty:
+            continue
+        y = [f"{policy_label(lv)}, {int(round(a))} banks on the shared model"
+             for lv, a in zip(g["level"], g["adopters"], strict=True)]
+        order += y
+        mid = (g["change_min"] + g["change_max"]) / 2 / scale
+        fig.add_trace(go.Scatter(
+            x=mid, y=y, mode="markers", showlegend=False, hoverinfo="skip",
+            marker={"size": 10, "symbol": "line-ew", "color": "#9e9e9e"},
+            error_x={"type": "data", "symmetric": False, "array": (g["ci_hi"] / scale - mid).tolist(),
+                     "arrayminus": (mid - g["ci_lo"] / scale).tolist(), "color": "#9e9e9e", "thickness": 1.5,
+                     "width": 6},
+        ))
+        fig.add_trace(go.Scatter(
+            x=mid, y=y, mode="markers+text", name=name, text=[f"{v:+,.2f}" for v in mid],
+            textposition="top center", textfont={"color": INK, "size": 12}, cliponaxis=False,
+            marker={"size": 12, "color": colour, "line": {"color": "#ffffff", "width": 2}},
+            error_x={"type": "data", "symmetric": False, "array": (g["change_max"] / scale - mid).tolist(),
+                     "arrayminus": (mid - g["change_min"] / scale).tolist(), "color": colour, "thickness": 6,
+                     "width": 0},
+            customdata=list(zip(g["change_min"] / scale, g["change_max"] / scale, g["ci_lo"] / scale,
+                                g["ci_hi"] / scale, strict=True)),
+            hovertemplate=("%{y}<br>change %{customdata[0]:,.2f} .. %{customdata[1]:,.2f} " + unit
+                           + " over networks<br>95% CI %{customdata[2]:,.2f} .. %{customdata[3]:,.2f}"
+                           + "<extra></extra>"),
+        ))
+    fig.add_vline(x=0, line={"color": INK_2, "width": 1, "dash": "dot"})
+    fig.update_yaxes(categoryorder="array", categoryarray=order[::-1])
+    what = "systemic loss" if outcome == "L_sys" else "failed banks"
+    _layout(fig, f"What each policy does to {what}. {row_title(row)}",
+            f"Change against no policy, {unit} (right of 0 = more {what})", "", height=400)
+    fig.update_layout(margin={"l": 330})
+    return fig

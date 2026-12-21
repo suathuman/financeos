@@ -46,7 +46,8 @@ def outcomes(config: ModelConfig, state: SystemState, network: Any, seeds: Itera
             assert z is not None
             idx = [state.labels.index(a) for a in z.adopters]
             held = float(np.asarray(state.total_assets)[idx].sum())
-            adopt = {"count_share": z.adoption_share, "asset_share": held / total if total else 0.0}
+            adopt = {"count": len(idx), "count_share": z.adoption_share,
+                     "asset_share": held / total if total else 0.0}
     return {"values": {o: np.array(v) for o, v in rows.items()}, "adoption": adopt}
 
 
