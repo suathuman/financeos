@@ -1,6 +1,6 @@
 {
   "generator": "financeos.showcase.export",
-  "git": "2e1b377",
+  "git": "52a53ac",
   "seeds": {
     "start": 9100000,
     "count": 50
@@ -45,12 +45,16 @@
       0.5
     ]
   ],
-  "code_tree": "c1178a29b0b5",
+  "code_tree": "51a0689a2c49",
   "sources": {
     "pd_pilot_v3/q1_gap_main.csv": "43e0c3d71ffb0bc521713e5dccfdeadfd3f516c649ee247a955d58b0c7f04d76",
     "pd_pilot_v3/qc_containment.csv": "49a00bb23592a1e2312cd61eb07132f6c3fae97026f5027273a59fa2c7c8b5f3",
     "r2a_v1/rows.csv": "2e7ad8cf0a81b968be2cfd4fb553d5841d350226ca423bcbf75ead0d339ea85b",
-    "pilot_v1/figures/main_Lsys_vs_rho_gain0.1.csv": "fcd787fbfad69ecb480cdef68fd2ac9a699d5625c891488311337ebedf1b7945"
+    "pilot_v1/figures/main_Lsys_vs_rho_gain0.1.csv": "fcd787fbfad69ecb480cdef68fd2ac9a699d5625c891488311337ebedf1b7945",
+    "equilibrium_v1/band.csv": "b94e55da6de56feb1a21e4ff89ce4fff65c5911be1a91fe60a9b840e958781d3",
+    "equilibrium_v1/planner.csv": "39aa919ad333c157ad36fd47789a2cc640930a850b8f5e11dd553a622fcfd2f9",
+    "shapley_v1/band.csv": "529df8754ccdabb3580a1fa07587c3eeea737c866e2ee9e6a2b7a6ba4a2e92e4",
+    "shapley_v1/coalition_band.csv": "c5619af8a95f685de306ed45646da514f23217a1c331ea57d80e6add675e2f9e"
   },
   "inputs": {
     "experiments/configs/pd_pilot_v3.yaml": "eb030a0649df04a69ef3f4ae63137f493eb4829baaae0398bb2da111fd9d2034",
@@ -61,7 +65,7 @@
   },
   "facts": {
     "adrs": 78,
-    "test_functions": 693,
+    "test_functions": 698,
     "gaps_total": 129,
     "gaps_closed": 57,
     "result_runs": 14,
@@ -69,5 +73,5 @@
     "checked_pass": 516,
     "banks": 30
   },
-  "wall_seconds": 10.6
+  "wall_seconds": 91.4
 }
