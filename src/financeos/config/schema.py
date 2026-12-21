@@ -171,11 +171,29 @@ class CreditConfig:
 
 @dataclass(frozen=True)
 class AdoptionConfig:
+    """alpha: share of sample banks adopting technology A (spec 3). assignment: who adopts (ADR-0033);
+    `profile` names the adopters explicitly (spec 3.1, ADR-0095): one boolean per sample bank in table order,
+    with
+    adopter_count(alpha, n) == sum(profile)."""
+
     alpha: float  # share of banks adopting technology A (spec section 3)
-    assignment: Literal["by_size", "random"]
+    assignment: Literal["by_size", "random", "profile"]
+    profile: tuple[bool, ...] | None = None
 
     def __post_init__(self) -> None:
         _unit("alpha", self.alpha)
+        if (self.assignment == "profile") != (self.profile is not None):
+            raise ConfigError("adoption.profile is given exactly when assignment is 'profile' (ADR-0095)")
+        if self.profile is not None:
+            if not self.profile or not all(isinstance(x, bool) for x in self.profile):
+                raise ConfigError("adoption.profile must be a non-empty list of booleans")
+            n, k = len(self.profile), sum(self.profile)
+            want = math.floor(self.alpha * n + 0.5)
+            if want != k:
+                raise ConfigError(
+                    f"adoption.alpha {self.alpha} gives {want} of {n} adopters, the profile "
+                    f"has {k} (ADR-0095 pt 1)"
+                )
 
 
 @dataclass(frozen=True)

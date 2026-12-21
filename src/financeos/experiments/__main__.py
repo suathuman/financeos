@@ -542,6 +542,29 @@ def cmd_pd_pilot(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_equilibrium(args: argparse.Namespace) -> int:
+    """Engine best responses, planner and EXT (ADR-0095) -> results/<run_id>/; `archive` commits it."""
+    from financeos.experiments import equilibrium as EQ
+
+    started, git = _now(), git_hash()
+    path = Path(args.config).resolve()
+    run = EQ.load(path)
+    blocks = load_registry()
+    check_seeds(run.role, list(run.seed_range), blocks)
+    check_bootstrap_seed(EQ.A.BOOTSTRAP_SEED, blocks)
+    out_dir = Path(args.out or X.RESULTS_DIR) / run.run_id
+    if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
+        print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
+        return 2
+    print(f"{run.run_id}: {len(run.rows)} rows x {run.seeds} seeds, {args.workers} workers", flush=True)
+    t0 = __import__("time").perf_counter()
+    results, hashes, nets = EQ.execute(path, args.workers)
+    wall = __import__("time").perf_counter() - t0
+    EQ.write(out_dir, path, results, hashes, nets, git, started, wall, args.workers)
+    print(f"wrote {_rel(out_dir)} ({wall:.0f} s)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     require_checkout("python -m financeos.experiments")
     ap = argparse.ArgumentParser(prog="python -m financeos.experiments")
@@ -573,6 +596,11 @@ def main(argv: list[str] | None = None) -> int:
     pdp.add_argument("--workers", type=int, default=default_workers())
     pdp.add_argument("--force", action="store_true")
     pdp.add_argument("--out", default=None, help="results root (default results/)")
+    eqp = sub.add_parser("equilibrium")
+    eqp.add_argument("config")
+    eqp.add_argument("--workers", type=int, default=default_workers())
+    eqp.add_argument("--force", action="store_true")
+    eqp.add_argument("--out", default=None, help="results root (default results/)")
     a = ap.parse_args(argv)
     fn: dict[str, Any] = {
         "run": cmd_run,
@@ -582,6 +610,7 @@ def main(argv: list[str] | None = None) -> int:
         "size-check": cmd_size,
         "archive": cmd_archive,
         "pd-pilot": cmd_pd_pilot,
+        "equilibrium": cmd_equilibrium,
     }
     return int(fn[a.cmd](a))
 

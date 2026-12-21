@@ -2,6 +2,11 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Engine equilibrium (ADR-0095, spec 3.1): explicit adoption profiles (`adoption.assignment: profile`), private
+  cost CL + ell E0 F, Gauss-Seidel best responses from both starts, planner alpha* on seed half A and EXT on half B
+  with bootstrap CIs (`financeos.counterfactual.adoption`); exploratory run command
+  `python -m financeos.experiments equilibrium` and config `equilibrium_v1.yaml` (seed block equilibrium_v1);
+  gaps G157 (ell), G158 (c_A - c_H).
 - Packaging (ADR-0094), version 0.1.0: `pip install "git+https://github.com/suathuman/financeos"` installs the research
   API with its inputs bundled at repository paths; one root resolver; no git calls outside a checkout; API
   provenance gains `mode` and `package_version`; demo and experiment CLI refuse clearly outside a checkout;
