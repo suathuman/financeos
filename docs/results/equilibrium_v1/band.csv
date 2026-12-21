@@ -1,0 +1,17 @@
+row,start,networks,converged,alpha_priv_min,alpha_priv_max,alpha_star_min,alpha_star_max,ext_min,ext_min_at,ext_max,ext_max_at,ext_ci_above_zero,ext_ci_below_zero,fragile_max,ext_identity,dev_gain_min
+main_theta0,all_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,0.7305064363537106
+main_theta0,none_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,0.7305064363537106
+main_theta02,all_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,0.6750368635556271
+main_theta02,none_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,0.6750368635556271
+main_theta0_ell1,all_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,0.7305064363537106
+main_theta0_ell1,none_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,0.7305064363537106
+main_theta02_ell1,all_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,0.6750368635556271
+main_theta02_ell1,none_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,0.6750368635556271
+corner_theta0,all_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,3.037435229662665
+corner_theta0,none_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,3.037435229662665
+corner_theta02,all_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,2.844093311159039
+corner_theta02,none_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,2.844093311159039
+corner_theta0_ell1,all_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,3.037435229662665
+corner_theta0_ell1,none_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,3.037435229662665
+corner_theta02_ell1,all_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,2.844093311159039
+corner_theta02_ell1,none_adopt,23,23,1.0,1.0,1.0,1.0,0.0,,0.0,,0,0,0,23,2.844093311159039
