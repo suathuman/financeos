@@ -220,6 +220,7 @@ class CreditParams:
     alpha: float
     assignment: str
     shock_type: str
+    profile: tuple[bool, ...] | None
     size_bp: float
     housing_drop: float
 
@@ -240,7 +241,7 @@ class CreditParams:
                    providers=cr.providers, mortgage=SegmentParams.from_config(cr.mortgage, "mortgage"),
                    corporate=SegmentParams.from_config(cr.corporate, "corporate"),
                    alpha=config.adoption.alpha, assignment=config.adoption.assignment,
-                   shock_type=config.shock.type,
+                   shock_type=config.shock.type, profile=config.adoption.profile,
                    size_bp=config.shock.size_bp, housing_drop=config.shock.housing_drop)
 
 
@@ -360,10 +361,24 @@ class CreditShock:
         perm = rng.permutation(len(bank_idx))
 
         k = adopter_count(p.alpha, len(bank_idx))
+        by_size = bank_idx[np.argsort(-state.total_assets[bank_idx], kind="stable")]
         if p.assignment == "by_size":
-            order = bank_idx[np.argsort(-state.total_assets[bank_idx], kind="stable")]
+            order = by_size
         elif p.assignment == "random":
             order = bank_idx[perm]
+        elif p.assignment == "profile":
+            # ADR-0095 pt 1: the named adopters, in by-size order for the provider split; the permutation
+            # above
+            # is drawn anyway, so the draw order is unchanged
+            if p.profile is None or len(p.profile) != len(bank_idx):
+                raise CreditConfigError(
+                    f"adoption.profile has {0 if p.profile is None else len(p.profile)} "
+                    f"entries, the state has {len(bank_idx)} sample banks"
+                )
+            named = set(bank_idx[np.asarray(p.profile, dtype=bool)].tolist())
+            order = np.array(
+                [i for i in by_size if i in named] + [i for i in by_size if i not in named], dtype=int
+            )
         else:
             raise CreditConfigError(f"unknown assignment {p.assignment!r}")
         adopters = order[:k]

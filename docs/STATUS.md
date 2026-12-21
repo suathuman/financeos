@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-12-20 · **Milestone:** M4; demo v0 built (ADR-0091); PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-12-21 · **Milestone:** M4; engine equilibrium `equilibrium_v1` (ADR-0095); demo v0 built (ADR-0091); PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -645,6 +645,18 @@
   repository paths. In CI the installed wheel gives outputs identical to the checkout under locked dependency
   versions. Locally: Python 3.11 agreed to 2.1e-12 relative (older numpy), and the documented `git+` install ran
   the quickstart. Not on PyPI (Suat decides).
+- 2026-12-21 local (no credit): **engine equilibrium, planner and EXT (ADR-0095, spec 3.1)**.
+  `financeos.counterfactual.adoption`: explicit adoption profiles (`adoption.assignment: profile`; the by-size
+  profile reproduces the by-size run bit for bit), private cost CL_i + ell E0_i F_i per seed, Gauss-Seidel best
+  responses from all-adopt and none-adopt, planner alpha* on seed half A (by-size grid), EXT on half B with a
+  percentile-bootstrap CI; aggregates only. Exploratory run `equilibrium_v1` (`docs/results/equilibrium_v1`, git
+  `01ced99`, 200 seeds, 23 networks, 8 rows: main and stress corner, theta 0 / 0.2, ell 0 / 1; PD-bias channel
+  off; 6,265 s on 9 workers; an earlier run from a dirty tree gave identical per-network lines). Result, stated
+  with its scope: every start converged to full adoption, the planner's alpha* is 1 on every network, so EXT = 0
+  by identity (368 of 368 equilibria); W falls strictly with alpha on both seed halves in every row and network;
+  every bank strictly prefers adopting at the equilibrium (smallest mean deviation gain 0.675 CHF mn). No
+  adoption externality appears in this specification. A red-team review found no correctness bug; its two
+  findings (non-converged starts in band extremes; runtime estimate) are fixed / noted.
 
 ## Next
 - Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add Shapley / policy screens
@@ -665,7 +677,8 @@
   rows not run yet: level_link, systematic_shift 0.135 / 0.498, irb_source all.
 - Suat: G116 (stress tier empty) and the freeze options in `docs/preregistration.md` "Proposed for freeze";
   optionally G115 (size at 1,000 x 11, about 1-2 h cloud).
-- Then (M4): equilibrium / optimum / EXT; extend the cross-check when default costs propagate (ADR-0024, G67).
+- Then (M4): Shapley and policies; a post hoc equilibrium_v2 (new ADR, labelled as chosen after v1) only on
+  rows where W(alpha) can rise (severity, approval share, fire-sale rows); extend the cross-check when default costs propagate (ADR-0024, G67).
 - Gate G1: open item is the bank-table extension (20-30 banks, G43, local, ADR-0044 and G105-G109 reserved).
 - Local: G89 / G91 (CHF depth, Swiss LTV and forced-sale data); G90 (mortgage
   approval share); G60; G69; G85 (public-signal run threshold); G83 (tau_AI).
@@ -759,6 +772,12 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-07 | Cloud: ADR-0060 floors + requirement view, `pd_pilot_v2` (ADR-0061; about 2.9 h of compute) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+18. `equilibrium_v1`: the private equilibrium and the by-size planner optimum coincide at full adoption in every
+    row, so the engine shows no wedge where the theory toy has a P2 region. A referee will say the engine's
+    specification cannot produce the paper's mechanism (no failures in the main rows; W falls with alpha even at
+    theta 0.2 and in the stress corner) and that the planner searches only the by-size grid. Answer: report the
+    null with its scope, keep the toy region as theory only, and search for rising W(alpha) on pre-fixed rows
+    (ADR first) before any equilibrium claim.
 17. `pd_pilot_v2` (floors): the floor thresholds are 0.60 x CMS2 b per book, which does not reproduce two banks'
     OV1 5a (deviations of -5,564 and +792 CHF mn; G134), the book-level bound binds in 7.3% of IRB bank-seeds at theta
     0.2 (pool PD vs book RWA, G128) and the requirement view uses book equity (G136). A referee will say the

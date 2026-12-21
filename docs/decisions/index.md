@@ -78,3 +78,4 @@
 - [ADR-0092: Research API `financeos.api` (run_scenario, equilibrium)](ADR-0092-research-api.md)
 - [ADR-0093: One set of design tokens for every presentation surface](ADR-0093-design-tokens.md)
 - [ADR-0094: Installable package with bundled inputs](ADR-0094-packaging.md)
+- [ADR-0095: Best-response equilibrium, social optimum and EXT in the engine](ADR-0095-engine-equilibrium.md)

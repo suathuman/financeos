@@ -18,7 +18,10 @@ from financeos.config import (
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = ROOT / "experiments" / "configs"
-ALL_CONFIGS = sorted(CONFIG_DIR.glob("*.yaml"))
+# Equilibrium run files (ADR-0095: a `base` model config plus `rows`) are not model configs; they are loaded
+# and checked by tests/test_experiments_equilibrium.py.
+EQUILIBRIUM_RUNS = sorted(p for p in CONFIG_DIR.glob("equilibrium_*.yaml"))
+ALL_CONFIGS = sorted(set(CONFIG_DIR.glob("*.yaml")) - set(EQUILIBRIUM_RUNS))
 
 
 def _write(tmp_path: Path, name: str, data: object) -> Path:

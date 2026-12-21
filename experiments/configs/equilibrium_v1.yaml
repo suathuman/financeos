@@ -1,0 +1,42 @@
+# Exploratory engine equilibrium run (ADR-0095, spec 3.1). Runs with
+#   python -m financeos.experiments equilibrium experiments/configs/equilibrium_v1.yaml
+# Model: the research-API base (pd_pilot_v3 model: 30 banks, combined scenario, AI signal off, PD-bias channel off,
+# which changes no loss in the main specification, ADR-0052 pt 7) with each row's overrides. Rows fixed before the
+# run (ADR-0095 pt 8): main and the pd_pilot_v3 stress corner, theta 0 and 0.2, ell 0 (main) and 1 (row, G157).
+# rho_A 0.8, accuracy gain 0.3, one provider (base). Exploratory: registered seed block equilibrium_v1; never a P2
+# decision. Seed count and networks from the measured runtime (about 2 s per 10 seeds per network and row).
+run_id: equilibrium_v1
+role: exploratory
+label: engine_equilibrium
+base: pd_pilot_v3.yaml
+seed_start: 9200000            # registered block equilibrium_v1 (experiments/seed_registry.yaml)
+seeds: 200
+network_seed: 1000000          # the pilot band of pilot_v1 (maxent, acvp, greedy, 20 draws)
+networks: band
+resamples: 9999
+rows:
+  - {name: main_theta0, ell: 0.0, model: {credit: {theta: 0.0}}}
+  - {name: main_theta02, ell: 0.0, model: {credit: {theta: 0.2}}}
+  - {name: main_theta0_ell1, ell: 1.0, model: {credit: {theta: 0.0}}}
+  - {name: main_theta02_ell1, ell: 1.0, model: {credit: {theta: 0.2}}}
+  # stress corner of pd_pilot_v3 (q0.9999, approval 0.5, illiquid depth, 30-day run-off 0.4, run trigger 0.128)
+  - name: corner_theta0
+    ell: 0.0
+    model: &corner
+      credit:
+        theta: 0.0
+        mortgage: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+        corporate: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+      firesale: {depth: 24496.59826}
+      deposit_run: {outflow_share: 0.112363215, capital_threshold: 0.128}
+  - name: corner_theta02
+    ell: 0.0
+    model: &corner02
+      credit:
+        theta: 0.2
+        mortgage: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+        corporate: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+      firesale: {depth: 24496.59826}
+      deposit_run: {outflow_share: 0.112363215, capital_threshold: 0.128}
+  - {name: corner_theta0_ell1, ell: 1.0, model: *corner}
+  - {name: corner_theta02_ell1, ell: 1.0, model: *corner02}

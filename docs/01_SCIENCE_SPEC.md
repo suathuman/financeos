@@ -337,6 +337,42 @@ random draws) to minimize:
 
 Externality: EXT = W(alpha_priv) - W(alpha*). Report EXT in CHF and as % of system equity, with CIs.
 
+### 3.1 Engine counterfactuals (`counterfactual.adoption`, ADR-0095)
+
+- **Explicit profiles.** `adoption.assignment: profile` with `adoption.profile` (one boolean per sample bank,
+  table order). alpha must give k = sum(profile) adopters (ADR-0033 pt 1). Providers are assigned round robin
+  in by-size order among the adopters, as under `by_size`. The draw order is unchanged (the permutation is
+  still drawn), so the profile of the k largest banks reproduces the `by_size` run bit for bit.
+- **Private cost** of sample bank i on seed s (CHF mn):
+  C_is = CL_is + ell x E0_i x F_is.
+  - CL_is is the bank's cumulative direct credit loss over the run (mortgage losses at the LGD of the
+    house-price path, so it can depend on the other banks' choices).
+  - E0_i is t = 0 book equity.
+  - F_is is the final failure flag.
+  - c_A = c_H, which cancel.
+  - ell = 0 in the main specification. This gives an upper bound on the P2 region (ADR-0013 pt 4); ell = 1 is
+    a row [ASSUMPTION: failure costs the owners their t = 0 equity; G157].
+  - J_i(profile) = mean over seeds of C_is. All profiles use the same seeds and network (common random
+    numbers, ADR-0033 pt 4).
+- **Best responses.** Sweep the sample banks in table order. Bank i switches only if the other technology
+  lowers J_i by more than TIE_RTOL x max(1, |J_i|), so ties keep the current choice. Two starts: all adopt
+  and none adopt. Stop after a sweep with no switch, which is a pure Nash equilibrium for these seeds, or after
+  n_banks sweeps, which is reported as "no pure equilibrium found". Every equilibrium found is reported with
+  its share alpha_priv. Robustness: at each equilibrium, each bank's deviation gain J_i(deviate) - J_i(eq)
+  gets a paired percentile-bootstrap 95% CI over seeds. The count of banks whose lower bound is <= 0 is
+  reported.
+- **Planner and EXT.**
+  - alpha* is the largest minimiser of W (kappa = 0) over a fixed alpha grid under `by_size`. The
+    selection uses seed half A only, as in the P2 statistic (ADR-0048 pt 1).
+  - EXT = W(equilibrium profile) - W(alpha*) on half B: per-seed paired differences, with a
+    percentile-bootstrap 95% CI.
+  - EXT is reported in CHF mn and as % of the t = 0 book equity of all nodes.
+  - The in-sample gap on all seeds is secondary.
+  - Per network; the band is the extremes over networks.
+- **Outputs are aggregates**: alpha_priv, counts, W, EXT and CIs. No profile, label or per-bank cost or
+  failure probability is written (G52, Hard Rule 6). Always exploratory until a confirmatory design exists.
+  This is never a P2 decision.
+
 ## 4. Balance sheets
 
 Assets: mortgages by region r, corporate loans, consumer loans, marketable securities (HQLA L1, L2),
