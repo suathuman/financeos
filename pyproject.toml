@@ -4,10 +4,18 @@ build-backend = "hatchling.build"
 
 [project]
 name = "financeos"
-version = "0.0.2"
+version = "0.1.0"
 description = "Measuring and simulating systemic AI risk in banking (working title, research prototype)"
 readme = "README.md"
 requires-python = ">=3.11"
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Office/Business :: Financial",
+]
 license = { text = "Apache-2.0" }
 dependencies = ["numpy>=1.26", "scipy>=1.11", "pandas>=2.1", "pyyaml>=6"]
 
@@ -21,8 +29,35 @@ crosscheck = [
     "neva",
 ]
 
+[project.urls]
+Source = "https://github.com/suathuman/financeos"
+Documentation = "https://github.com/suathuman/financeos/blob/main/docs/api.md"
+
+# The wheel carries the inputs that financeos.api and the engine read, at their repository-relative paths
+# (ADR-0094). Directories, not file lists, so a new bank file cannot drop out silently.
 [tool.hatch.build.targets.wheel]
 packages = ["src/financeos"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"experiments/configs" = "financeos/_bundle/experiments/configs"
+"experiments/seed_registry.yaml" = "financeos/_bundle/experiments/seed_registry.yaml"
+"data/external/banks" = "financeos/_bundle/data/external/banks"
+"data/external/snb/2026-10-03" = "financeos/_bundle/data/external/snb/2026-10-03"
+"DATA_NOTICE.md" = "financeos/_bundle/DATA_NOTICE.md"
+"LICENSE" = "financeos/_bundle/LICENSE"
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+  "src/financeos",
+  "experiments/configs",
+  "experiments/seed_registry.yaml",
+  "data/external/banks",
+  "data/external/snb/2026-10-03",
+  "DATA_NOTICE.md",
+  "LICENSE",
+  "README.md",
+  "pyproject.toml",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

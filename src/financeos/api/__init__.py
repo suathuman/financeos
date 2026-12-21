@@ -38,7 +38,7 @@ from financeos.credit.decisions import CreditShock
 from financeos.engine.run import band_for_config, run
 from financeos.experiments.registry import REGISTRY, SeedRegistryError, check_seeds, load_registry
 from financeos.experiments.runner import load_state
-from financeos.provenance import REPO_ROOT
+from financeos.provenance import IN_CHECKOUT, REPO_ROOT, package_version
 from financeos.theory.two_bank import TwoBankConfig, analyse
 
 __all__ = [
@@ -269,7 +269,10 @@ def _sha(path: Any) -> str:
 
 
 def _code_tree() -> str | None:
-    """Git tree id of src/financeos at HEAD, with "-dirty" if the working tree differs there."""
+    """Git tree id of src/financeos at HEAD, with "-dirty" if the working tree differs there; None outside a
+    checkout (the installed package reports its version instead, ADR-0094)."""
+    if not IN_CHECKOUT:
+        return None
     try:
         tree = subprocess.run(
             ["git", "rev-parse", "--short=12", "HEAD:src/financeos"],
@@ -374,6 +377,8 @@ def run_scenario(
             "base_config_sha256": _sha(BASE_CONFIG),
             "seed_registry": REGISTRY.relative_to(REPO_ROOT).as_posix(),
             "code_tree": _code_tree(),
+            "package_version": package_version(),
+            "mode": "checkout" if IN_CHECKOUT else "installed",
         },
     }
 

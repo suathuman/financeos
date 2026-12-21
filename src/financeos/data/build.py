@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from financeos.provenance import REPO_ROOT
 from financeos.data.bank_extracts import (
     INTRAGROUP_PAIRS,
     BankExtract,
@@ -58,7 +59,7 @@ from financeos.data.floors import (
 )
 from financeos.network.reconstruct import IntragroupPosition, InterbankMarginals, interbank_marginals
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = REPO_ROOT  # repository, or the bundled inputs of an installed package (ADR-0094)
 DEFAULT_BANKS_DIR = REPO / "data" / "external" / "banks" / "2025"
 # Named bank samples (ADR-0081): which extracts of the year directory are sample banks. v1 = the 10 banks of
 # ADR-0012 (every result up to pd_pilot_v2); v2 = v1 + the 20 banks of ADR-0080.

@@ -31,7 +31,7 @@ from financeos.experiments import runtime as T
 from financeos.experiments import size as S
 from financeos.experiments import stress as STRESS
 from financeos.experiments.registry import check_bootstrap_seed, check_seeds, load_registry
-from financeos.provenance import REPO_ROOT, git_hash
+from financeos.provenance import REPO_ROOT, git_hash, require_checkout
 
 CONFIG_DIR = REPO_ROOT / "experiments" / "configs"
 RQ2 = CONFIG_DIR / "rq2_confirmatory.yaml"
@@ -543,6 +543,7 @@ def cmd_pd_pilot(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    require_checkout("python -m financeos.experiments")
     ap = argparse.ArgumentParser(prog="python -m financeos.experiments")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")

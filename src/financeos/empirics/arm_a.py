@@ -8,15 +8,15 @@ banks in NATIONWIDE); membership = the banks that state the shared provider in `
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 import yaml
 
+from financeos.provenance import REPO_ROOT
 from financeos.data.snb import load_bank_list
 from financeos.empirics import comovement as C
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = REPO_ROOT  # repository, or the bundled inputs of an installed package (ADR-0094)
 PANEL = ROOT / "data" / "external" / "banks" / "history" / "loss_panel_2015_2024.yaml"
 UNEMP = ROOT / "data" / "external" / "seco" / "canton_unemployment_2015_2024.yaml"
 NETWORK = ROOT / "data" / "external" / "banks" / "model_network_2025.yaml"
