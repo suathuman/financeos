@@ -306,7 +306,8 @@ def report(run: PolicyRun, band: pd.DataFrame, n_banks: int) -> str:
         (PO.TAIL_KEY, "Change in ES_0.95 of L_sys, the mean of the worst 5% of seeds (CHF mn)"),
         ("F_n", "Change in mean failed sample banks F_n"),
         ("direct_credit_loss", "Accuracy cost: change in mean direct credit loss (CHF mn)"),
-        ("dCredit", "Credit-supply cost: change in mean dCredit (CHF mn)"),
+        ("dCredit", "Credit-supply cost: change in mean dCredit (decimal share of new-lending capacity, "
+                    "-0.01 = one point less; spec 7)"),
     ):
         parts.append(f"## {title}\n\n" + "\n".join(_md(band[band["outcome"] == outcome][cols])))
     levels = "; ".join(

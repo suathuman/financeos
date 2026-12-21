@@ -3,8 +3,8 @@ network (common random numbers; the policy layer touches no draw).
 
 Per level and outcome: mean paired change (policy minus none) with a 95% percentile bootstrap over seeds;
 the change in ES_0.95 of L_sys (spec 7 Tail) with the same resamples; the realised adoption (count and
-asset share of sample banks). Units: CHF mn (L_sys, direct credit loss, dCredit), banks (F_n). Aggregates
-only (G52).
+asset share of sample banks). Units: CHF mn (L_sys, direct credit loss), banks (F_n), decimal share of
+new-lending capacity (dCredit, spec 7). Aggregates only (G52).
 """
 
 from __future__ import annotations
