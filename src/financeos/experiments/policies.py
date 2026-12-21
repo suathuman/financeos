@@ -308,7 +308,11 @@ def report(run: PolicyRun, band: pd.DataFrame, n_banks: int) -> str:
         ("dCredit", "Credit-supply cost: change in mean dCredit (CHF mn)"),
     ):
         parts.append(f"## {title}\n\n" + "\n".join(_md(band[band["outcome"] == outcome][cols])))
-    levels = "; ".join(f"`{lv.label}` = {dict(lv.policy)}" for lv in run.levels)
+    levels = "; ".join(
+        f"`{lv.label}` = {lv.policy['name']}("
+        + ", ".join(f"{k} {v}" for k, v in lv.policy.items() if k != "name") + ")"
+        for lv in run.levels
+    )
     return f"""# {run.run_id}: policy contrasts (exploratory, ADR-0097)
 
 **Exploratory, never a P3 decision.** {run.scope} Seeds
