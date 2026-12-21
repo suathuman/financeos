@@ -560,12 +560,12 @@ def shapley_forest(band: pd.DataFrame, row: str, outcome: str = "L_sys") -> go.F
     return fig
 
 
-def _coalition_name(label: str) -> str:
-    from financeos.showcase.sources import PLAYER_LABEL
+SHORT_PLAYER = {"ai_correlation": "ρ_A", "clearing": "Clearing", "firesale": "Fire sale",
+                "housing": "Housing", "run": "Run"}
 
-    short = {k: v.split(" ρ_A")[0] if k == "ai_correlation" else v for k, v in PLAYER_LABEL.items()}
-    short["ai_correlation"] = "ρ_A"
-    return "all channels off" if label == "none" else " + ".join(short[p] for p in label.split("+"))
+
+def _coalition_name(label: str) -> str:
+    return "all channels off" if label == "none" else " + ".join(SHORT_PLAYER[p] for p in label.split("+"))
 
 
 def coalition_dots(coalitions: pd.DataFrame, row: str, highlight: bool = True) -> go.Figure:
@@ -599,7 +599,7 @@ def coalition_dots(coalitions: pd.DataFrame, row: str, highlight: bool = True) -
 
     _layout(fig, f"All 32 channel combinations: {row_title(row)}", "Mean systemic loss L_sys, CHF bn", "",
             height=150 + 22 * len(d))
-    fig.update_layout(margin={"l": 380})
+    fig.update_layout(margin={"l": 250})
     return fig
 
 
