@@ -165,7 +165,16 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     top_share = S.largest_bank_share()
     po_ls = po_band[po_band["outcome"] == "L_sys"]
     po_zero = str(po_ls.loc[po_ls["adopters"] == 0, "level"].iloc[0])
-    po_up = int((po_ls["ci_above_zero"] == po_ls["networks"]).sum())
+    po_n_levels, po_n_rows = po_ls["level"].nunique(), po_ls["row"].nunique()
+    po_all_up = bool((po_ls["ci_above_zero"] == po_ls["networks"]).all())
+    po_line = (
+        "<p><b>Where private adoption is already efficient, the policies only cost:</b> all "
+        f"{po_n_levels} policy levels (adoption caps, partial fallback to in-house models) raise mean systemic "
+        f"loss on every network, in each of the {po_n_rows} scenarios run. Whether the engine has scenarios "
+        "where a policy could help is open.</p>"
+        if po_all_up
+        else ""
+    )
     po_check = S.policy_planner_check(po_band, SHAPLEY_ROWS[1], EQ_ROWS[1]) or ("n/a", "n/a")
     pv = {r: S.provenance(r) for r in ("pd_pilot_v3", "r2a_v1", "pilot_v1", "equilibrium_v1", "shapley_v1",
                                        "policies_v1")}
@@ -223,9 +232,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     <p><b>In the stress corner, deposit runs and fire sales carry the loss the channels add</b> (at least
     {run_fs:.0f}% together; with the other channels off, {inter_pct:.0f}% of what the two add arises only from
     their interaction).{" The shared-error correlation's share is not distinguishable from zero on any network." if ai_all else ""}</p>
-    <p><b>Where private adoption is already efficient, the policies only cost:</b> {po_up} of {len(po_ls)}
-    policy levels (adoption caps, partial fallback to in-house models) raise mean systemic loss on every
-    network. Rows with a P2 region, where a policy could help, are the next run.</p>
+    {po_line}
   </div>
   <p class='caveat'><b>Exploratory.</b> All results are exploratory pilots, not confirmatory tests. ρ and θ are
   latent mechanism parameters, never measurements of Swiss banks. Nothing here is a forecast about a real bank;
@@ -367,7 +374,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     <div><dt>Result runs with manifests</dt><dd>{facts['result_runs']}</dd></div>
     <div><dt>Gap-register entries, closed</dt><dd>{facts['gaps_total']}, {facts['gaps_closed']}</dd></div>
   </dl>
-  <p><b>Planned, not built yet:</b> policies in rows with a P2 region, capital add-on, 2023 counterfactual, AI Decision Passport, teaching
+  <p><b>Planned, not built yet:</b> policies in rows with a P2 region, if the engine has one; capital add-on, 2023 counterfactual, AI Decision Passport, teaching
   simulator. Open thesis-sized questions: <code>docs/research/OPEN_QUESTIONS.md</code>.</p>
   <pre>make setup &amp;&amp; make check   # environment + full test suite
 make demo                  # interactive dashboard

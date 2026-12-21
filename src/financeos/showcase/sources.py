@@ -480,11 +480,13 @@ def policy_band(run_id: str = "policies_v1") -> pd.DataFrame:
     return read_table(run_id, "band.csv")
 
 
-def policy_label(level: str) -> str:
+def policy_label(level: str, short: bool = False) -> str:
     """Readable name of a policy level id: 'cap_0.25' -> 'Adoption cap 25%', 'split_0.10' -> 'Fallback on 10%
     of the book'. Built from the id, never typed per level."""
     kind, _, v = level.partition("_")
     pct = f"{float(v) * 100:g}%"
+    if short:
+        return {"cap": f"Cap {pct}", "split": f"Fallback {pct}"}.get(kind, level)
     return {"cap": f"Adoption cap {pct}", "split": f"Fallback on {pct} of the book"}.get(kind, level)
 
 

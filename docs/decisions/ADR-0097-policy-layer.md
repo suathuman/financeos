@@ -80,6 +80,14 @@ choices move results, so they are fixed here before any policy run.
    tested; this measures what the policies cost where there is no wedge". Rows where W can rise are a post hoc
    follow-up, labelled as chosen after `equilibrium_v1`.
 
+## Post-run note (2026-12-22, after `policies_v1`)
+
+- Pt 7 gives the change in ES_0.95 a 95% paired percentile bootstrap. With 200 seeds ES_0.95 rests on 10 tail
+  seeds, so the report and the demo present it as a descriptive difference, not as a test; the CI columns stay in
+  the tables for completeness. A tail statistic with a test that holds at this seed count needs its own ADR.
+- dCredit is a decimal share of new-lending capacity (spec 7), not CHF mn; the report label was corrected and
+  re-rendered with unchanged values (`docs/results/policies_v1/CAVEATS.md`).
+
 ## Consequences
 
 - RQ3 gets a first measured answer in the rows run so far: the price of each policy where no wedge exists.

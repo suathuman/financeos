@@ -696,9 +696,7 @@
   103 mn .. 1.0 bn); the split's cost is linear in s by construction. Corner: CHF 740 mn .. 14.1 bn over levels
   and networks, with 0.2 .. 4.1 more failed banks. Cap 0.25 admits no bank (largest bank 26.8% of sample
   assets), i.e. alpha 0: its corner cost (CHF 8.3..14.1 bn) can be set beside the planner gap W(0) - W(1) of
-  `equilibrium_v1` (CHF 7.8..13.3 bn on seed half B, other seeds). Corner amplification (L_sys minus direct loss)
-  is the same for cap 0.25 and 0.5 on 22 of 23 networks, consistent with the extra failures coming from banks in-house
-  under every cap level. ES_0.95 differences are descriptive only (10 tail seeds). P3 not tested.
+  `equilibrium_v1` (CHF 7.8..13.3 bn on seed half B, other seeds). ES_0.95 differences are descriptive only (10 tail seeds). P3 not tested.
 ## Next
 - Policies follow-up (ADR first, post hoc, labelled as chosen after `equilibrium_v1` / `policies_v1`): rows
   where W can rise with adoption (P2 region in the engine), the concentration add-on (PD-bias channel), and a
