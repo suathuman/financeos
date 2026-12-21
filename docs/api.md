@@ -4,8 +4,10 @@
 Every call is **exploratory, never a result of the study**. Outputs are plain JSON types; money in CHF mn.
 rho_A and theta are latent mechanism parameters, not measurements of Swiss banks.
 
-Install: `pip install "git+https://github.com/suathuman/financeos"` (or work in a clone). Installed and cloned
-runs give the same numbers; `provenance.mode` says which one ran, with `package_version` and, in a clone,
+Install: `pip install "git+https://github.com/suathuman/financeos"` (or work in a clone). With the dependency
+versions of `uv.lock` an installed run gives the same numbers as a clone, bit for bit (checked in CI). With other
+numpy/scipy/pandas versions the numbers agree to about 1e-11 relative (ADR-0094). `provenance.mode` says which
+one ran, with `package_version` and, in a clone,
 `code_tree` (the git tree id of `src/financeos`). The wheel is not on PyPI.
 
 ## `run_scenario`

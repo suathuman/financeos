@@ -40,10 +40,20 @@ out = {
     "in_checkout": provenance.IN_CHECKOUT,
     "versions": {m: __import__(m).__version__ for m in ("numpy", "scipy", "pandas")},
 }
-for k in ("scenario", "band"):
-    out[k].pop("provenance")
+out["provenance"] = [out[k].pop("provenance") for k in ("scenario", "band")]
 print(json.dumps(out, sort_keys=True, default=repr))
 """
+
+
+def max_rel(x: object, y: object) -> float:
+    """Largest relative difference between matching floats (0 when the structures hold none)."""
+    if isinstance(x, dict) and isinstance(y, dict):
+        return max((max_rel(x[k], y[k]) for k in x.keys() & y.keys()), default=0.0)
+    if isinstance(x, list) and isinstance(y, list):
+        return max((max_rel(u, v) for u, v in zip(x, y, strict=False)), default=0.0)
+    if isinstance(x, float) and isinstance(y, float) and x != y:
+        return abs(x - y) / max(abs(x), abs(y))
+    return 0.0
 
 
 def same(x: object, y: object, rtol: float) -> bool:
@@ -111,6 +121,14 @@ def main() -> int:
         problems.append(f"run modes: installed={installed['in_checkout']}, checkout={here['in_checkout']}")
     if installed["heavy_modules"]:
         problems.append(f"financeos.api imported {installed['heavy_modules']}")
+    for p_inst, p_here in zip(installed["provenance"], here["provenance"], strict=True):
+        if (p_inst["mode"], p_inst["code_tree"], p_here["mode"]) != ("installed", None, "checkout"):
+            problems.append(f"provenance modes: {p_inst} / {p_here}")
+        if p_inst["package_version"] != p_here["package_version"]:
+            problems.append("package_version differs between installed and checkout")
+        for key in ("base_config", "base_config_sha256", "seed_registry"):
+            if p_inst[key] != p_here[key]:
+                problems.append(f"provenance {key}: {p_inst[key]} vs {p_here[key]}")
     exact = installed["versions"] == here["versions"]
     if a.locked and not exact:
         problems.append(f"--locked but versions differ: {installed['versions']} vs {here['versions']}")
@@ -123,7 +141,13 @@ def main() -> int:
     for p in problems:
         print("FAIL", p)
     if not problems:
-        how = "identical" if exact else f"equal to rtol 1e-10 ({installed['versions']} vs {here['versions']})"
+        worst = max(max_rel(installed[k], here[k]) for k in ("scenario", "band", "equilibrium"))
+        how = (
+            "identical"
+            if exact
+            else f"equal to rtol 1e-10, largest relative difference {worst:.1e} "
+            f"({installed['versions']} vs {here['versions']})"
+        )
         print(f"wheel OK on Python {a.python}: {wheel.name}; outputs {how} to the checkout")
     return 1 if problems else 0
 

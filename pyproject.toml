@@ -8,7 +8,6 @@ version = "0.1.0"
 description = "Measuring and simulating systemic AI risk in banking (working title, research prototype)"
 readme = "README.md"
 requires-python = ">=3.11"
-authors = [{ name = "Suat Human" }]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",

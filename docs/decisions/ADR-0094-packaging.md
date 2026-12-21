@@ -33,8 +33,9 @@
    - checks that `financeos.api` imports no plotting or app package.
 
    Without `--locked`, a fresh environment may resolve other numpy/scipy/pandas versions. On 2026-12-21, Python
-   3.11 resolved numpy 2.4.6 against 2.5.3 in the lock, and results differed in the last bits (about 1e-16
-   relative). That mode then checks relative 1e-10 and reports the version difference. Bit-identical outputs
+   3.11 resolved numpy 2.4.6 against 2.5.3 in the lock. The largest relative difference over the probe's outputs
+   was 2.1e-12, printed by the script; most fields differed only in the last bit. That mode then checks relative
+   1e-10 and reports the version difference and the largest difference. Bit-identical outputs
    (CLAUDE.md section 6) are promised for one environment, not across library versions.
 6. **Data terms.** Apache-2.0 covers the code only; `DATA_NOTICE.md` states the data terms.
    - SNB data may be used for non-commercial purposes with the source named
@@ -47,5 +48,8 @@
 ## Consequences
 
 - Wheel 1.5 MB, of which the SNB snapshot is the largest part.
-- A researcher can run the API without cloning; numbers match the clone exactly under the locked versions.
+- A researcher can run the API without cloning. Numbers match the clone exactly under the locked versions.
+- The documented `pip install "git+..."` command was run from a fresh venv outside the repository, and the
+  quickstart ran (2026-12-21).
+- `authors` is not set in the package metadata until Suat decides how his name appears.
 - Version 0.1.0.
