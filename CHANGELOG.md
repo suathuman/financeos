@@ -5,6 +5,9 @@ All notable changes. Semantic versioning. Dates in ISO format.
 - Demo (ADR-0091 pt 8): equilibrium and Shapley screens on the static page and the dashboard (planner's curve,
   Shapley forest, 32-coalition dot plot, readings formatted from `docs/results/equilibrium_v1` and `shapley_v1`);
   provenance of runs without a run count shows networks x seeds.
+- Clearing (G165): the Picard fallback for a singular active-set system (closed cycle of partial payers with a
+  small negative leak) may take up to 1,000,000 steps instead of 10,000; a two-bank case found by Hypothesis
+  raised before. Converging results are unchanged; regression test and a pinned Hypothesis example.
 - Channel attribution (ADR-0096, spec 8.3): exact Shapley over five channels (AI correlation, clearing, fire
   sale, housing, run) with a per-seed efficiency check, paired bootstrap and the full coalition table
   (`financeos.counterfactual.shapley`); exploratory run command `python -m financeos.experiments shapley` and
