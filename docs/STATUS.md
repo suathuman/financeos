@@ -1,6 +1,6 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-12-21 · **Milestone:** M4; engine equilibrium `equilibrium_v1` (ADR-0095); demo v0 built (ADR-0091); PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-12-21 · **Milestone:** M4; engine equilibrium `equilibrium_v1` (ADR-0095); channel Shapley `shapley_v1` (ADR-0096); demo v0 built (ADR-0091); PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -657,6 +657,19 @@
   every bank strictly prefers adopting at the equilibrium (smallest mean deviation gain 0.675 CHF mn). No
   adoption externality appears in this specification. A red-team review found no correctness bug; its two
   findings (non-converged starts in band extremes; runtime estimate) are fixed / noted.
+- 2026-12-21 local (no credit): **exact Shapley attribution over five channels (ADR-0096, spec 8.3)**.
+  `financeos.counterfactual.shapley`: players ai_correlation (rho_A vs 0, accuracy unchanged), clearing, fire sale,
+  housing, run; AI-signal off, default costs on and PD-bias off in every coalition (G159); per-seed exact Shapley over
+  the 2^5 coalitions with an efficiency check, paired bootstrap, band over networks and the full coalition table.
+  Exploratory run `shapley_v1` (`docs/results/shapley_v1`, git `6df2dc1`, 200 seeds, 23 networks, 6 rows, 1,545 s;
+  largest efficiency error 3.7e-16). Reading from the report: in the main rows no bank fails in any coalition, the
+  housing channel carries 99% or more of the total and clearing, fire sale and run are null by identity;
+  ai_correlation is null by identity at theta 0 and its CI covers zero at theta 0.2 (share about 0.7%). In the
+  stress corner run and fire sale carry about 56% and 41% of a total of about 330,000 CHF mn, mostly through their
+  interaction (run alone 66,848, fire sale alone 18,870 = no amplification, both 318,354 on every network at
+  theta 0.2, alpha 1), housing about 1-3%, clearing below 1%, ai_correlation about 0.3% with a CI covering zero.
+  A red-team review found no correctness bug; its findings (non-finite values pass the efficiency check, tolerance
+  scale, total share below epsilon, bootstrap streams, custom player sets) are fixed.
 
 ## Next
 - Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add Shapley / policy screens
@@ -772,6 +785,11 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-07 | Cloud: ADR-0060 floors + requirement view, `pd_pilot_v2` (ADR-0061; about 2.9 h of compute) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+19. `shapley_v1`: the AI-correlation player contributes well under 1% of systemic loss and its CI covers zero in
+    every row, while run and fire sale (with unsourced corner values, G64, G65) carry nearly all of the stress
+    loss through one interaction that Shapley splits equally. A referee will say the attribution shows the
+    engine's liquidity calibration, not the paper's mechanism. Answer: report the coalition table next to phi,
+    keep the corner labelled as a stress row, and repeat the attribution on any pre-fixed row where W(alpha) rises.
 18. `equilibrium_v1`: the private equilibrium and the by-size planner optimum coincide at full adoption in every
     row, so the engine shows no wedge where the theory toy has a P2 region. A referee will say the engine's
     specification cannot produce the paper's mechanism (no failures in the main rows; W falls with alpha even at

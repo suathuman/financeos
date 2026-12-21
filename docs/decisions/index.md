@@ -79,3 +79,4 @@
 - [ADR-0093: One set of design tokens for every presentation surface](ADR-0093-design-tokens.md)
 - [ADR-0094: Installable package with bundled inputs](ADR-0094-packaging.md)
 - [ADR-0095: Best-response equilibrium, social optimum and EXT in the engine](ADR-0095-engine-equilibrium.md)
+- [ADR-0096: Exact Shapley attribution over five channels in the engine](ADR-0096-channel-shapley.md)

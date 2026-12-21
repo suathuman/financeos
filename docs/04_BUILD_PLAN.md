@@ -51,7 +51,7 @@ nulls (G99), the AI-signal sweep changes no L_sys (G113). Suat to sign off.)
 - [x] PD-bias channel implementation + exploratory pilot (2026-10-06: ADR-0054 implementation, ADR-0055 design computation re-run, ADR-0056 pilot `pd_pilot_v1` in `docs/results/`; G128 opened; Q3 output floor not computable until G127)
 - [x] Floors in both views + requirement view + PD pilot re-run (2026-10-07: ADR-0060 implementation of ADR-0057 / ADR-0058, data.floors cross-table checks, ADR-0061 `pd_pilot_v2` with stress, systematic-shift, irb_source all and Q-C rows in `docs/results/`; G129 closed for new runs; G134-G136 opened)
 - [x] Best-response equilibrium + social optimum + EXT with bootstrap CIs (2026-12-21: ADR-0095, spec 3.1, exploratory `equilibrium_v1` in `docs/results/`: full adoption is the equilibrium and the by-size optimum in every row, EXT = 0)
-- [ ] Exact Shapley over 5 channels with efficiency check
+- [x] Exact Shapley over 5 channels with efficiency check (2026-12-21: ADR-0096, spec 8.3, exploratory `shapley_v1` in `docs/results/`: main rows housing only; corner run x fire-sale interaction; AI correlation < 1%, CI covers zero)
 - [ ] Policies: adoption cap, fallback model, reference portfolio, capital add-on, override
 - [ ] Ablation suite
 - [x] Streamlit demo v0 (2026-12-20, ADR-0091: dashboard + static showcase; adoption worlds as live exploratory runs; Shapley / policy / Time Machine screens wait for results)
