@@ -27,6 +27,7 @@ from financeos.config import deep_merge, load_config
 from financeos.config.schema import ModelConfig, build
 from financeos.counterfactual import policy as PO
 from financeos.engine.run import band_for_config
+from financeos.engine.state import SystemState
 from financeos.provenance import REPO_ROOT, digest
 
 KEYS = {
@@ -281,7 +282,48 @@ def _md(df: pd.DataFrame) -> list[str]:
     return out + ["| " + " | ".join(_fmt(v) for v in rec) + " |" for rec in df.itertuples(index=False)]
 
 
-def report(run: PolicyRun, band: pd.DataFrame, n_banks: int) -> str:
+def identity_checks(run: PolicyRun, summary: pd.DataFrame, state: SystemState) -> list[str]:
+    """Computed facts that say what the numbers are by construction (ADR-0097 pt 7), so no reader mistakes
+    them for network or tail evidence: (a) where no bank fails with or without the policy, the change in
+    L_sys equals the change in direct credit loss; (b) the book split's direct-loss change divided by s, per
+    network; (c) the largest sample bank's asset share against each cap."""
+    lines = []
+    p = summary.pivot_table(
+        index=["row", "network", "level"], columns="outcome", values=["change", "reference"]
+    )
+    for row in dict.fromkeys(summary["row"]):
+        g = p.loc[row]
+        quiet = (g[("change", "F_n")] == 0) & (g[("reference", "F_n")] == 0)
+        if quiet.all():
+            gap = (g[("change", "L_sys")] - g[("change", "direct_credit_loss")]).abs().max()
+            lines.append(
+                f"- `{row}`: no sample bank fails with or without any policy on any network; the change in "
+                f"L_sys equals the change in direct credit loss (largest difference {gap:.2g} CHF mn)."
+            )
+        split = [lv for lv in run.levels if lv.policy.get("name") == "fallback_model"]
+        if split:
+            per = pd.concat([g.xs(lv.label, level="level")[("change", "direct_credit_loss")]
+                             / float(lv.policy["crosscheck_share"]) for lv in split], axis=1)
+            spread = float(((per.max(axis=1) - per.min(axis=1)) / per.abs().max(axis=1)).max())
+            lines.append(
+                f"- `{row}`: direct-loss change of the book split divided by s is the same for every s "
+                f"(largest relative spread {spread:.1e}): linear in s by construction (spec 2.3)."
+            )
+    assets = np.asarray(state.total_assets)[np.asarray(state.is_bank)]
+    top = float(assets.max() / assets.sum())
+    caps = [
+        float(lv.policy["max_provider_share"]) for lv in run.levels if lv.policy.get("name") == "adoption_cap"
+    ]
+    below = [c for c in caps if c < top]
+    if below:
+        lines.append(f"- The largest sample bank holds {top:.1%} of sample-bank assets, so cap "
+                     + ", ".join(f"{c:g}" for c in below) + " admits no bank under by-size order (adoption "
+                     "stops at the first bank that would breach the cap): it equals alpha 0.")
+    return lines
+
+
+def report(run: PolicyRun, band: pd.DataFrame, summary: pd.DataFrame, state: SystemState) -> str:
+    n_banks = int(np.sum(state.is_bank))
     cols = [
         "row",
         "level",
@@ -328,11 +370,15 @@ How to read: `change` = mean over seeds of (policy minus `policy: none`) on the 
 `ci_below_zero`: networks whose CI lies entirely above / below zero; `reference_*`: the no-policy value;
 `adopters`, `count_share` / `asset_share`: realised number and share of sample banks on the shared model
 (count / t = 0 assets) under the policy (the cap stops adoption at the first bank that would breach it,
-spec 2.3). Band = extremes over networks with the networks at the ends (spec 8.1).
+spec 2.3). Band = extremes over networks with the networks at the ends (spec 8.1). The direct credit loss
+books mortgage losses at the house-price-dependent LGD (spec 6.1 step a), so the "accuracy cost" carries the
+housing feedback on credit losses. ES_0.95 is reported as a descriptive difference; its percentile-bootstrap
+CI over 200 seeds rests on 10 tail seeds and is not a test.
 
 ## Checks (computed from the outputs)
 
 {chr(10).join(checks(band))}
+{chr(10).join(identity_checks(run, summary, state))}
 
 {chr(10).join(parts)}
 
@@ -364,7 +410,7 @@ def write(
     summary.to_csv(out_dir / "summary.csv", index=False)
     band.to_csv(out_dir / "band.csv", index=False)
     state, _ = _state(str(run_path))
-    (out_dir / "report.md").write_text(report(run, band, int(np.sum(state.is_bank))), encoding="utf-8")
+    (out_dir / "report.md").write_text(report(run, band, summary, state), encoding="utf-8")
     rel = run_path.relative_to(REPO_ROOT).as_posix() if run_path.is_relative_to(REPO_ROOT) else str(run_path)
     base_rel = (
         run.base.relative_to(REPO_ROOT).as_posix() if run.base.is_relative_to(REPO_ROOT) else str(run.base)
@@ -400,8 +446,9 @@ def write(
 
 def rerender(out_dir: Path, run_path: Path) -> None:
     """Rebuild band.csv and report.md from summary.csv (after a report fix; values unchanged)."""
-    band = band_table(pd.read_csv(out_dir / "summary.csv"))
+    summary = pd.read_csv(out_dir / "summary.csv")
+    band = band_table(summary)
     band.to_csv(out_dir / "band.csv", index=False)
     run = load(run_path)
     state, _ = _state(str(Path(run_path).resolve()))
-    (out_dir / "report.md").write_text(report(run, band, int(np.sum(state.is_bank))), encoding="utf-8")
+    (out_dir / "report.md").write_text(report(run, band, summary, state), encoding="utf-8")
