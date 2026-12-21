@@ -283,6 +283,25 @@ def test_shapley_and_planner_figures() -> None:
     assert sum(len(t.x) for t in curve.data if t.name == "W, range over networks") == 11
 
 
+def test_policy_readers_and_figure() -> None:
+    band, summary = S.policy_band(), S.policy_summary()
+    assert S.policy_label("cap_0.25") == "Adoption cap 25%"
+    assert S.policy_label("split_0.10") == "Fallback on 10% of the book"
+    main = S.policy_reading(band, summary, "main_theta02_a1")
+    assert "the same on every network" in main and "No bank fails" in main and "100–100" not in main
+    corner = S.policy_reading(band, summary, "corner_theta02_a1")
+    assert "on all 23 networks" in corner and "more failed banks" in corner
+    zero = band[(band["outcome"] == "L_sys") & (band["adopters"] == 0)]["level"].unique().tolist()
+    assert zero == ["cap_0.25"] and S.largest_bank_share() > 0.25  # computed, not typed: G52-safe aggregate
+    assert S.policy_planner_check(band, "corner_theta02_a1", "corner_theta02") is not None
+    fig = F.policy_dots(band, "corner_theta02_a1")
+    labelled = [t for t in fig.data if t.mode == "markers+text"]
+    assert sum(len(t.y) for t in labelled) == 6
+    assert all(" to " in x for t in labelled for x in t.text)  # varies over networks: ranges, no midpoint
+    flat = [t for t in F.policy_dots(band, "main_theta02_a1").data if t.mode == "markers+text"]
+    assert all(" to " not in x for t in flat for x in t.text)
+
+
 def test_scatter_shows_every_bank() -> None:
     fig = F.banks_scatter(S.bank_overview())
     assert sum(len(t.x) for t in fig.data) == 30

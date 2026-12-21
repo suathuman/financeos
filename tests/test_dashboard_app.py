@@ -84,7 +84,7 @@ def test_results_equilibrium_and_shapley_controls() -> None:
 
     at = _run(_page("results"))
     _ok(at)
-    n = len(at.selectbox)
+    n = len(at.selectbox) - 2  # the last two belong to the Policies tab
     eq, sh, out = at.selectbox[n - 3], at.selectbox[n - 2], at.selectbox[n - 1]
     for row in S.equilibrium_band()["row"].unique():
         _run(eq.set_value(row))
@@ -95,3 +95,18 @@ def test_results_equilibrium_and_shapley_controls() -> None:
             _run(at.selectbox[n - 1].set_value(o))
             _ok(at)
     assert sh.label == "Scenario" and out.label == "Outcome"
+
+
+def test_results_policy_controls() -> None:
+    """Every scenario and outcome of the Policies tab renders, with the reading from the run tables."""
+    from financeos.showcase import sources as S
+
+    at = _run(_page("results"))
+    _ok(at)
+    row, out = at.selectbox(key="policy_row"), at.selectbox(key="policy_outcome")
+    for r in S.policy_band()["row"].unique():
+        for o in ("L_sys", "F_n"):
+            _run(row.set_value(r))
+            _run(out.set_value(o))
+            _ok(at)
+    assert any("policy levels raise mean systemic loss" in m.value for m in at.markdown)
