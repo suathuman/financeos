@@ -232,6 +232,57 @@ def test_paired_effect_is_paired() -> None:
     assert "severities" in L.effect_reading(eff)
 
 
+def test_shapley_and_equilibrium_readers() -> None:
+    band = S.shapley_band()
+    assert set(band["row"]) >= {"main_theta02_a1", "corner_theta02_a1"}
+    assert set(band["player"]) == {"total", *S.SHAPLEY_PLAYERS}
+    cb = S.shapley_coalitions()
+    assert (cb.groupby("row").size() == 32).all()  # 2^5 coalitions per row (spec 8.3)
+    assert (cb["L_sys_min"] <= cb["L_sys_max"]).all()
+    pl = S.equilibrium_planner()
+    assert {"row", "alpha", "W_min", "W_max"} <= set(pl.columns)
+    assert (pl.groupby("row").size() == 11).all() and (pl["W_min"] <= pl["W_max"]).all()
+    eq = S.equilibrium_band()
+    assert eq["converged"].sum() == 368 and eq["ext_identity"].sum() == 368
+    # provenance detail is derived from the manifest (networks x seeds), never "runtime measurement"
+    for run in ("shapley_v1", "equilibrium_v1"):
+        assert S.provenance(run).detail == "23 networks × 200 seeds per row"
+
+
+def test_shapley_and_equilibrium_texts_come_from_data() -> None:
+    band, cb = S.shapley_band(), S.shapley_coalitions()
+    corner = S.shapley_reading(band, cb, "corner_theta02_a1")
+    assert "added by the channels" in corner and "all channels off" in corner
+    # CI statements are counted per network, not read off the band's extreme bounds
+    c0 = S.shapley_reading(band, cb, "corner_theta0_a1")
+    assert "Interbank clearing 0.0–0.5% (95% CI covers zero on 1 of 23 networks)" in c0
+    main = S.shapley_reading(band, cb, "main_theta02_a1")
+    assert "covers zero on every network" in main
+    assert "Zero by identity" in main and "Deposit run" in main
+    eq = S.equilibrium_reading(S.equilibrium_band())
+    assert "368 of 368" in eq and "identity" in eq
+
+
+def test_row_titles() -> None:
+    assert S.row_title("corner_theta02_a1") == "Stress corner, θ 0.2, all banks adopt"
+    assert S.row_title("main_theta0_ell1") == "Base scenario, θ 0, failure costs owners' equity (ℓ 1)"
+    assert S.row_title("main_theta02_a05") == "Base scenario, θ 0.2, adoption share 0.5"
+
+
+def test_shapley_and_planner_figures() -> None:
+    band, cb, pl = S.shapley_band(), S.shapley_coalitions(), S.equilibrium_planner()
+    fig = F.shapley_forest(band, "corner_theta02_a1", "L_sys")
+    assert sum(len(t.y) for t in fig.data if t.name == "Shapley value, range over networks") == 5
+    empty = F.shapley_forest(band, "main_theta02_a1", "F_n")  # no bank fails: annotation, no NaN chart
+    assert not empty.data
+    i = S.interaction(cb, "corner_theta02_a1")
+    assert i["interaction"] > 0 and S.interaction(cb, "main_theta02_a1")["interaction"] == 0
+    dots = F.coalition_dots(cb, "corner_theta02_a1")
+    assert sum(len(t.y) for t in dots.data if t.mode and "markers" in t.mode) == 32
+    curve = F.planner_curve(pl, "corner_theta02")
+    assert sum(len(t.x) for t in curve.data if t.name == "W, range over networks") == 11
+
+
 def test_scatter_shows_every_bank() -> None:
     fig = F.banks_scatter(S.bank_overview())
     assert sum(len(t.x) for t in fig.data) == 30

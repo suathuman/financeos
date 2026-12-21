@@ -663,17 +663,27 @@
   the 2^5 coalitions with an efficiency check, paired bootstrap, band over networks and the full coalition table.
   Exploratory run `shapley_v1` (`docs/results/shapley_v1`, git `6df2dc1`, 200 seeds, 23 networks, 6 rows, 1,545 s;
   largest efficiency error 3.7e-16). Reading from the report: in the main rows no bank fails in any coalition, the
-  housing channel carries 99% or more of the total and clearing, fire sale and run are null by identity;
+  housing channel carries 99% or more of the total (total = loss the channels add, v(all on) - v(all off), about
+  4,270-4,290 on a no-channel loss of about 40,100 CHF mn; not a share of L_sys) and clearing, fire sale and run are null by identity;
   ai_correlation is null by identity at theta 0 and its CI covers zero at theta 0.2 (share about 0.7%). In the
   stress corner run and fire sale carry about 56% and 41% of a total of about 330,000 CHF mn, mostly through their
   interaction (run alone 66,848, fire sale alone 18,870 = no amplification, both 318,354 on every network at
   theta 0.2, alpha 1), housing about 1-3%, clearing below 1%, ai_correlation about 0.3% with a CI covering zero.
   A red-team review found no correctness bug; its findings (non-finite values pass the efficiency check, tolerance
   scale, total share below epsilon, bootstrap streams, custom player sets) are fixed.
+- 2026-12-21 local (no credit): **demo screens for the equilibrium and Shapley runs (ADR-0091 pt 8)**. Static page:
+  two new sections ("Does private adoption match the planner?", "Which channel carries the loss?") with the
+  planner's curve W(alpha) per row and the private equilibrium marked, a Shapley forest per row (range over networks,
+  extreme bootstrap bounds, players zero by identity marked), the sorted 32-coalition dot plot with the fire-sale x
+  run interaction highlighted, and two evidence lines; every sentence is formatted from the committed tables
+  (`sources.shapley_reading`, `interaction_reading`, `equilibrium_reading`; row names from `row_title`). Shares are
+  labelled as shares of the loss the channels add, never of L_sys. Dashboard: tabs "Equilibrium vs planner" and
+  "Channel attribution (Shapley)" with scenario and outcome selectors; Shapley removed from "Planned". Provenance of
+  runs without a run count now reads "23 networks x 200 seeds per row" (it read "runtime measurement").
 
 ## Next
-- Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add Shapley / policy screens
-  only once those results exist (ADR-0091 pt 8).
+- Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add policy screens only once
+  policy results exist (ADR-0091 pt 8).
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.
 - Local: G134 (where each IRB bank books its OV1 5a: per-class floor split, Swiss / non-Swiss mortgages), G135
   (BCV OV1 line 26 cell), G136 (regulatory capital per bank for the requirement view), postfinance requirement.

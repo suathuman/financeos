@@ -76,3 +76,22 @@ def test_theory_controls() -> None:
     for i, v in ((0, 0.5), (1, 32000), (2, 5.0)):
         _run(at.select_slider[i].set_value(v))
         _ok(at)
+
+
+def test_results_equilibrium_and_shapley_controls() -> None:
+    """Every scenario and outcome of the two new tabs renders (main rows have no failures: F_n is a note)."""
+    from financeos.showcase import sources as S
+
+    at = _run(_page("results"))
+    _ok(at)
+    n = len(at.selectbox)
+    eq, sh, out = at.selectbox[n - 3], at.selectbox[n - 2], at.selectbox[n - 1]
+    for row in S.equilibrium_band()["row"].unique():
+        _run(eq.set_value(row))
+        _ok(at)
+    for row in S.shapley_band()["row"].unique():
+        for o in ("L_sys", "F_n"):
+            _run(at.selectbox[n - 2].set_value(row))
+            _run(at.selectbox[n - 1].set_value(o))
+            _ok(at)
+    assert sh.label == "Scenario" and out.label == "Outcome"

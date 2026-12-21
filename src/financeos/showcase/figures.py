@@ -485,3 +485,153 @@ def r2a_forest(rows: pd.DataFrame) -> go.Figure:
     )
     fig.update_layout(margin={"l": 330})
     return fig
+
+
+# --- equilibrium and channel attribution (ADR-0095, ADR-0096) ------------------------------------------
+
+
+def _note_only(title: str, text: str, height: int = 300) -> go.Figure:
+    fig = go.Figure()
+    fig.add_annotation(text=text, showarrow=False, x=0.5, y=0.5, xref="paper", yref="paper",
+                       font={"color": INK_2})
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False)
+    return _layout(fig, title, "", "", height=height, showlegend=False)
+
+
+def shapley_forest(band: pd.DataFrame, row: str, outcome: str = "L_sys") -> go.Figure:
+    """Shapley value per channel (spec 8.3): dot = midpoint of the range over networks, thick bar = that
+    range, thin whisker = extreme 95% bootstrap bounds; players zero on every seed are marked as such."""
+    from financeos.showcase.sources import PLAYER_LABEL, SHAPLEY_PLAYERS, row_title
+
+    d = band[(band["row"] == row) & (band["outcome"] == outcome)].set_index("player")
+    unit, scale = ("CHF bn", 1000.0) if outcome == "L_sys" else ("failed banks", 1.0)
+    is_loss = outcome == "L_sys"
+    what, adds = ("the systemic loss", "the loss") if is_loss else ("bank failures", "the failures")
+    title = f"Which channel adds {what}? {row_title(row)}"
+    tot = d.loc["total"]
+    if max(abs(tot["phi_min"]), abs(tot["phi_max"])) == 0:
+        return _note_only(title, "No bank fails in any of the 32 channel combinations of this row:<br>"
+                          "there is nothing to attribute.")
+    order = [p for p in SHAPLEY_PLAYERS][::-1]
+    d = d.loc[order]
+    null = d["null_identity"].astype(int) == d["networks"].astype(int)
+    live = d[~null]
+    y = [PLAYER_LABEL[p] for p in live.index]
+    mid = (live["phi_min"] + live["phi_max"]) / 2 / scale
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=mid, y=y, mode="markers", name="95% CI, extreme bounds over networks", showlegend=True,
+        marker={"size": 10, "symbol": "line-ew", "color": "#9e9e9e",
+                "line": {"width": 1.5, "color": "#9e9e9e"}},
+        error_x={"type": "data", "symmetric": False, "array": (live["ci_hi"] / scale - mid).tolist(),
+                 "arrayminus": (mid - live["ci_lo"] / scale).tolist(), "color": "#9e9e9e", "thickness": 1.5,
+                 "width": 6},
+        hoverinfo="skip",
+    ))
+    share = [
+        f"{a * 100:.1f}%" if abs(a - b) < 5e-4 else f"{a * 100:.1f}–{b * 100:.1f}%"
+        for a, b in zip(live["share_min"], live["share_max"], strict=True)
+    ]
+    fig.add_trace(go.Scatter(
+        x=mid, y=y, mode="markers+text", name="Shapley value, range over networks",
+        text=share, textposition="top center", textfont={"color": INK, "size": 12}, cliponaxis=False,
+        marker={"size": 12, "color": BLUE, "line": {"color": "#ffffff", "width": 2}},
+        error_x={"type": "data", "symmetric": False, "array": (live["phi_max"] / scale - mid).tolist(),
+                 "arrayminus": (mid - live["phi_min"] / scale).tolist(), "color": BLUE, "thickness": 6,
+                 "width": 0},
+        customdata=list(zip(live["phi_min"] / scale, live["phi_max"] / scale, live["ci_lo"] / scale,
+                            live["ci_hi"] / scale, share, strict=True)),
+        hovertemplate=("%{y}<br>Shapley value %{customdata[0]:,.2f} .. %{customdata[1]:,.2f} " + unit
+                       + "<br>95% CI %{customdata[2]:,.2f} .. %{customdata[3]:,.2f}"
+                       + "<br>share of the added loss %{customdata[4]}<extra></extra>"),
+    ))
+    if null.any():
+        fig.add_trace(go.Scatter(
+            x=[0.0] * int(null.sum()), y=[PLAYER_LABEL[p] for p in d.index[null]], mode="markers",
+            name="zero by identity on every seed",
+            marker={"size": 11, "symbol": "circle-open", "color": INK_2, "line": {"width": 2}},
+            hovertemplate="%{y}: zero on every seed (identity, not an estimate)<extra></extra>",
+        ))
+    fig.add_vline(x=0, line={"color": INK_2, "width": 1, "dash": "dot"})
+    fig.update_yaxes(categoryorder="array", categoryarray=[PLAYER_LABEL[p] for p in order])
+    _layout(fig, title, f"Shapley value, {unit} (sums to {adds} the channels add)", "", height=380)
+    fig.update_layout(margin={"l": 250})
+    return fig
+
+
+SHORT_PLAYER = {"ai_correlation": "ρ_A", "clearing": "Clearing", "firesale": "Fire sale",
+                "housing": "Housing", "run": "Run"}
+
+
+def _coalition_name(label: str) -> str:
+    return "all channels off" if label == "none" else " + ".join(SHORT_PLAYER[p] for p in label.split("+"))
+
+
+def coalition_dots(coalitions: pd.DataFrame, row: str, highlight: bool = True) -> go.Figure:
+    """Mean L_sys of all 32 channel combinations (min .. max over networks), sorted; with `highlight` orange
+    marks the combinations where fire sales and a deposit run are both on, so their interaction is visible
+    (callers pass False where that interaction is zero)."""
+    d = coalitions[coalitions["row"] == row].copy()
+    d["mid"] = (d["L_sys_min"] + d["L_sys_max"]) / 2 / 1000
+    d = d.sort_values("mid")
+    d["name"] = d["coalition"].map(_coalition_name)
+    both = d["coalition"].map(lambda c: highlight and "firesale" in c.split("+") and "run" in c.split("+"))
+    fig = go.Figure()
+    for color, mask, name in ((BLUE, ~both, "other combinations" if highlight else "channel combinations"),
+                              (ORANGE, both, "fire sales and deposit run both on")):
+        g = d[mask]
+        if g.empty:
+            continue
+        fig.add_trace(go.Scatter(
+            x=g["mid"], y=g["name"], mode="markers", name=f"{name} ({len(g)})",
+            marker={"size": 10, "color": color, "line": {"color": "#ffffff", "width": 2}},
+            error_x={"type": "data", "symmetric": False, "array": (g["L_sys_max"] / 1000 - g["mid"]).tolist(),
+                     "arrayminus": (g["mid"] - g["L_sys_min"] / 1000).tolist(), "color": color,
+                     "thickness": 2, "width": 0},
+            customdata=list(zip(g["L_sys_min"] / 1000, g["L_sys_max"] / 1000, g["F_n_min"], g["F_n_max"],
+                                strict=True)),
+            hovertemplate=("%{y}<br>mean L_sys CHF %{customdata[0]:,.1f} .. %{customdata[1]:,.1f} bn"
+                           "<br>failed banks %{customdata[2]:.2f} .. %{customdata[3]:.2f}<extra></extra>"),
+        ))
+    fig.update_yaxes(categoryorder="array", categoryarray=list(d["name"]), tickfont={"size": 11})
+    from financeos.showcase.sources import row_title
+
+    _layout(fig, f"All 32 channel combinations: {row_title(row)}", "Mean systemic loss L_sys, CHF bn", "",
+            height=150 + 22 * len(d))
+    fig.update_layout(margin={"l": 250})
+    return fig
+
+
+def planner_curve(planner: pd.DataFrame, row: str, alpha_priv: float | None = None) -> go.Figure:
+    """Planner's curve W(alpha) = E[L_sys] on seed half B, band over networks; the private equilibrium share
+    (if given) is marked. Dots and lines: the axis does not start at zero."""
+    d = planner[planner["row"] == row].sort_values("alpha")
+    x = list(d["alpha"])
+    mid = (d["W_min"] + d["W_max"]) / 2000
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=x + x[::-1], y=list(d["W_max"] / 1000) + list(d["W_min"] / 1000)[::-1], fill="toself",
+        fillcolor=_rgba(BLUE, 0.15), line={"width": 0}, mode="lines", hoverinfo="skip", showlegend=False,
+    ))
+    fig.add_trace(go.Scatter(
+        x=x, y=mid, mode="lines+markers", name="W, range over networks",
+        line={"color": BLUE, "width": 2}, marker={"size": 8},
+        customdata=list(zip(d["W_min"] / 1000, d["W_max"] / 1000, strict=True)),
+        hovertemplate="adoption share %{x:.1f}<br>W CHF %{customdata[0]:,.2f} .. %{customdata[1]:,.2f} bn"
+        "<extra></extra>",
+    ))
+    if alpha_priv is not None:
+        at = d[d["alpha"] == alpha_priv]
+        fig.add_trace(go.Scatter(
+            x=at["alpha"], y=(at["W_min"] + at["W_max"]) / 2000, mode="markers",
+            name="private equilibrium (= planner's choice)",
+            marker={"symbol": "diamond", "size": 15, "color": ORANGE,
+                    "line": {"color": "#ffffff", "width": 2}},
+            hovertemplate="private equilibrium: adoption share %{x:.1f}<extra></extra>",
+        ))
+    from financeos.showcase.sources import row_title
+
+    _layout(fig, f"Planner's curve: {row_title(row)}", "Share of sample banks on the shared model (by size)",
+            "Expected systemic loss W, CHF bn", height=360)
+    return fig
