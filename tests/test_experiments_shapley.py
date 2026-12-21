@@ -86,3 +86,15 @@ def test_band_blanks_ties_and_counts_nulls():
         4.0,
         1,
     )
+
+
+def test_near_ties_are_not_located():
+    base = {"row": "r", "outcome": "L_sys", "player": "housing", "share": 1.0, "null_identity": False}
+    summary = pd.DataFrame(
+        [
+            {**base, "network": "maxent", "phi": 4268.0, "lo": 4268.0, "hi": 4268.0},
+            {**base, "network": "acvp", "phi": 4268.0 * (1 + 1e-13), "lo": 4268.0, "hi": 4268.0},
+        ]
+    )
+    b = SHX.band_table(summary).iloc[0]
+    assert (b["phi_min_at"], b["phi_max_at"]) == ("", "")

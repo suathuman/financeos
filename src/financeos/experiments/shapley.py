@@ -30,6 +30,7 @@ from financeos.counterfactual import shapley as SH
 from financeos.engine.run import band_for_config
 from financeos.provenance import REPO_ROOT, digest
 
+TIE_RTOL = 1e-9  # extremes equal to this relative tolerance (summation order) are not located at a network
 KEYS = {
     "run_id",
     "role",
@@ -215,7 +216,7 @@ def band_table(summary: pd.DataFrame) -> pd.DataFrame:
             "share_max": g["share"].max(),
             "null_identity": int(g["null_identity"].astype(bool).sum()),
         }
-        if rec["phi_min"] == rec["phi_max"]:
+        if np.isclose(rec["phi_min"], rec["phi_max"], rtol=TIE_RTOL, atol=0.0):
             rec["phi_min_at"] = rec["phi_max_at"] = ""
         band.append(rec)
     return pd.DataFrame(band)
@@ -229,9 +230,8 @@ def coalition_band(coal: pd.DataFrame) -> pd.DataFrame:
     return out.reset_index()
 
 
-def checks(results: Sequence[Mapping[str, Any]], band: pd.DataFrame, cband: pd.DataFrame) -> list[str]:
-    """Facts computed from the outputs (never hand-written)."""
-    worst = max(float(r["efficiency_max_error"]) for r in results)
+def checks(worst: float, band: pd.DataFrame, cband: pd.DataFrame) -> list[str]:
+    """Facts computed from the outputs (never hand-written); `worst` = largest relative efficiency error."""
     lines = [
         f"1. Efficiency (sum of phi = v(all on) - v(all off)) on every seed, outcome, row, network: largest "
         f"relative error {worst:.2g} (bound {SH.EFFICIENCY_RTOL:g}).",
@@ -265,13 +265,7 @@ def _md(df: pd.DataFrame) -> list[str]:
     return out + ["| " + " | ".join(_fmt(v) for v in rec) + " |" for rec in df.itertuples(index=False)]
 
 
-def report(
-    run: ShapleyRun,
-    results: Sequence[Mapping[str, Any]],
-    band: pd.DataFrame,
-    cband: pd.DataFrame,
-    n_banks: int,
-) -> str:
+def report(run: ShapleyRun, worst: float, band: pd.DataFrame, cband: pd.DataFrame, n_banks: int) -> str:
     main = band[band["outcome"] == "L_sys"].drop(columns=["outcome"])
     fails = band[band["outcome"] == "F_n"].drop(columns=["outcome", "share_min", "share_max"])
     ctab = cband[
@@ -288,16 +282,16 @@ cause the failures (G159).
 
 ## Checks (computed from the outputs)
 
-{chr(10).join(checks(results, band, cband))}
+{chr(10).join(checks(worst, band, cband))}
 
 ## Shapley values of mean L_sys (CHF mn)
 
 `phi_min` .. `phi_max`: extremes over networks of the per-network Shapley value with the networks at the ends
-(blank when every network gives the same value); `ci_lo` / `ci_hi`: lowest and highest 95%
-percentile-bootstrap bound over networks; shares of the total v(all on) - v(all off), blank when the total
-is below epsilon (spec 8);
-negative values are kept. `null_identity`: networks where phi is 0 on every seed. Player `total` is the total.
-Shapley splits an interaction equally between its players: read the coalition table below.
+(blank when every network gives the same value to 1e-9 relative); `ci_lo` / `ci_hi`: lowest and highest
+95% percentile-bootstrap bound over networks; shares of the total v(all on) - v(all off), blank when the
+total is below epsilon (spec 8); negative values are kept. `null_identity`: networks where phi is 0 on
+every seed. Player `total` is the total. Shapley splits an interaction equally between its players: read
+the coalition table below.
 
 {chr(10).join(_md(main))}
 
@@ -334,8 +328,9 @@ def write(
     band.to_csv(out_dir / "band.csv", index=False)
     cband.to_csv(out_dir / "coalition_band.csv", index=False)
     state, _ = _state(str(run_path))
+    worst = max(float(r["efficiency_max_error"]) for r in results)
     (out_dir / "report.md").write_text(
-        report(run, results, band, cband, int(np.sum(state.is_bank))), encoding="utf-8"
+        report(run, worst, band, cband, int(np.sum(state.is_bank))), encoding="utf-8"
     )
     rel = run_path.relative_to(REPO_ROOT).as_posix() if run_path.is_relative_to(REPO_ROOT) else str(run_path)
     base_rel = (
@@ -369,6 +364,22 @@ def write(
     }
     (out_dir / "manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+
+def rerender(out_dir: Path, run_path: Path) -> None:
+    """Rebuild band.csv, coalition_band.csv and report.md from summary.csv, coalitions.csv and manifest.json
+    (after a report fix; values unchanged)."""
+    summary = pd.read_csv(out_dir / "summary.csv")
+    coal = pd.read_csv(out_dir / "coalitions.csv")
+    worst = float(json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))["efficiency_max_error"])
+    band, cband = band_table(summary), coalition_band(coal)
+    band.to_csv(out_dir / "band.csv", index=False)
+    cband.to_csv(out_dir / "coalition_band.csv", index=False)
+    run = load(run_path)
+    state, _ = _state(str(Path(run_path).resolve()))
+    (out_dir / "report.md").write_text(
+        report(run, worst, band, cband, int(np.sum(state.is_bank))), encoding="utf-8"
     )
 
 
