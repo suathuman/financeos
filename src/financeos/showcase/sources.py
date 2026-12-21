@@ -85,7 +85,10 @@ def provenance(run_id: str) -> Provenance:
     elif isinstance(seeds, list):
         seeds = f"{seeds[0]}..{seeds[-1]}" if seeds else "n/a"
     runs = m.get("runs", m.get("n_runs"))
-    if runs is not None:
+    nets = m.get("networks")
+    if runs is None and isinstance(nets, Mapping) and isinstance(m.get("seeds"), Mapping):
+        detail = f"{len(nets)} networks × {int(m['seeds']['count'])} seeds per row"
+    elif runs is not None:
         detail = f"{int(runs):,} engine runs"
     elif "replications" in m:
         detail = f"{int(m['replications']):,} replications"
@@ -276,6 +279,154 @@ def report_caveat(run_id: str) -> str:
         if para.startswith("**Caveat"):
             return para.strip()
     return ""
+
+
+# --- equilibrium and channel attribution (ADR-0095, ADR-0096) ----------------------------------------
+
+SHAPLEY_PLAYERS = ("ai_correlation", "clearing", "firesale", "housing", "run")
+PLAYER_LABEL = {
+    "ai_correlation": "Shared-error correlation ρ_A (latent)",
+    "clearing": "Interbank clearing",
+    "firesale": "Fire sales",
+    "housing": "House-price feedback",
+    "run": "Deposit run",
+}
+
+
+def row_title(row: str) -> str:
+    """Readable scenario name of an equilibrium/Shapley row id, e.g. 'corner_theta02_a1' ->
+    'Stress corner, θ 0.2, all banks adopt'. Built from the id's parts, never typed per row."""
+    parts = row.split("_")
+    out = ["Stress corner" if parts[0] == "corner" else "Base calibration"]
+    for p in parts[1:]:
+        if p.startswith("theta"):
+            v = p.removeprefix("theta")
+            out.append(f"θ {'0.' + v[1:] if len(v) > 1 else v}")
+        elif p.startswith("ell"):
+            out.append(f"failure costs owners' equity (ℓ {p.removeprefix('ell')})")
+        elif p == "a1":
+            out.append("all banks adopt")
+        elif p.startswith("a0"):
+            out.append(f"adoption share 0.{p.removeprefix('a0')}")
+    return ", ".join(out)
+
+
+def shapley_band(run_id: str = "shapley_v1") -> pd.DataFrame:
+    """Shapley value per row, outcome and player as a band over networks, CHF mn (L_sys) or banks (F_n).
+    Player `total` is v(all channels on) - v(all off): the loss the channels add, not L_sys itself."""
+    return read_table(run_id, "band.csv")
+
+
+def shapley_coalitions(run_id: str = "shapley_v1") -> pd.DataFrame:
+    """Mean outcome of each of the 2^5 coalitions per row, min .. max over networks (spec 8.3)."""
+    return read_table(run_id, "coalition_band.csv")
+
+
+def equilibrium_band(run_id: str = "equilibrium_v1") -> pd.DataFrame:
+    return read_table(run_id, "band.csv")
+
+
+def equilibrium_planner(run_id: str = "equilibrium_v1") -> pd.DataFrame:
+    """Planner curve W(alpha) = E[L_sys] on seed half B (the half EXT is measured on), min .. max over
+    networks, CHF mn."""
+    t = read_table(run_id, "planner.csv")
+    g = t.groupby(["row", "alpha"])["W_half_b"]
+    return pd.DataFrame({"W_min": g.min(), "W_max": g.max()}).reset_index()
+
+
+def _chf(x: float) -> str:
+    if x == 0:
+        return "CHF 0"
+    if abs(x) >= 1000:
+        return f"CHF {x / 1000:,.1f} bn"
+    return f"CHF {x:,.0f} mn" if abs(x) >= 10 else f"CHF {x:,.2f} mn"
+
+
+def _rng(lo: float, hi: float, fmt: Any = _chf) -> str:
+    """'CHF 327.0–332.6 bn' for a band, one value when both ends format the same."""
+    a, b = fmt(lo), fmt(hi)
+    if a == b:
+        return a
+    unit = b.rsplit(" ", 1)[1] if " " in b else ""
+    if unit and a.endswith(" " + unit) and b.startswith("CHF "):
+        return f"{a.removesuffix(' ' + unit)}–{b.removeprefix('CHF ')}"
+    if a.endswith("%") and b.endswith("%"):
+        return f"{a[:-1]}–{b}"
+    return f"{a}–{b}"
+
+
+def shapley_reading(band: pd.DataFrame, coalitions: pd.DataFrame, row: str) -> str:
+    """Plain reading of one Shapley row: baseline, added loss, largest players and null players, all
+    formatted from the committed tables."""
+    b = band[(band["row"] == row) & (band["outcome"] == "L_sys")].set_index("player")
+    c = coalitions[coalitions["row"] == row].set_index("coalition")
+    none, total = c.loc["none"], b.loc["total"]
+    players = b.drop("total")
+    is_null = players["null_identity"].astype(int) == players["networks"].astype(int)
+    null = [PLAYER_LABEL[p] for p in players.index[is_null]]
+    live = players[~is_null].sort_values("share_max", ascending=False)
+    parts = [
+        f"With all channels off the mean systemic loss is {_rng(none['L_sys_min'], none['L_sys_max'])}; "
+        f"the channels add {_rng(total['phi_min'], total['phi_max'])}."
+    ]
+    if not live.empty:
+        shares = "; ".join(
+            f"{PLAYER_LABEL[p]} {_rng(r['share_min'] * 100, r['share_max'] * 100, lambda v: f'{v:.1f}%')}"
+            + (" (95% CI covers zero)" if r["ci_lo"] <= 0 <= r["ci_hi"] else "")
+            for p, r in live.iterrows()
+        )
+        parts.append(f"Shares of the loss added by the channels: {shares}.")
+    if null:
+        parts.append(f"Zero by identity on every seed: {', '.join(null)}.")
+    return " ".join(parts)
+
+
+def interaction(coalitions: pd.DataFrame, row: str, a: str = "firesale", b: str = "run") -> dict[str, float]:
+    """Loss added over all-off by a alone, b alone, both, and their interaction
+    v(a+b) - v(a) - v(b) + v(none), CHF mn, from the network-band midpoints of the coalition table."""
+    c = coalitions[coalitions["row"] == row].set_index("coalition")
+    v = (c["L_sys_min"] + c["L_sys_max"]) / 2
+    both = "+".join(p for p in SHAPLEY_PLAYERS if p in (a, b))
+    return {
+        "none": float(v["none"]),
+        "a": float(v[a] - v["none"]),
+        "b": float(v[b] - v["none"]),
+        "both": float(v[both] - v["none"]),
+        "interaction": float(v[both] - v[a] - v[b] + v["none"]),
+    }
+
+
+def interaction_reading(coalitions: pd.DataFrame, row: str) -> str:
+    i = interaction(coalitions, row)
+    return (
+        f"Over all channels off, a deposit run alone adds {_chf(i['b'])}, fire sales alone add "
+        f"{_chf(i['a'])}, "
+        f"and both together add {_chf(i['both'])}: {_chf(i['interaction'])} of that comes only from the two "
+        f"acting together (midpoints of the range over networks)."
+    )
+
+
+def equilibrium_reading(band: pd.DataFrame, run_id: str = "equilibrium_v1") -> str:
+    """What the equilibrium run found, counted from its band and per-network planner tables."""
+    planner = read_table(run_id, "planner.csv")
+    n, conv = int(band["networks"].sum()), int(band["converged"].sum())
+    same = int(((band["alpha_priv_min"] == band["alpha_star_min"])
+                & (band["alpha_priv_max"] == band["alpha_star_max"])).sum())
+    ident = int(band["ext_identity"].sum())
+    falling = all(
+        (g.sort_values("alpha")[h].diff().dropna() < 0).all()
+        for _, g in planner.groupby(["row", "network"])
+        for h in ("W_half_a", "W_half_b")
+    )
+    return (
+        f"Best-response dynamics converged from {conv} of {n} starts; in {same} of {len(band)} row-start "
+        f"pairs the private adoption share equals the planner's. EXT = 0 by identity in {ident} of {conv} "
+        f"equilibria (the equilibrium and the planner give the same loss on every seed), so the bootstrap "
+        f"interval is degenerate and is no test. "
+        + ("W falls strictly with adoption on every row, network and seed half"
+           if falling else "W does not fall strictly with adoption everywhere")
+        + f"; the smallest gain a bank gives up by deviating is {_chf(float(band['dev_gain_min'].min()))}."
+    )
 
 
 # --- repository facts ---------------------------------------------------------------------------------

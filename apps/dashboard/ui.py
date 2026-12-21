@@ -304,7 +304,15 @@ def live() -> None:
 
 def results() -> None:
     st.title("Results (committed, reproducible)")
-    tab1, tab2, tab3 = st.tabs(["PD-bias channel & floors", "Loss comovement (empirics)", "Engine pilot"])
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(
+        [
+            "PD-bias channel & floors",
+            "Loss comovement (empirics)",
+            "Engine pilot",
+            "Equilibrium vs planner",
+            "Channel attribution (Shapley)",
+        ]
+    )
     with tab1:
         st.markdown(
             "When rating models misstate default probabilities (model-level error θ), the capital banks "
@@ -350,6 +358,58 @@ def results() -> None:
                 + " — see `docs/results/pilot_v1/CAVEATS.md`."
             )
         note(S.provenance("pilot_v1").line() + " · band = range over reconstructed interbank networks.")
+    with tab4:
+        equilibrium_tab()
+    with tab5:
+        shapley_tab()
+
+
+def equilibrium_tab() -> None:
+    st.markdown(
+        "Each sample bank chooses its own model or the shared one, given the others' choices and its own "
+        "expected cost; best responses are iterated to an equilibrium. A planner picks the adoption share "
+        "that minimises expected systemic loss W. **EXT**, the gap between the two, is the engine's version "
+        "of the theory's P2 test."
+    )
+    caveat(
+        "Scope: exploratory, never a P2 decision. Only the rows of this run (PD-bias channel off); the "
+        "planner searches adoption by bank size only. ρ_A and θ are latent. A null here is not a statement "
+        "that adoption is safe."
+    )
+    band, planner = S.equilibrium_band(), S.equilibrium_planner()
+    rows = list(dict.fromkeys(band["row"]))
+    row = st.selectbox("Scenario", rows, index=rows.index("corner_theta02"), format_func=S.row_title)
+    b = band[band["row"] == row]
+    lo, hi = b["alpha_priv_min"].min(), b["alpha_priv_max"].max()
+    chart(F.planner_curve(planner, row, float(lo) if lo == hi else None))
+    st.markdown(S.equilibrium_reading(band))
+    st.dataframe(b, hide_index=True, width="stretch")
+    note(S.provenance("equilibrium_v1").line() + " · W on seed half B; band = range over networks.")
+
+
+def shapley_tab() -> None:
+    st.markdown(
+        "All 2⁵ = 32 on/off combinations of five players (shared-error correlation ρ_A, interbank clearing, "
+        "fire sales, house-price feedback, deposit run) run on the same seeds and networks; the exact "
+        "Shapley value splits the loss the channels add (all on minus all off). Shares are of that added "
+        "loss, not of total systemic loss."
+    )
+    band, coal = S.shapley_band(), S.shapley_coalitions()
+    rows = list(dict.fromkeys(band["row"]))
+    c = st.columns(2)
+    row = c[0].selectbox("Scenario", rows, index=rows.index("corner_theta02_a1"), format_func=S.row_title)
+    names = {"L_sys": "Systemic loss", "F_n": "Failed banks"}
+    outcome = c[1].selectbox("Outcome", list(names), format_func=names.__getitem__)
+    chart(F.shapley_forest(band, row, outcome))
+    st.markdown(S.shapley_reading(band, coal, row))
+    chart(F.coalition_dots(coal, row))
+    st.markdown(S.interaction_reading(coal, row))
+    if row.startswith("corner"):
+        caveat(
+            "Label: the stress-corner magnitudes rest on fire-sale and run parameters without a source yet "
+            "(gap register G64, G65)."
+        )
+    note(S.provenance("shapley_v1").line() + " · band = range over networks; 95% bootstrap over seeds.")
 
 
 def reproducibility() -> None:
@@ -379,7 +439,7 @@ def reproducibility() -> None:
     )
     st.subheader("Planned, not built yet")
     note(
-        "Shown so nobody mistakes them for results: Shapley attribution of losses by channel, policy "
+        "Shown so nobody mistakes them for results: policy "
         "frontier "
         "(risk reduction vs credit cost), the 2023 counterfactual 'Time Machine', the AI Decision "
         "Passport, the "
