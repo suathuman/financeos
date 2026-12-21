@@ -241,7 +241,7 @@ bank, a what-if row). Rest-of-system nodes have no RWA (4.1) and no capital use.
   with k = `pd_bias.partial_ratio` = 0.36 (Berrospide & Edge: one year of adjustment); the change moved to other
   liabilities (total assets and every asset line unchanged) [ASSUMPTION]; coded additively (a zero change returns
   E_i exactly); RWA^rep is the regulatory reported RWA. The `concentration_addon` add-on is not implemented yet
-  (add-on 0; policies task).
+  (add-on 0; its own ADR after ADR-0097, section 2.3).
 - RWA^rep_i and RWA^true_i are fixed over the horizon (as rwa, 4.1).
 - Triggers (ADR-0051 pt 2d), `pd_bias.trigger_view`: `reported` (main): solvency failure NW_i <= f_E RWA^rep_i
   (4.2) and run trigger NW_i / RWA^rep_i < tau_run (5.4); `true` (row): the regulatory RWA^true_i in both. The
@@ -320,6 +320,35 @@ under `constant_ratio`. Floors (ADR-0060): a floor that does not bind is a no-op
 the regulatory true RWA <= max(economic, reported) (ADR-0057 pt 5; at the bank total only when the books' changes
 share a sign, else RWA^true_reg <= rwa + max(0, max(D_m, 0) + max(D_c, -P_c)), ADR-0060 pt 9); the economic measure equals
 the 2d3b9ac definition (golden file).
+
+### 2.3 Policy layer (`credit.decisions`, ADR-0097)
+
+`policy` (spec 12) acts on t = 0 book quality through the credit layer of 2.1; no policy adds, removes or reorders
+a draw (ADR-0033 pt 4), and `policy: none` is the unchanged path, bit for bit. Static book (2.1): a policy that
+acts on lending after t = 0 has nothing to act on.
+
+- **Adoption cap** (`adoption_cap`, c = `max_provider_share` in (0, 1]). A provider's share is its adopters' share
+  of sample-bank t = 0 total assets (as PC, 8.2). The row's k adopters (2.1; `profile`: the named banks in by-size
+  order) are taken in adoption order; the next kept adopter goes to provider (number kept so far) mod G; at the
+  first adopter whose provider's share would exceed c (relative tolerance 1e-12) adoption stops: it and every
+  later one of the k stay in-house. The adopter sets are therefore nested in c (a dose), and a cap below the
+  largest adopter's share means no adoption under by-size order. No bank outside the row's k adopters is added. The cap is applied to the row's assignment; banks
+  do not re-optimise [ASSUMPTION]. The realised adoption share (count and assets) is reported. c = 1 is neutral.
+- **Fallback, book split** (`fallback_model`, s = `crosscheck_share` in [0, 1], `disagreement_threshold` must be
+  0). Each adopter scores a share s of each segment book with its in-house model (sigma_H, draw Btilde_is) and
+  1 - s with the shared model, each part under its own rank rule:
+  LR_is = (1 - s) LR(M_s, b_is; sigma_A) + s LR(M_s, Btilde_is; sigma_H). s = 0 is neutral; s = 1 equals alpha = 0
+  bit for bit. Reusing Btilde correlates the two parts of one bank [ASSUMPTION, G160]. A two-model approval rule
+  is not modelled (G161). PC and the technology profile are those of the assignment.
+- **Human override** (`human_override`, h = `share`): the book split with s = h (in-house error scale for the
+  underwriter, G162).
+- **Concentration add-on** (`concentration_addon`): as 2.2 "Policy levers"; implemented with its own ADR in the
+  PD-bias channel (a config with it is refused until then).
+- **Reference portfolio** (`reference_portfolio`): refused (static book, G163).
+- **Outcomes** (ADR-0097 pt 7), paired with `none`: change in E[L_sys], ES_0.95 of L_sys (section 7 Tail), E[F_n];
+  accuracy cost = change in E[direct credit loss]; credit-supply cost = change in E[dCredit]; realised adopter
+  count and asset share. Report wording "reduces"/"raises" E[L_sys] only under the section 9 share rule (CI
+  entirely below/above zero on at least 80% of networks); otherwise counts only.
 
 ## 3. Adoption decision (P1) and social optimum
 

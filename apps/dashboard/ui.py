@@ -304,13 +304,14 @@ def live() -> None:
 
 def results() -> None:
     st.title("Results (committed, reproducible)")
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
         [
             "PD-bias channel & floors",
             "Loss comovement (empirics)",
             "Engine pilot",
             "Equilibrium vs planner",
             "Channel attribution (Shapley)",
+            "Policies",
         ]
     )
     with tab1:
@@ -362,6 +363,31 @@ def results() -> None:
         equilibrium_tab()
     with tab5:
         shapley_tab()
+    with tab6:
+        policy_tab()
+
+
+def policy_tab() -> None:
+    st.markdown(
+        "Two policies a supervisor could set against a shared model: an **adoption cap** (no provider scores "
+        "more than a share c of the sample banks' assets; adoption stops at the first bank that would breach "
+        "it) and a **fallback** (each adopter keeps a share s of every book on its own in-house model). Each "
+        "level runs against no policy on the same seeds and networks."
+    )
+    caveat(
+        "Scope: exploratory, never a P3 decision. These rows have no P2 region (private adoption already "
+        "matches the planner), so a policy can only cost something here; the run measures how much. Levels "
+        "are unsourced sweeps (gap register G164)."
+    )
+    band, summary = S.policy_band(), S.policy_summary()
+    rows = list(dict.fromkeys(band["row"]))
+    c = st.columns(2)
+    row = c[0].selectbox("Scenario", rows, key="policy_row", format_func=S.row_title)
+    names = {"L_sys": "Systemic loss", "F_n": "Failed banks"}
+    outcome = c[1].selectbox("Outcome", list(names), key="policy_outcome", format_func=names.__getitem__)
+    chart(F.policy_dots(band, row, outcome))
+    st.markdown("**Systemic loss.** " + S.policy_reading(band, summary, row))
+    note(S.provenance("policies_v1").line() + " · band = range over networks; 95% paired bootstrap.")
 
 
 def equilibrium_tab() -> None:
@@ -441,9 +467,8 @@ def reproducibility() -> None:
     )
     st.subheader("Planned, not built yet")
     note(
-        "Shown so nobody mistakes them for results: policy "
-        "frontier "
-        "(risk reduction vs credit cost), the 2023 counterfactual 'Time Machine', the AI Decision "
+        "Shown so nobody mistakes them for results: policies in rows with a P2 region, the capital "
+        "add-on, the 2023 counterfactual 'Time Machine', the AI Decision "
         "Passport, the "
         "Flight Simulator teaching game. Open research questions sized as theses: "
         "`docs/research/OPEN_QUESTIONS.md`."

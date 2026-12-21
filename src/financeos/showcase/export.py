@@ -39,7 +39,7 @@ THEORY_PANELS = ((1.0, 500, 0.5), (2.0, 500, 0.5), (3.0, 500, 0.5), (3.0, 8000, 
 SOURCE_FILES = ("pd_pilot_v3/q1_gap_main.csv", "pd_pilot_v3/qc_containment.csv", "r2a_v1/rows.csv",
                 "pilot_v1/figures/main_Lsys_vs_rho_gain0.1.csv", "equilibrium_v1/band.csv",
                 "equilibrium_v1/planner.csv", "shapley_v1/band.csv", "shapley_v1/coalition_band.csv",
-                "shapley_v1/summary.csv")
+                "shapley_v1/summary.csv", "policies_v1/band.csv", "policies_v1/summary.csv")
 EQ_ROWS = ("main_theta02", "corner_theta02")  # theta 0.2: the rows where the shared error can matter
 SHAPLEY_ROWS = ("main_theta02_a1", "corner_theta02_a1")
 
@@ -161,7 +161,14 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     ai_all = int(cov.loc["ai_correlation", "covers"]) == int(cov.loc["ai_correlation", "networks"])
     all_adopt = bool((eq_band["alpha_priv_min"] == 1.0).all() and (eq_band["alpha_star_max"] == 1.0).all())
     ai_ci = corner_add.loc["ai_correlation", ["ci_lo", "ci_hi"]]
-    pv = {r: S.provenance(r) for r in ("pd_pilot_v3", "r2a_v1", "pilot_v1", "equilibrium_v1", "shapley_v1")}
+    po_band, po_sum = S.policy_band(), S.policy_summary()
+    top_share = S.largest_bank_share()
+    po_ls = po_band[po_band["outcome"] == "L_sys"]
+    po_zero = str(po_ls.loc[po_ls["adopters"] == 0, "level"].iloc[0])
+    po_up = int((po_ls["ci_above_zero"] == po_ls["networks"]).sum())
+    po_check = S.policy_planner_check(po_band, SHAPLEY_ROWS[1], EQ_ROWS[1]) or ("n/a", "n/a")
+    pv = {r: S.provenance(r) for r in ("pd_pilot_v3", "r2a_v1", "pilot_v1", "equilibrium_v1", "shapley_v1",
+                                       "policies_v1")}
     git = _git()
     cells = S.verified_cells()
     sections = [
@@ -174,6 +181,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
         ("pilot", "Engine pilot"),
         ("equilibrium", "Does private adoption match the planner?"),
         ("channels", "Which channel carries the loss?"),
+        ("policies", "What do the policies cost?"),
         ("reproducibility", "Reproducibility and what comes next"),
     ]
     num = {k: i + 1 for i, (k, _) in enumerate(sections)}
@@ -215,6 +223,9 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     <p><b>In the stress corner, deposit runs and fire sales carry the loss the channels add</b> (at least
     {run_fs:.0f}% together; with the other channels off, {inter_pct:.0f}% of what the two add arises only from
     their interaction).{" The shared-error correlation's share is not distinguishable from zero on any network." if ai_all else ""}</p>
+    <p><b>Where private adoption is already efficient, the policies only cost:</b> {po_up} of {len(po_ls)}
+    policy levels (adoption caps, partial fallback to in-house models) raise mean systemic loss on every
+    network. Rows with a P2 region, where a policy could help, are the next run.</p>
   </div>
   <p class='caveat'><b>Exploratory.</b> All results are exploratory pilots, not confirmatory tests. ρ and θ are
   latent mechanism parameters, never measurements of Swiss banks. Nothing here is a forecast about a real bank;
@@ -327,6 +338,24 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   are 95% percentile bootstrap over seeds.</p>
 </div></section>
 
+<section>{head('policies')}<div class='col'>
+  <p>Two policies a supervisor could set against a shared model: an <b>adoption cap</b> (no provider may score
+  more than a share c of the sample banks' assets; adoption stops at the first bank that would breach it) and a
+  <b>fallback</b> (every adopter keeps a share s of each book on its own in-house model). Each level is run
+  against no policy on the same seeds and networks.</p>
+  <p class='caveat'><b>Scope.</b> Exploratory, never a P3 decision. These rows have no P2 region: private
+  adoption already matches the planner, so the run measures what each policy costs where there is no wedge.
+  Policy levels are unsourced sweeps (gap register G164).</p>
+  <p>The cap moves banks along the planner's curve: the largest sample bank holds {top_share:.1%} of sample
+  assets, so the {e(S.policy_label(po_zero).lower())} admits no bank and equals no adoption. Its cost in the stress corner,
+  {po_check[0]} over networks, can be set beside the planner's own gap between no and full adoption,
+  {po_check[1]} (first equilibrium run, other seeds). The fallback was not on the planner's search path and is measured here.</p>
+  {''.join(fig(F.policy_dots(po_band, r), e(S.row_title(r) + ': ' + S.policy_reading(po_band, po_sum, r)))
+            for r in SHAPLEY_ROWS)}
+  <p class='source'>{e(pv['policies_v1'].line())}. Band = range over reconstructed interbank networks; intervals
+  are 95% paired percentile bootstrap over seeds.</p>
+</div></section>
+
 <section>{head('reproducibility')}<div class='col'>
   <p>Every number on this page comes from code with a manifest (git commit, config hash, seeds, data hashes).
   Decisions are written down before results, and pilot seeds are never reused in a confirmatory run.</p>
@@ -338,7 +367,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     <div><dt>Result runs with manifests</dt><dd>{facts['result_runs']}</dd></div>
     <div><dt>Gap-register entries, closed</dt><dd>{facts['gaps_total']}, {facts['gaps_closed']}</dd></div>
   </dl>
-  <p><b>Planned, not built yet:</b> policy frontier, 2023 counterfactual, AI Decision Passport, teaching
+  <p><b>Planned, not built yet:</b> policies in rows with a P2 region, capital add-on, 2023 counterfactual, AI Decision Passport, teaching
   simulator. Open thesis-sized questions: <code>docs/research/OPEN_QUESTIONS.md</code>.</p>
   <pre>make setup &amp;&amp; make check   # environment + full test suite
 make demo                  # interactive dashboard

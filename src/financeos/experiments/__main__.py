@@ -589,6 +589,30 @@ def cmd_shapley(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_policies(args: argparse.Namespace) -> int:
+    """Policy contrasts against no policy (ADR-0097) -> results/<run_id>/; `archive` commits it."""
+    from financeos.experiments import policies as POX
+
+    started, git = _now(), git_hash()
+    path = Path(args.config).resolve()
+    run = POX.load(path)
+    blocks = load_registry()
+    check_seeds(run.role, list(run.seed_range), blocks)
+    check_bootstrap_seed(POX.PO.BOOTSTRAP_SEED, blocks)
+    out_dir = Path(args.out or X.RESULTS_DIR) / run.run_id
+    if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
+        print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
+        return 2
+    n_cfg = len(run.levels) + 1
+    print(f"{run.run_id}: {len(run.rows)} rows x {run.seeds} seeds x {n_cfg} configs", flush=True)
+    t0 = __import__("time").perf_counter()
+    results, hashes, nets = POX.execute(path, args.workers)
+    wall = __import__("time").perf_counter() - t0
+    POX.write(out_dir, path, results, hashes, nets, git, started, wall, args.workers)
+    print(f"wrote {_rel(out_dir)} ({wall:.0f} s)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     require_checkout("python -m financeos.experiments")
     ap = argparse.ArgumentParser(prog="python -m financeos.experiments")
@@ -625,6 +649,11 @@ def main(argv: list[str] | None = None) -> int:
     eqp.add_argument("--workers", type=int, default=default_workers())
     eqp.add_argument("--force", action="store_true")
     eqp.add_argument("--out", default=None, help="results root (default results/)")
+    pol = sub.add_parser("policies")
+    pol.add_argument("config")
+    pol.add_argument("--workers", type=int, default=default_workers())
+    pol.add_argument("--force", action="store_true")
+    pol.add_argument("--out", default=None, help="results root (default results/)")
     shp = sub.add_parser("shapley")
     shp.add_argument("config")
     shp.add_argument("--workers", type=int, default=default_workers())
@@ -641,6 +670,7 @@ def main(argv: list[str] | None = None) -> int:
         "pd-pilot": cmd_pd_pilot,
         "equilibrium": cmd_equilibrium,
         "shapley": cmd_shapley,
+        "policies": cmd_policies,
     }
     return int(fn[a.cmd](a))
 

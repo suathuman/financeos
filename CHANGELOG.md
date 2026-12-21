@@ -8,6 +8,10 @@ All notable changes. Semantic versioning. Dates in ISO format.
 - Clearing (G165): the Picard fallback for a singular active-set system (closed cycle of partial payers with a
   small negative leak) may take up to 1,000,000 steps instead of 10,000; a two-bank case found by Hypothesis
   raised before. Converging results are unchanged; regression test and a pinned Hypothesis example.
+- Policy layer (ADR-0097, spec 2.3): adoption cap and fallback book split in the credit layer (`policy: none`
+  unchanged bit for bit; fingerprints unchanged), paired contrasts (`financeos.counterfactual.policy`),
+  exploratory run command `python -m financeos.experiments policies` and config `policies_v1.yaml` (seed block
+  policies_v1); gaps G160-G164.
 - Channel attribution (ADR-0096, spec 8.3): exact Shapley over five channels (AI correlation, clearing, fire
   sale, housing, run) with a per-seed efficiency check, paired bootstrap and the full coalition table
   (`financeos.counterfactual.shapley`); exploratory run command `python -m financeos.experiments shapley` and

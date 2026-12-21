@@ -681,7 +681,28 @@
   "Channel attribution (Shapley)" with scenario and outcome selectors; Shapley removed from "Planned". Provenance of
   runs without a run count now reads "23 networks x 200 seeds per row" (it read "runtime measurement").
 
+- 2026-12-21 policy layer (ADR-0097, spec 2.3; branch `m4-policies`): adoption cap (longest prefix of the
+  adoption order within the cap, so levels are nested) and fallback as a within-bank book split (override = split
+  alias) in `credit.decisions`; paired policy-vs-none contrasts with ES_0.95 tail in `counterfactual.policy`;
+  run command `python -m financeos.experiments policies`; config `policies_v1.yaml` (exploratory, seed block
+  policies_v1; P3 not tested: no P2 region in its rows). Concentration add-on deferred to its own ADR;
+  reference portfolio refused (G163). Gaps G160-G164. Clearing (G165): Hypothesis found a closed two-bank cycle
+  where the Picard fallback needed more than 10,000 steps; cap raised, regression test pinned.
+- 2026-12-21 `policies_v1` run (exploratory, git 2d9741f, 2 rows x 23 networks x 200 seeds x 7 configs, 859 s;
+  `docs/results/policies_v1/report.md`; report re-rendered post run, CAVEATS.md, no value changed). Reading
+  (numbers from the report tables): in both rows (theta 0.2, all banks adopt, no P2 region) every one of the 6
+  levels raises E[L_sys] with the CI above zero on all 23 networks; none lowers it. Main row: no bank fails with
+  or without a policy, so the change equals the direct credit loss and is the same on every network (CHF
+  103 mn .. 1.0 bn); the split's cost is linear in s by construction. Corner: CHF 740 mn .. 14.1 bn over levels
+  and networks, with 0.2 .. 4.1 more failed banks. Cap 0.25 admits no bank (largest bank 26.8% of sample
+  assets), i.e. alpha 0: its corner cost (CHF 8.3..14.1 bn) can be set beside the planner gap W(0) - W(1) of
+  `equilibrium_v1` (CHF 7.8..13.3 bn on seed half B, other seeds). Corner amplification (L_sys minus direct loss)
+  is the same for cap 0.25 and 0.5 on 22 of 23 networks, consistent with the extra failures coming from banks in-house
+  under every cap level. ES_0.95 differences are descriptive only (10 tail seeds). P3 not tested.
 ## Next
+- Policies follow-up (ADR first, post hoc, labelled as chosen after `equilibrium_v1` / `policies_v1`): rows
+  where W can rise with adoption (P2 region in the engine), the concentration add-on (PD-bias channel), and a
+  tail statistic with a test that holds at 200 seeds.
 - Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add policy screens only once
   policy results exist (ADR-0091 pt 8).
 - Suat: review PR (ADR-0060 / ADR-0061, `pd_pilot_v2`); branch name differs from the asked `m4-pd-floors`.
@@ -777,6 +798,9 @@ in local sessions; cloud sessions do code, tests and experiments.
 - Otherwise none open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
   ADR-0007 invariants/accuracy_gain, ADR-0008 P2 inference rule + kappa.
 - Publishing the repo stays Suat's decision.
+- 2026-12-21 (ADR-0097 pt 6, G163): the reference portfolio is refused, not deferred: with a static book a
+  supervisory signal after `detection_lag_steps` has nothing to act on. Suat decides whether it stays in the
+  plan (it would need a dynamic book, a scope addition) or is dropped from BUILD_PLAN M4.
 
 ## Budget (cloud credit 250 USD, expires 2026-11-05 08:59 CET)
 | Date | Session / task | Spent (USD) | Remaining (USD) |
