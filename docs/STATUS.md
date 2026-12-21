@@ -681,6 +681,13 @@
   "Channel attribution (Shapley)" with scenario and outcome selectors; Shapley removed from "Planned". Provenance of
   runs without a run count now reads "23 networks x 200 seeds per row" (it read "runtime measurement").
 
+- 2026-12-21 policy layer (ADR-0097, spec 2.3; branch `m4-policies`): adoption cap (longest prefix of the
+  adoption order within the cap, so levels are nested) and fallback as a within-bank book split (override = split
+  alias) in `credit.decisions`; paired policy-vs-none contrasts with ES_0.95 tail in `counterfactual.policy`;
+  run command `python -m financeos.experiments policies`; config `policies_v1.yaml` (exploratory, seed block
+  policies_v1; P3 not tested: no P2 region in its rows). Concentration add-on deferred to its own ADR;
+  reference portfolio refused (G163). Gaps G160-G164. Clearing (G165): Hypothesis found a closed two-bank cycle
+  where the Picard fallback needed more than 10,000 steps; cap raised, regression test pinned.
 ## Next
 - Demo: regenerate `docs/showcase/index.html` (`make showcase`) after any new result; add policy screens only once
   policy results exist (ADR-0091 pt 8).
@@ -777,6 +784,9 @@ in local sessions; cloud sessions do code, tests and experiments.
 - Otherwise none open. Decided under delegation (2026-10-03), reversible by Suat: ADR-0004 license,
   ADR-0007 invariants/accuracy_gain, ADR-0008 P2 inference rule + kappa.
 - Publishing the repo stays Suat's decision.
+- 2026-12-21 (ADR-0097 pt 6, G163): the reference portfolio is refused, not deferred: with a static book a
+  supervisory signal after `detection_lag_steps` has nothing to act on. Suat decides whether it stays in the
+  plan (it would need a dynamic book, a scope addition) or is dropped from BUILD_PLAN M4.
 
 ## Budget (cloud credit 250 USD, expires 2026-11-05 08:59 CET)
 | Date | Session / task | Spent (USD) | Remaining (USD) |

@@ -52,7 +52,9 @@ nulls (G99), the AI-signal sweep changes no L_sys (G113). Suat to sign off.)
 - [x] Floors in both views + requirement view + PD pilot re-run (2026-10-07: ADR-0060 implementation of ADR-0057 / ADR-0058, data.floors cross-table checks, ADR-0061 `pd_pilot_v2` with stress, systematic-shift, irb_source all and Q-C rows in `docs/results/`; G129 closed for new runs; G134-G136 opened)
 - [x] Best-response equilibrium + social optimum + EXT with bootstrap CIs (2026-12-21: ADR-0095, spec 3.1, exploratory `equilibrium_v1` in `docs/results/`: full adoption is the equilibrium and the by-size optimum in every row, EXT = 0)
 - [x] Exact Shapley over 5 channels with efficiency check (2026-12-21: ADR-0096, spec 8.3, exploratory `shapley_v1` in `docs/results/`: main rows housing only; corner run x fire-sale interaction; AI correlation < 1%, CI covers zero)
-- [ ] Policies: adoption cap, fallback model, reference portfolio, capital add-on, override
+- [ ] Policies: adoption cap, fallback model, reference portfolio, capital add-on, override (2026-12-21, ADR-0097:
+  cap, fallback book split and override (= split) implemented, exploratory run `policies_v1`; capital add-on
+  deferred to its own ADR; reference portfolio refused for a static book, G163, Suat decides)
 - [ ] Ablation suite
 - [x] Streamlit demo v0 (2026-12-20, ADR-0091: dashboard + static showcase; adoption worlds as live exploratory runs; equilibrium and Shapley screens added 2026-12-21; policy / Time Machine screens wait for results)
 Gate G3: main heatmap with equilibrium/optimum lines reproducible by one command.
