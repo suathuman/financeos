@@ -54,7 +54,7 @@ nulls (G99), the AI-signal sweep changes no L_sys (G113). Suat to sign off.)
 - [x] Exact Shapley over 5 channels with efficiency check (2026-12-21: ADR-0096, spec 8.3, exploratory `shapley_v1` in `docs/results/`: main rows housing only; corner run x fire-sale interaction; AI correlation < 1%, CI covers zero)
 - [ ] Policies: adoption cap, fallback model, reference portfolio, capital add-on, override
 - [ ] Ablation suite
-- [x] Streamlit demo v0 (2026-12-20, ADR-0091: dashboard + static showcase; adoption worlds as live exploratory runs; Shapley / policy / Time Machine screens wait for results)
+- [x] Streamlit demo v0 (2026-12-20, ADR-0091: dashboard + static showcase; adoption worlds as live exploratory runs; equilibrium and Shapley screens added 2026-12-21; policy / Time Machine screens wait for results)
 Gate G3: main heatmap with equilibrium/optimum lines reproducible by one command.
 
 ## M5 — Extension A + C foundations (12 Dec - 8 Jan)

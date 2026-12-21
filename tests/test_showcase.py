@@ -253,7 +253,11 @@ def test_shapley_and_equilibrium_texts_come_from_data() -> None:
     band, cb = S.shapley_band(), S.shapley_coalitions()
     corner = S.shapley_reading(band, cb, "corner_theta02_a1")
     assert "added by the channels" in corner and "all channels off" in corner
+    # CI statements are counted per network, not read off the band's extreme bounds
+    c0 = S.shapley_reading(band, cb, "corner_theta0_a1")
+    assert "Interbank clearing 0.0–0.5% (95% CI covers zero on 1 of 23 networks)" in c0
     main = S.shapley_reading(band, cb, "main_theta02_a1")
+    assert "covers zero on every network" in main
     assert "Zero by identity" in main and "Deposit run" in main
     eq = S.equilibrium_reading(S.equilibrium_band())
     assert "368 of 368" in eq and "identity" in eq
@@ -261,8 +265,8 @@ def test_shapley_and_equilibrium_texts_come_from_data() -> None:
 
 def test_row_titles() -> None:
     assert S.row_title("corner_theta02_a1") == "Stress corner, θ 0.2, all banks adopt"
-    assert S.row_title("main_theta0_ell1") == "Base calibration, θ 0, failure costs owners' equity (ℓ 1)"
-    assert S.row_title("main_theta02_a05") == "Base calibration, θ 0.2, adoption share 0.5"
+    assert S.row_title("main_theta0_ell1") == "Base scenario, θ 0, failure costs owners' equity (ℓ 1)"
+    assert S.row_title("main_theta02_a05") == "Base scenario, θ 0.2, adoption share 0.5"
 
 
 def test_shapley_and_planner_figures() -> None:
@@ -271,6 +275,8 @@ def test_shapley_and_planner_figures() -> None:
     assert sum(len(t.y) for t in fig.data if t.name == "Shapley value, range over networks") == 5
     empty = F.shapley_forest(band, "main_theta02_a1", "F_n")  # no bank fails: annotation, no NaN chart
     assert not empty.data
+    i = S.interaction(cb, "corner_theta02_a1")
+    assert i["interaction"] > 0 and S.interaction(cb, "main_theta02_a1")["interaction"] == 0
     dots = F.coalition_dots(cb, "corner_theta02_a1")
     assert sum(len(t.y) for t in dots.data if t.mode and "markers" in t.mode) == 32
     curve = F.planner_curve(pl, "corner_theta02")

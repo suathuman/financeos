@@ -568,18 +568,21 @@ def _coalition_name(label: str) -> str:
     return "all channels off" if label == "none" else " + ".join(short[p] for p in label.split("+"))
 
 
-def coalition_dots(coalitions: pd.DataFrame, row: str) -> go.Figure:
-    """Mean L_sys of all 32 channel combinations (min .. max over networks), sorted; orange marks the
-    combinations where fire sales and a deposit run are both on, so the interaction is visible."""
+def coalition_dots(coalitions: pd.DataFrame, row: str, highlight: bool = True) -> go.Figure:
+    """Mean L_sys of all 32 channel combinations (min .. max over networks), sorted; with `highlight` orange
+    marks the combinations where fire sales and a deposit run are both on, so their interaction is visible
+    (callers pass False where that interaction is zero)."""
     d = coalitions[coalitions["row"] == row].copy()
     d["mid"] = (d["L_sys_min"] + d["L_sys_max"]) / 2 / 1000
     d = d.sort_values("mid")
     d["name"] = d["coalition"].map(_coalition_name)
-    both = d["coalition"].map(lambda c: "firesale" in c.split("+") and "run" in c.split("+"))
+    both = d["coalition"].map(lambda c: highlight and "firesale" in c.split("+") and "run" in c.split("+"))
     fig = go.Figure()
-    for color, mask, name in ((BLUE, ~both, "other combinations"),
+    for color, mask, name in ((BLUE, ~both, "other combinations" if highlight else "channel combinations"),
                               (ORANGE, both, "fire sales and deposit run both on")):
         g = d[mask]
+        if g.empty:
+            continue
         fig.add_trace(go.Scatter(
             x=g["mid"], y=g["name"], mode="markers", name=f"{name} ({len(g)})",
             marker={"size": 10, "color": color, "line": {"color": "#ffffff", "width": 2}},

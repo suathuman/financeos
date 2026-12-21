@@ -38,7 +38,8 @@ SEVERITIES = (0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0)
 THEORY_PANELS = ((1.0, 500, 0.5), (2.0, 500, 0.5), (3.0, 500, 0.5), (3.0, 8000, 0.5))
 SOURCE_FILES = ("pd_pilot_v3/q1_gap_main.csv", "pd_pilot_v3/qc_containment.csv", "r2a_v1/rows.csv",
                 "pilot_v1/figures/main_Lsys_vs_rho_gain0.1.csv", "equilibrium_v1/band.csv",
-                "equilibrium_v1/planner.csv", "shapley_v1/band.csv", "shapley_v1/coalition_band.csv")
+                "equilibrium_v1/planner.csv", "shapley_v1/band.csv", "shapley_v1/coalition_band.csv",
+                "shapley_v1/summary.csv")
 EQ_ROWS = ("main_theta02", "corner_theta02")  # theta 0.2: the rows where the shared error can matter
 SHAPLEY_ROWS = ("main_theta02_a1", "corner_theta02_a1")
 
@@ -154,7 +155,10 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     corner_add = sh_band[(sh_band["row"] == SHAPLEY_ROWS[1]) & (sh_band["outcome"] == "L_sys")].set_index("player")
     run_fs = corner_add.loc[["run", "firesale"], "share_min"].sum() * 100
     inter = S.interaction(sh_coal, SHAPLEY_ROWS[1])
-    inter_pct = inter["interaction"] / ((corner_add.loc["total", "phi_min"] + corner_add.loc["total", "phi_max"]) / 2) * 100
+    inter_pct = inter["interaction"] / inter["both"] * 100
+    cov = S.shapley_ci_covers_zero()
+    cov = cov[(cov["row"] == SHAPLEY_ROWS[1]) & (cov["outcome"] == "L_sys")].set_index("player")
+    ai_all = int(cov.loc["ai_correlation", "covers"]) == int(cov.loc["ai_correlation", "networks"])
     all_adopt = bool((eq_band["alpha_priv_min"] == 1.0).all() and (eq_band["alpha_star_max"] == 1.0).all())
     ai_ci = corner_add.loc["ai_correlation", ["ci_lo", "ci_hi"]]
     pv = {r: S.provenance(r) for r in ("pd_pilot_v3", "r2a_v1", "pilot_v1", "equilibrium_v1", "shapley_v1")}
@@ -209,8 +213,8 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     (EXT = 0 by identity in {int(eq_band['ext_identity'].sum())} of {int(eq_band['converged'].sum())}
     equilibria; PD-bias channel off).</p>
     <p><b>In the stress corner, deposit runs and fire sales carry the loss the channels add</b> (at least
-    {run_fs:.0f}% together; {inter_pct:.0f}% arises only from their interaction). The shared-error correlation's
-    share is not distinguishable from zero.</p>
+    {run_fs:.0f}% together; with the other channels off, {inter_pct:.0f}% of what the two add arises only from
+    their interaction).{" The shared-error correlation's share is not distinguishable from zero on any network." if ai_all else ""}</p>
   </div>
   <p class='caveat'><b>Exploratory.</b> All results are exploratory pilots, not confirmatory tests. ρ and θ are
   latent mechanism parameters, never measurements of Swiss banks. Nothing here is a forecast about a real bank;
@@ -296,7 +300,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   <p>Each of the {facts['banks']} banks chooses its own model or the shared one, given everyone else's choice
   and its own expected cost; best responses are iterated to an equilibrium from "nobody adopts" and from "all
   adopt". A planner picks the adoption share that minimises expected systemic loss W. <b>EXT</b>, the welfare
-  gap between the two, is the engine's version of the theory's P2 test.</p>
+  gap between the two, is the engine counterpart of the theory's EXT.</p>
   <p class='caveat'><b>Scope.</b> Exploratory, never a P2 decision. Only the rows of this run (PD-bias channel
   off, θ 0 and 0.2, failure costing the owners nothing or their equity); the planner searches adoption by bank size only. ρ_A and θ are latent
   mechanism parameters. A null here is not a statement that adoption is safe.</p>
@@ -317,8 +321,8 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   below. {e(S.interaction_reading(sh_coal, SHAPLEY_ROWS[1]))}</p>
   {fig(F.coalition_dots(sh_coal, SHAPLEY_ROWS[1]))}
   <p class='caveat'><b>Label.</b> The stress-corner magnitudes rest on fire-sale and run parameters without a
-  source yet (gap register G64, G65). The ρ_A interval in the corner is CHF {ai_ci['ci_lo'] / 1000:,.1f} to
-  {ai_ci['ci_hi'] / 1000:,.1f} bn and covers zero.</p>
+  source yet (gap register G64, G65). The ρ_A interval in the corner spans CHF {ai_ci['ci_lo'] / 1000:,.1f} to
+  {ai_ci['ci_hi'] / 1000:,.1f} bn over networks{" and covers zero on every network" if ai_all else ""}.</p>
   <p class='source'>{e(pv['shapley_v1'].line())}. Band = range over reconstructed interbank networks; intervals
   are 95% percentile bootstrap over seeds.</p>
 </div></section>

@@ -86,9 +86,7 @@ def provenance(run_id: str) -> Provenance:
         seeds = f"{seeds[0]}..{seeds[-1]}" if seeds else "n/a"
     runs = m.get("runs", m.get("n_runs"))
     nets = m.get("networks")
-    if runs is None and isinstance(nets, Mapping) and isinstance(m.get("seeds"), Mapping):
-        detail = f"{len(nets)} networks × {int(m['seeds']['count'])} seeds per row"
-    elif runs is not None:
+    if runs is not None:
         detail = f"{int(runs):,} engine runs"
     elif "replications" in m:
         detail = f"{int(m['replications']):,} replications"
@@ -96,6 +94,8 @@ def provenance(run_id: str) -> Provenance:
         detail = f"{int(m['draws']):,} permutation draws"
     elif "reps" in m:
         detail = f"{int(m['reps']):,} replications"
+    elif isinstance(nets, Mapping) and isinstance(m.get("seeds"), Mapping):
+        detail = f"{len(nets)} networks × {int(m['seeds']['count'])} seeds per row"
     else:
         detail = "runtime measurement"
     return Provenance(run_id=run_id, git=str(m.get("git", "n/a"))[:7], seeds=str(seeds), detail=detail)
@@ -297,7 +297,7 @@ def row_title(row: str) -> str:
     """Readable scenario name of an equilibrium/Shapley row id, e.g. 'corner_theta02_a1' ->
     'Stress corner, θ 0.2, all banks adopt'. Built from the id's parts, never typed per row."""
     parts = row.split("_")
-    out = ["Stress corner" if parts[0] == "corner" else "Base calibration"]
+    out = ["Stress corner" if parts[0] == "corner" else "Base scenario"]
     for p in parts[1:]:
         if p.startswith("theta"):
             v = p.removeprefix("theta")
@@ -315,6 +315,16 @@ def shapley_band(run_id: str = "shapley_v1") -> pd.DataFrame:
     """Shapley value per row, outcome and player as a band over networks, CHF mn (L_sys) or banks (F_n).
     Player `total` is v(all channels on) - v(all off): the loss the channels add, not L_sys itself."""
     return read_table(run_id, "band.csv")
+
+
+def shapley_ci_covers_zero(run_id: str = "shapley_v1") -> pd.DataFrame:
+    """Per row, outcome and player: networks whose own 95% CI covers zero (`covers`) out of `networks`,
+    from the per-network table. The band's extreme bounds cannot answer this (they may come from different
+    networks)."""
+    t = read_table(run_id, "summary.csv")
+    t = t.assign(covers=(t["lo"] <= 0) & (t["hi"] >= 0))
+    return t.groupby(["row", "outcome", "player"], as_index=False).agg(
+        covers=("covers", "sum"), networks=("covers", "size"))
 
 
 def shapley_coalitions(run_id: str = "shapley_v1") -> pd.DataFrame:
@@ -355,10 +365,21 @@ def _rng(lo: float, hi: float, fmt: Any = _chf) -> str:
     return f"{a}–{b}"
 
 
-def shapley_reading(band: pd.DataFrame, coalitions: pd.DataFrame, row: str) -> str:
+def _covers_text(k: int, n: int) -> str:
+    if k == 0:
+        return ""
+    if k == n:
+        return " (95% CI covers zero on every network)"
+    return f" (95% CI covers zero on {k} of {n} networks)"
+
+
+def shapley_reading(band: pd.DataFrame, coalitions: pd.DataFrame, row: str,
+                    covers: pd.DataFrame | None = None) -> str:
     """Plain reading of one Shapley row: baseline, added loss, largest players and null players, all
     formatted from the committed tables."""
     b = band[(band["row"] == row) & (band["outcome"] == "L_sys")].set_index("player")
+    cov = (shapley_ci_covers_zero() if covers is None else covers)
+    cov = cov[(cov["row"] == row) & (cov["outcome"] == "L_sys")].set_index("player")
     c = coalitions[coalitions["row"] == row].set_index("coalition")
     none, total = c.loc["none"], b.loc["total"]
     players = b.drop("total")
@@ -372,7 +393,7 @@ def shapley_reading(band: pd.DataFrame, coalitions: pd.DataFrame, row: str) -> s
     if not live.empty:
         shares = "; ".join(
             f"{PLAYER_LABEL[p]} {_rng(r['share_min'] * 100, r['share_max'] * 100, lambda v: f'{v:.1f}%')}"
-            + (" (95% CI covers zero)" if r["ci_lo"] <= 0 <= r["ci_hi"] else "")
+            + _covers_text(int(cov.loc[p, "covers"]), int(cov.loc[p, "networks"]))
             for p, r in live.iterrows()
         )
         parts.append(f"Shares of the loss added by the channels: {shares}.")

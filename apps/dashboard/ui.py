@@ -369,7 +369,7 @@ def equilibrium_tab() -> None:
         "Each sample bank chooses its own model or the shared one, given the others' choices and its own "
         "expected cost; best responses are iterated to an equilibrium. A planner picks the adoption share "
         "that minimises expected systemic loss W. **EXT**, the gap between the two, is the engine's version "
-        "of the theory's P2 test."
+        "of the theory's EXT."
     )
     caveat(
         "Scope: exploratory, never a P2 decision. Only the rows of this run (PD-bias channel off); the "
@@ -401,9 +401,11 @@ def shapley_tab() -> None:
     names = {"L_sys": "Systemic loss", "F_n": "Failed banks"}
     outcome = c[1].selectbox("Outcome", list(names), format_func=names.__getitem__)
     chart(F.shapley_forest(band, row, outcome))
-    st.markdown(S.shapley_reading(band, coal, row))
-    chart(F.coalition_dots(coal, row))
-    st.markdown(S.interaction_reading(coal, row))
+    st.markdown("**Systemic loss.** " + S.shapley_reading(band, coal, row))
+    inter = S.interaction(coal, row)["interaction"] != 0
+    chart(F.coalition_dots(coal, row, highlight=inter))
+    if inter:
+        st.markdown(S.interaction_reading(coal, row))
     if row.startswith("corner"):
         caveat(
             "Label: the stress-corner magnitudes rest on fire-sale and run parameters without a source yet "
