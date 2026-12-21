@@ -169,6 +169,7 @@ def test_summary_holds_aggregates_only():
     s, cfg = _model()
     out = SH.summarize(cfg, s, lending(s), SEEDS, resamples=99)
     assert set(out) == {"players", "total", "coalitions", "efficiency_max_error"}
+    assert set(out["total"]["L_sys"]) == {"mean", "ci", "share"}
     assert set(out["players"]) == set(SH.PLAYERS)
     rec = out["players"]["housing"]["L_sys"]
     assert set(rec) == {"phi", "ci", "share", "null_identity"}
@@ -176,3 +177,35 @@ def test_summary_holds_aggregates_only():
     assert len(out["coalitions"]) == 32
     assert all(set(c) == {"coalition", *SH.COMPONENTS} for c in out["coalitions"])
     assert out["efficiency_max_error"] <= 1e-9
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_non_finite_values_are_refused(bad):
+    game = _game(P3, lambda s: float(len(s)))
+    game[frozenset(P3)] = np.array([bad])
+    with pytest.raises(ValueError, match="non-finite"):
+        SH.shapley_values(game, P3)
+
+
+def test_channels_outside_the_players_keep_the_config_value():
+    _, cfg = _model()
+    c = SH.coalition_config(cfg, frozenset({"run"}), players=("run", "housing"))
+    assert (c.channels.clearing, c.channels.firesale, c.channels.housing, c.channels.run) == (
+        True,
+        True,
+        False,
+        True,
+    )
+    assert c.credit.rho_A == cfg.credit.rho_A
+    with pytest.raises(ValueError, match="outside"):
+        SH.coalition_config(cfg, frozenset({"clearing"}), players=("run",))
+
+
+def test_total_share_is_undefined_below_epsilon():
+    s, cfg = _model(theta=0.0)
+    out = SH.summarize(cfg, s, lending(s), SEEDS, resamples=99)
+    for o in SH.OUTCOMES:
+        t = out["total"][o]
+        assert (
+            t["share"] is None if abs(t["mean"]) <= 1e-9 * float(s.total_assets.sum()) else t["share"] == 1.0
+        )

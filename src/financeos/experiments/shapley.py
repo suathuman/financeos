@@ -171,7 +171,7 @@ def tables(results: Sequence[Mapping[str, Any]]) -> tuple[pd.DataFrame, pd.DataF
                     "phi": t["mean"],
                     "lo": t["ci"][0],
                     "hi": t["ci"][1],
-                    "share": 1.0,
+                    "share": t["share"],
                     "null_identity": False,
                 }
             )

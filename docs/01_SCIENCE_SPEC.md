@@ -746,8 +746,9 @@ config with the players in S on and the others off; everything else is the confi
   phi_p(s) = sum over S not containing p of |S|! (n - |S| - 1)! / n! x (v_s(S + p) - v_s(S)); the reported
   phi_p is its mean over seeds, which equals the Shapley value of the mean game (linearity). Tail statistics
   are not attributed this way (not linear); a tail attribution would be a separate, labelled game.
-- **Efficiency check.** For every seed, |sum_p phi_p(s) - (v_s(P) - v_s(empty))| <= 1e-9 x max(1, |v_s(P)|);
-  a violation is an error. Total = v(P) - v(empty).
+- **Efficiency check.** Every coalition value must be finite; for every seed, |sum_p phi_p(s) - (v_s(P) -
+  v_s(empty))| <= 1e-9 x max(1, max over S of |v_s(S)|); a violation is an error. Total = v(P) - v(empty). It
+  checks the computation (efficiency holds by telescoping), not the engine.
 - **Inference and band.** 95% percentile bootstrap over seeds per network (B and seed recorded); band over
   networks as in 8.1 (min .. max of the per-network phi with the networks at the ends; never a mean over
   networks). Shares phi_p / total only when |total| > epsilon of section 8; negative values are kept (channels

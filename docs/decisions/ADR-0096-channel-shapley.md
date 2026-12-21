@@ -28,7 +28,9 @@ not players. These choices move the attribution, so they are fixed here.
    Shapley value is linear, this is the Shapley value of the mean game, and the per-seed values give a paired
    bootstrap. Outcomes: L_sys (main) and F_n. Tail statistics are not attributed: they are not linear and would
    need their own labelled game.
-4. **Efficiency** is checked per seed to 1e-9 relative. A violation raises.
+4. **Efficiency** is checked per seed to 1e-9 relative to the largest coalition value of that seed, and every
+   value must be finite. A violation raises. The check verifies the computation; efficiency itself holds by
+   telescoping, so it says nothing about the engine.
 5. **Inference.** 95% percentile bootstrap over seeds per network, 9,999 resamples, generator seed 20,261,222.
    The band over networks follows spec 8.1. Shares are reported only when |total| > epsilon (spec 8). Negative
    phi values are kept and never clipped or renormalised (G74, G87).

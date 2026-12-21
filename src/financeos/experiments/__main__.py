@@ -574,7 +574,8 @@ def cmd_shapley(args: argparse.Namespace) -> int:
     run = SHX.load(path)
     blocks = load_registry()
     check_seeds(run.role, list(run.seed_range), blocks)
-    check_bootstrap_seed(SHX.SH.BOOTSTRAP_SEED, blocks)
+    for k in range(len(SHX.SH.PLAYERS) + 1):  # the totals' stream and one stream per player
+        check_bootstrap_seed(SHX.SH.BOOTSTRAP_SEED + k, blocks)
     out_dir = Path(args.out or X.RESULTS_DIR) / run.run_id
     if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
         print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)

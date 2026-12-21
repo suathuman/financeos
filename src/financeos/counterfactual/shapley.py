@@ -53,6 +53,8 @@ def shapley_values(values: Mapping[Coalition, np.ndarray], players: Sequence[str
     missing = [sorted(c) for c in coalitions(players) if c not in values]
     if missing:
         raise ValueError(f"game lacks coalition(s) {missing[:3]}")
+    if not all(np.all(np.isfinite(np.asarray(values[c], dtype=float))) for c in coalitions(players)):
+        raise ValueError("game has non-finite values")
     phi = {}
     for p in players:
         acc = np.zeros_like(np.asarray(values[frozenset()], dtype=float))
@@ -65,23 +67,37 @@ def shapley_values(values: Mapping[Coalition, np.ndarray], players: Sequence[str
     full = np.asarray(values[frozenset(players)], dtype=float)
     total = full - np.asarray(values[frozenset()], dtype=float)
     err = np.abs(sum(phi.values()) - total)
-    if np.any(err > EFFICIENCY_RTOL * np.maximum(1.0, np.abs(full))):
+    if not np.all(err <= EFFICIENCY_RTOL * _scale(values, players)):
         raise ValueError(f"Shapley efficiency check failed: max error {float(np.max(err)):.3g}")
     return phi
 
 
-def coalition_config(config: ModelConfig, coalition: Coalition) -> ModelConfig:
+def _scale(values: Mapping[Coalition, np.ndarray], players: Sequence[str]) -> np.ndarray:
+    """Per-seed scale of the efficiency tolerance: max(1, largest |v_s(S)| over coalitions)."""
+    return np.maximum(
+        1.0, np.max([np.abs(np.asarray(values[c], dtype=float)) for c in coalitions(players)], axis=0)
+    )
+
+
+def coalition_config(
+    config: ModelConfig, coalition: Coalition, players: Sequence[str] = PLAYERS
+) -> ModelConfig:
     """The config with the players in `coalition` on and the others off (ADR-0096 pt 1); a player switched on
     must be on in `config` (its 'on' is the config's own value)."""
-    unknown = set(coalition) - set(PLAYERS)
+    unknown = (set(coalition) | set(players)) - set(PLAYERS)
     if unknown:
         raise ValueError(f"unknown players {sorted(unknown)}")
-    for p in CHANNEL_PLAYERS:
+    if not set(coalition) <= set(players):
+        raise ValueError("coalition holds a player outside `players`")
+    switched = [
+        p for p in CHANNEL_PLAYERS if p in players
+    ]  # channels that are not players keep the config value
+    for p in switched:
         if p in coalition and not getattr(config.channels, p):
             raise ValueError(f"player {p} is on in the coalition but off in the config")
-    channels = dataclasses.replace(config.channels, **{p: p in coalition for p in CHANNEL_PLAYERS})
+    channels = dataclasses.replace(config.channels, **{p: p in coalition for p in switched})
     credit = config.credit
-    if "ai_correlation" not in coalition:
+    if "ai_correlation" in players and "ai_correlation" not in coalition:
         credit = _without_correlation(credit)
     return dataclasses.replace(config, channels=channels, credit=credit)
 
@@ -104,7 +120,7 @@ def channel_game(
         raise ValueError("no seeds")
     game = {}
     for s in coalitions(players):
-        cfg = coalition_config(config, s)
+        cfg = coalition_config(config, s, players)
         shock = CreditShock.from_config(cfg)
         outs = [run(cfg, state, np.array(network, copy=True), shock, x).outcomes() for x in seeds]
         game[s] = {k: np.array([o[k] for o in outs], dtype=float) for k in COMPONENTS}
@@ -133,7 +149,7 @@ def channel_shapley(
     for o in OUTCOMES:
         phi[o] = shapley_values({c: v[o] for c, v in game.items()}, players)
         total[o] = game[full][o] - game[frozenset()][o]
-        err = np.abs(sum(phi[o].values()) - total[o]) / np.maximum(1.0, np.abs(game[full][o]))
+        err = np.abs(sum(phi[o].values()) - total[o]) / _scale({c: v[o] for c, v in game.items()}, players)
         worst = max(worst, float(np.max(err)))
     return ShapleyResult(phi=phi, total=total, game=game, efficiency_max_error=worst)
 
@@ -158,7 +174,11 @@ def summarize(
     total: dict[str, Any] = {}
     for o in OUTCOMES:
         tot = float(res.total[o].mean())
-        total[o] = {"mean": tot, "ci": _percentile_ci(res.total[o], resamples, BOOTSTRAP_SEED)}
+        total[o] = {
+            "mean": tot,
+            "ci": _percentile_ci(res.total[o], resamples, BOOTSTRAP_SEED),
+            "share": 1.0 if abs(tot) > eps else None,
+        }
         for k, p in enumerate(PLAYERS):
             x = res.phi[o][p]
             players[p][o] = {
