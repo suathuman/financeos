@@ -705,7 +705,7 @@
   (leave-one-out and add-one both about CHF 4.26-4.29 bn); clearing, fire sale and run do nothing; ai_correlation
   at theta 0.2 has a CI covering zero. Stress corner: fire sale alone does nothing (add-one null) and run alone adds
   about CHF 48-52 bn, but switching either off from the full model removes about CHF 273-281 bn (fire sale) or
-  325-333 bn (run): the loss is their interaction, and 15-19 failed banks go with it. AI-signal channel not ablated
+  325-333 bn (run): the loss is their interaction, and switching either off removes about 14-22 failed banks (means over seeds). AI-signal channel not ablated
   (off in the base); the EXT expectation of validation section 5 is not testable while EXT = 0.
 ## Next
 - Policies follow-up (ADR first, post hoc, labelled as chosen after `equilibrium_v1` / `policies_v1`): rows
