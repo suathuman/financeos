@@ -719,6 +719,12 @@ G163 and an add-on run wait on Suat; gate G3 waits on the freeze and G116; the e
   outsourcing controls, override analysis added; per-decision fields without a basis removed). Validator (JSON
   Schema 2020-12 with format checks + cross-field rules), field map (61 fields, 13 own) with a generated docs
   table, seeded synthetic generator (property-tested). Synthetic only; feeds no result; G101 open.
+- 2026-12-22 CS 2022-2023 diagnostic targets frozen (ADR-0101; branch `m5-cs2023-targets`): primary documents
+  read (FINMA lessons-learned report, PUK report, Federal Council report, SNB FSR 2023, CS AR 2022 / 4Q22 release,
+  SNB release); 22 quotes checked against their pages by script; targets on engine quantities (buffer, fire-sale
+  demand v_i). Stated before any run: at group level the inputs alone leave enough buffer for the March week, so
+  T2 is expected to miss; the documents place the shortfall at legal-entity level. No contagion target (G169);
+  no 2022 state yet (G168). Source PDFs kept outside git.
 ## Next
 - Policies follow-up (ADR first, post hoc, labelled as chosen after `equilibrium_v1` / `policies_v1`): rows
   where W can rise with adoption (P2 region in the engine), the concentration add-on (PD-bias channel), and a
@@ -839,6 +845,9 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-07 | Cloud: ADR-0060 floors + requirement view, `pd_pilot_v2` (ADR-0061; about 2.9 h of compute) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+- (2026-12-22, ADR-0101) The CS 2022-23 diagnostic, as frozen, is decided by arithmetic at group level: T1 holds
+  and T2 misses from the inputs alone. It tests the liquidity waterfall, not reproduction; a legal-entity state
+  (decision for Suat: inside G168's scope or not) is what would make it informative.
 19. `shapley_v1`: the AI-correlation player contributes well under 1% of systemic loss and its CI covers zero in
     every row, while run and fire sale (with unsourced corner values, G64, G65) carry nearly all of the stress
     loss through one interaction that Shapley splits equally. A referee will say the attribution shows the

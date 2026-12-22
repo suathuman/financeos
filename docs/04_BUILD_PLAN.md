@@ -65,7 +65,9 @@ Gate G3: main heatmap with equilibrium/optimum lines reproducible by one command
   schema 1.0 against the FINMA original (no risk-class scale in it; per-decision v0 fields dropped),
   `financeos.passport`, `docs/passport_finma_mapping.md`; synthetic only, feeds no result, G101 open)
 - [ ] RQ1 pipeline v0 on 10 annual reports with human review queue
-- [ ] CS 2023 diagnostic: targets + event window written and frozen BEFORE any fitting
+- [x] CS 2023 diagnostic: targets + event window written and frozen BEFORE any fitting (2026-12-22: ADR-0101,
+  `docs/cs2023_diagnostic_targets.md` + `facts.yaml` pinned by sha256; T2 expected to miss at group level, stated
+  before any run; G12 closed, G168 (2022 state), G169 (no contagion source))
 - [ ] Climate layer: one regional collateral scenario
 - [ ] Zurich Principles draft v0 (2 pages, voluntary, academic)
 

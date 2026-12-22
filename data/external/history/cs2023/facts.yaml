@@ -1,0 +1,145 @@
+# CS 2022-2023 diagnostic: documented observables (ADR-0101). Frozen with docs/cs2023_diagnostic_targets.md.
+# Every value is copied from a primary document with page and a short verbatim quote; quotes were checked by
+# script against the extracted text of the cited page (2026-12-22). Amounts in CHF bn. Where sources disagree,
+# both ends are kept as a range (low, high); nothing is resolved here. No derived number is typed: sums and
+# ratios are computed in code (financeos.history.cs2023, later). Pages are the numbers printed on the page
+# (not the PDF page index). The quote check is scripts/check_cs2023_quotes.py (needs the source PDFs, kept
+# outside git).
+sources:
+  FINMA23:
+    title: "FINMA, Lessons Learned from the CS Crisis"
+    date: 2023-12-19
+    url: "https://www.finma.ch/en/~/media/finma/dokumente/dokumentencenter/myfinma/finma-publikationen/cs-bericht/20231219-finma-bericht-cs.pdf"
+    sha256: 2c69d3c25c8f261f309f0fb85ff58c0455e19eb97e4808661b1d2938fb74a2e2
+  PUK24:
+    title: "Die Geschäftsführung der Bundesbehörden im Kontext der CS-Krise. Bericht der PUK vom 17. Dezember 2024 (BBl 2025 515)"
+    date: 2024-12-17
+    url: "https://www.fedlex.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2025/515/de/pdf-a/fedlex-data-admin-ch-eli-fga-2025-515-de-pdf-a.pdf"
+    sha256: 63e28edbe8b6d226a9724233db05040ef34311324db0d3b4eae00ab1867a99d2
+  FC24:
+    title: "Federal Council report on banking stability (English translation; German prevails)"
+    date: 2024-04-10
+    url: "https://www.newsd.admin.ch/newsd/message/attachments/87002.pdf"
+    sha256: a6cfeac749e7c172107568dadbd077174895678269f3bd2c58b3ac1fe879139d
+  SNBFSR23:
+    title: "SNB Financial Stability Report 2023"
+    date: 2023-06-22
+    url: "https://www.snb.ch/public/asset/en/www-snb-ch/publications/financial-stability-report/2023/stabrep_2023/publications0_en/stabrep_2023.en.pdf"
+    sha256: b195e73ee5494a51dfd7fa6fca62177a0c5dffad28ac03db6df66417f597ba58
+  CSER4Q22:
+    title: "Credit Suisse Earnings Release 4Q22 (Wayback Machine copy; original site redirects)"
+    date: 2023-02-09
+    url: "https://web.archive.org/web/20250308020228id_/https://www.credit-suisse.com/media/assets/corporate/docs/about-us/investor-relations/financial-disclosures/results/csg-earningsrelease-4q22.pdf"
+    sha256: 9fc2b3bbdbe661d13e3386655338e3cf63e0d1324a9262d78c12570387550cd5
+  CSAR22:
+    title: "Credit Suisse Annual Report 2022 (Wayback Machine copy; original site redirects)"
+    date: 2023-03-14
+    url: "https://web.archive.org/web/20250306004037id_/https://www.credit-suisse.com/media/assets/corporate/docs/about-us/investor-relations/financial-disclosures/financial-reports/csg-ar-2022-en.pdf"
+    sha256: 0ba7f25821abfcb23d368ac5c70fed4eec9f555f2f540929e99d2b52b82d7d05
+  SNBPR0319:
+    title: "SNB press release: substantial liquidity assistance to support UBS takeover of Credit Suisse"
+    date: 2023-03-19
+    url: "https://www.snb.ch/public/asset/en/www-snb-ch/publications/communication/press-releases/2023/pre_20230319_1/publications0_en/pre_20230319.en.pdf"
+    sha256: 9cc0ad3d58c2c575f03b6d71d8a85ad8e74801870db571b8515601eb69f93683
+
+window:
+  start: 2022-10-01
+  end: 2023-03-19
+  quote: {source: FINMA23, page: "39", text: "At 7.30 p.m. UBS and CS stated at a press conference together with representatives of the federal government, the SNB and FINMA that UBS was to take over CS."}
+
+observables:
+  deposits_end_q3_2022:
+    value: [370, 370]
+    source: FINMA23
+    page: "34"
+    quote: "The basis of client deposits at CS was approximately CHF 370 billion as at the end of the third quarter of 2022."
+  hqla_avg_q3_2022:
+    value: [227, 227]
+    source: FINMA23
+    page: "63"
+    quote: "CS held average HQLA of CHF 227 billion in the third quarter of 2022, despite these more difficult conditions, and CS had an LCR of 192%."
+  outflow_oct_2022:
+    value: [92, 100]
+    note: "FINMA about 92 for October. PUK 'over 100' shortly after 3 Oct has no exact window and is a lower bound, not a maximum: the high end 100 is that bound"
+    source: FINMA23
+    page: "63"
+    quote: "The outflows amounted to around CHF 92 billion, which corresponded roughly to the deposit outflows modelled by the LCR (CHF 91 billion)."
+    other: {source: PUK24, page: "16", quote: "Kurz darauf zogen Kundinnen und Kunden Einlagen im Wert von über 100 Milliarden Franken ab"}
+  outflow_q4_2022:
+    value: [138, 138]
+    source: CSER4Q22
+    page: "6"
+    quote: "customer deposits declined by CHF 138 billion in 4Q22."
+  outflow_daily_march_2023:
+    unit: "CHF bn per business day"
+    days:
+      2023-03-13: {value: [1.6, 1.6], source: FINMA23, page: "36"}
+      2023-03-14: {value: [2.7, 2.7], source: FINMA23, page: "36"}
+      2023-03-15: {value: [13.2, 13.2], source: FINMA23, page: "36"}
+      2023-03-16: {value: [14, 17.1], source: FINMA23, page: "37", note: "PUK p. 404: 14 to 17 depending on the source; FINMA about 17.1"}
+      2023-03-17: {value: [10.1, 10.1], source: FINMA23, page: "37"}
+    source: FINMA23
+    page: "36"
+    quote: "sharply accelerating deposit outflows (from CHF 1.6 billion on 13 March and CHF 2.7 billion on 14 March to CHF 13.2 billion on 15 March)"
+    quotes_16_17:
+      - {source: FINMA23, page: "37", quote: "On this day alone, the bank recorded further outflows of around CHF 17.1 billion, with an additional CHF 10.1 billion being withdrawn on Friday, 17 March 2023."}
+      - {source: PUK24, page: "404", quote: "Insgesamt betrugen die Abflüsse bei der CS am Donnerstag, 16. März 2023, je nach Quelle zwischen 14 und 17 Milliarden Schweizer Franken, rund die Hälfte davon bei der Schweizer Tochtergesellschaft"}
+  support_16_march:
+    value: [48, 48]
+    source: FINMA23
+    page: "37"
+    quote: "On 16 March 2023, the SNB provided CHF 38 billion in liquidity under ELA and CHF 10 billion via the liquidity-shortage financing facility (LSFF) (providing a total of CHF 48 billion)."
+  support_ela_plus_17_march:
+    value: [20, 20]
+    source: SNBFSR23
+    page: "25"
+    quote: "On 17 March, the SNB provides additional emergency liquidity assistance (ELA+) of CHF 20 billion."
+  support_effective_end_march:
+    note: "context only: includes the 20 March draws, after the window"
+    value: [168, 168]
+    source: FINMA23
+    page: "40"
+    quote: "By the end of March 2023, the bank had effectively received liquidity support from the SNB worth a total of CHF 168 billion."
+
+statements:
+  oct_absorbed:
+    note: "refers to the Q4 2022 total (CHF 138bn, most of it in October), per the sentence before it on the same page"
+    source: FINMA23
+    page: "34"
+    quote: "The increased liquidity buffer that had been put in place in 2020 in the wake of the Covid crisis was able to absorb this high level of withdrawals."
+  march_not_absorbed:
+    source: SNBFSR23
+    page: "39"
+    quote: "In mid-March 2023, Credit Suisse's liquidity levels were insufficient to cover the second episode of considerable and exceptionally rapid outflows, making central bank support necessary."
+  buffers_not_restored:
+    source: FINMA23
+    page: "64"
+    quote: "The bank was no longer able – by a long way – to restore the HQLA to the level prior to the wave of client outflows in Q4 2022."
+  insolvent_without_ela_plus:
+    source: FINMA23
+    page: "37"
+    quote: "Without this further support, CS would have become immediately insolvent by midday on Friday, 17 March 2023."
+  confidence_run:
+    source: FINMA23
+    page: "7"
+    quote: "the loss of confidence in the bank led to very rapid and widespread liquidity outflows, which were exacerbated by digital means of communication (digital bank run)"
+  march_spread_to_swiss_retail:
+    source: FINMA23
+    page: "64"
+    quote: "On this occasion, the funds were not withdrawn only by wealth management clients but now – and to a greater extent – by Swiss retail and corporate clients."
+  liquidity_requirements_met_q4_2022:
+    source: CSAR22
+    page: "67"
+    quote: "we fell below certain legal entity-level regulatory requirements, the core requirements of the liquidity coverage ratio (LCR) and the net stable funding ratio (NSFR) at the Group level were maintained at all times."
+  legal_entity_level:
+    source: SNBFSR23
+    page: "39"
+    quote: "At a legal entity level, the outflows during a ten business day period around the time the acquisition was announced were about as high as those assumed under the LCR for one month."
+  parent_bank_lcr:
+    source: PUK24
+    page: "364"
+    quote: "auch in der Mindestliquiditätsquote, die beim CS-Stammhaus am 14. März noch bei 131 % und am 15. März nur noch bei 108 % lag"
+  no_jump_after_downgrade:
+    source: FINMA23
+    page: "35"
+    quote: "Contrary to fears, however, there was no drastic increase in outflows of client funds after the announcement of the rating downgrade."

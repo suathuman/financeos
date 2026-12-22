@@ -84,3 +84,4 @@
 - [ADR-0098: Concentration capital add-on in the PD-bias channel](ADR-0098-concentration-addon.md)
 - [ADR-0099: Ablation suite as one-at-a-time differences of the channel game](ADR-0099-ablation-suite.md)
 - [ADR-0100: Decision Passport v1 mapped to the FINMA 08/2024 original](ADR-0100-decision-passport-v1.md)
+- [ADR-0101: CS 2022-2023 diagnostic targets and event window, frozen before fitting](ADR-0101-cs2023-targets-frozen.md)

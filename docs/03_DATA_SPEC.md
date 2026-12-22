@@ -16,7 +16,7 @@ source URL, retrieval date, file hash, unit, transformation, missingness, imputa
 | Annual reports, job ads, press, vendor case studies | AI provider/model mentions | RQ1 proxies (PC, DC) | Biased; label confidence |
 | FSO/BFS, SNB real-estate indices; Wüest Partner (licensed) | Regional house prices | Housing feedback | Prefer free sources; check licenses |
 | BAFU / MeteoSwiss hazard maps | Natural hazards by region | Climate layer | [VERIFY] |
-| Public CS 2023 record (SNB/FINMA reports, expert group, parliamentary inquiry report) | Event timeline, public balance-sheet data | Time Machine diagnostic | [VERIFY each document] |
+| Public CS 2023 record (SNB/FINMA reports, expert group, parliamentary inquiry report) | Event timeline, outflows, liquidity support | Time Machine diagnostic (ADR-0101) | Verified 2026-12-22: FINMA 19 Dec 2023, PUK 17 Dec 2024, Federal Council 10 Apr 2024, SNB FSR 2023, CS AR 2022 and 4Q22 release, SNB release 19 Mar 2023; URLs, sha256, pages and quotes in `data/external/history/cs2023/facts.yaml`; 2022 balance sheets not yet in the repository (G168) |
 
 ## 2. Bank sample (MVP 20-30)
 

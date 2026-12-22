@@ -30,6 +30,7 @@ nav:
       - 02_ARCHITECTURE.md
       - 03_DATA_SPEC.md
       - 05_VALIDATION_AND_EXPERIMENTS.md
+      - cs2023_diagnostic_targets.md
       - 06_PRODUCTS.md
       - passport_finma_mapping.md
   - Status:
