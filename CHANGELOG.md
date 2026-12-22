@@ -2,6 +2,11 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- CS 2022-2023 diagnostic targets frozen before any fitting (ADR-0101, validation section 6, closes G12):
+  event window, outflow inputs as ranges where sources disagree, targets T1/T2 on the engine's buffer and
+  fire-sale demand, T3 reported; the expected group-level miss of T2 and the mismatches stated before any run;
+  `data/external/history/cs2023/facts.yaml` (sources with URL, sha256, printed pages, short quotes);
+  `scripts/check_cs2023_quotes.py`; sha256 pins in `tests/test_cs2023_targets.py`. Gaps G168, G169.
 - Decision Passport v1 (ADR-0100): schema 1.0 rebuilt against the FINMA Guidance 08/2024 original (one AI
   application per record; institution-defined risk class, FinanceOS level 1-5 labelled own; fallback, training,
   outsourcing controls, override analysis added; per-decision v0 fields without a FINMA basis removed);

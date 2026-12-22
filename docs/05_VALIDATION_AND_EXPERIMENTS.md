@@ -48,6 +48,7 @@ Write targets first: event window, observable milestones (deposit outflow phases
 liquidity assistance dates) from public documents [VERIFY]. Model passes if it reproduces the agreed
 qualitative moments under a calibrated outflow shock; it is never "required to reproduce the crisis".
 Then run AI-adoption counterfactuals, labelled as counterfactual simulations.
+Frozen 2026-12-22 (ADR-0101): `docs/cs2023_diagnostic_targets.md`.
 
 ## 7. Pre-registration
 `docs/preregistration.md`: hypotheses P1-P4/H1-H4, decision rules, grid, outcome definitions,
