@@ -37,6 +37,10 @@ Results in `docs/results/g99_size_v1/`.
 ## 5. Ablations (answer "what drives the result?")
 Turn off one at a time: AI correlation (rho = 0), housing, fire sale, clearing, run, AI-signal channel.
 Expectation to test (not assume): EXT shrinks toward 0 when convex channels (fire sale, clearing) are off.
+Implemented as differences of the channel game (spec 8.3 "Ablations", ADR-0099, run `ablation_v1`): leave-one-out
+and add-one per channel next to the Shapley value. The AI-signal channel is off in the base and is not ablated
+(its effect is the unsourced sweep `pilot_ai_unsourced`); the EXT expectation is not testable while EXT = 0
+(`equilibrium_v1`, ADR-0095).
 
 ## 6. Historical diagnostic (CS 2023)
 Write targets first: event window, observable milestones (deposit outflow phases, share-price path,

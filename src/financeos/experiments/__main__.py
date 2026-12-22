@@ -589,6 +589,36 @@ def cmd_shapley(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ablation(args: argparse.Namespace) -> int:
+    """Leave-one-out and add-one channel ablations (ADR-0099) -> results/<run_id>/; `archive` commits it."""
+    from financeos.experiments import ablation as AB
+
+    started, git = _now(), git_hash()
+    path = Path(args.config).resolve()
+    arun = AB.load(path)
+    run = arun.run
+    blocks = load_registry()
+    check_seeds(run.role, list(run.seed_range), blocks)
+    for k in range(len(AB.SH.PLAYERS)):
+        for j in range(len(AB.SH.ABLATIONS)):
+            check_bootstrap_seed(AB.SH.BOOTSTRAP_SEED + AB.SH.ABLATION_SEED_OFFSET + 10 * k + j, blocks)
+    if not (arun.reference / "coalitions.csv").is_file():
+        print(f"reference run {arun.reference} has no coalitions.csv", file=sys.stderr)
+        return 2
+    out_dir = Path(args.out or X.RESULTS_DIR) / run.run_id
+    if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
+        print(f"{out_dir} exists; use --force to overwrite", file=sys.stderr)
+        return 2
+    n_coal = len(AB.SH.ablation_coalitions(AB.SH.PLAYERS))
+    print(f"{run.run_id}: {len(run.rows)} rows x {run.seeds} seeds x {n_coal} coalitions", flush=True)
+    t0 = __import__("time").perf_counter()
+    results, hashes, nets = AB.execute(path, args.workers)
+    wall = __import__("time").perf_counter() - t0
+    AB.write(out_dir, path, results, hashes, nets, git, started, wall, args.workers)
+    print(f"wrote {_rel(out_dir)} ({wall:.0f} s)")
+    return 0
+
+
 def cmd_policies(args: argparse.Namespace) -> int:
     """Policy contrasts against no policy (ADR-0097) -> results/<run_id>/; `archive` commits it."""
     from financeos.experiments import policies as POX
@@ -654,6 +684,11 @@ def main(argv: list[str] | None = None) -> int:
     pol.add_argument("--workers", type=int, default=default_workers())
     pol.add_argument("--force", action="store_true")
     pol.add_argument("--out", default=None, help="results root (default results/)")
+    abl = sub.add_parser("ablation")
+    abl.add_argument("config")
+    abl.add_argument("--workers", type=int, default=default_workers())
+    abl.add_argument("--force", action="store_true")
+    abl.add_argument("--out", default=None, help="results root (default results/)")
     shp = sub.add_parser("shapley")
     shp.add_argument("config")
     shp.add_argument("--workers", type=int, default=default_workers())
@@ -670,6 +705,7 @@ def main(argv: list[str] | None = None) -> int:
         "pd-pilot": cmd_pd_pilot,
         "equilibrium": cmd_equilibrium,
         "shapley": cmd_shapley,
+        "ablation": cmd_ablation,
         "policies": cmd_policies,
     }
     return int(fn[a.cmd](a))

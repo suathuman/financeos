@@ -794,6 +794,10 @@ config with the players in S on and the others off; everything else is the confi
 - **Output.** phi and shares per row, network and player; the full table of the 2^5 coalition values (L_sys,
   its components direct_credit_loss, mtm_loss, L_deadweight, and F_n) as a band over networks, because an equal
   split hides which interaction carries the loss. Aggregates only (Hard Rule 6, G52).
+- **Ablations (ADR-0099).** Per player k and seed: leave-one-out LOO_k(s) = v_s(P) - v_s(P \ {k}) and add-one
+  ADD_k(s) = v_s({k}) - v_s(empty), the marginals of k at the full and the empty coalition, same outcomes,
+  bootstrap and band as phi; a difference that is 0 on every seed is flagged null by identity. Only the 12
+  coalitions they need are run. Intervals are per comparison and descriptive.
 
 ## 9. Hypotheses (pre-registered before the confirmatory run)
 
