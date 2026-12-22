@@ -6,6 +6,9 @@ All notable changes. Semantic versioning. Dates in ISO format.
   adopters, in the PD-bias capital views; lowers the uncovered requirement and, in the capital-response rows,
   raises k x addon x RWA^rep of equity; never a failure or run input. c = 0 and the main view leave every loss
   outcome bit for bit unchanged (tested). Gap G166 (no source for c).
+- Ablation suite (ADR-0099, spec 8.3): leave-one-out and add-one per channel from the channel game with seed CIs
+  and null flags; run command `python -m financeos.experiments ablation`; exploratory run `ablation_v1`
+  (shapley_v1 rows and seeds; every coalition mean checked against the archived run).
 - Demo (ADR-0091 pt 8): equilibrium and Shapley screens on the static page and the dashboard (planner's curve,
   Shapley forest, 32-coalition dot plot, readings formatted from `docs/results/equilibrium_v1` and `shapley_v1`);
   provenance of runs without a run count shows networks x seeds.
