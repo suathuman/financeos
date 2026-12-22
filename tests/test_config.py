@@ -21,7 +21,7 @@ CONFIG_DIR = ROOT / "experiments" / "configs"
 # Equilibrium and Shapley run files (ADR-0095, ADR-0096: a `base` model config plus `rows`) are not model
 # configs; tests/test_experiments_equilibrium.py and test_experiments_shapley.py load and check them.
 EQUILIBRIUM_RUNS = sorted([*CONFIG_DIR.glob("equilibrium_*.yaml"), *CONFIG_DIR.glob("shapley_*.yaml"),
-                           *CONFIG_DIR.glob("policies_*.yaml")])
+                           *CONFIG_DIR.glob("policies_*.yaml"), *CONFIG_DIR.glob("ablation_*.yaml")])
 ALL_CONFIGS = sorted(set(CONFIG_DIR.glob("*.yaml")) - set(EQUILIBRIUM_RUNS))
 
 

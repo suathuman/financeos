@@ -113,13 +113,15 @@ def channel_game(
     network: Any,
     seeds: Iterable[int],
     players: Sequence[str] = PLAYERS,
+    only: Iterable[Coalition] | None = None,
 ) -> dict[Coalition, dict[str, np.ndarray]]:
-    """Per-seed COMPONENTS of every coalition on one network (common random numbers)."""
+    """Per-seed COMPONENTS of every coalition (or of the coalitions in `only`) on one network (common random
+    numbers: a coalition's values do not depend on which other coalitions are run)."""
     seeds = tuple(seeds)
     if not seeds:
         raise ValueError("no seeds")
     game = {}
-    for s in coalitions(players):
+    for s in coalitions(players) if only is None else list(dict.fromkeys(only)):
         cfg = coalition_config(config, s, players)
         shock = CreditShock.from_config(cfg)
         outs = [run(cfg, state, np.array(network, copy=True), shock, x).outcomes() for x in seeds]
@@ -196,3 +198,66 @@ def summarize(
         "coalitions": table,
         "efficiency_max_error": res.efficiency_max_error,
     }
+
+
+# --- ablations (spec 8.3 "Ablations", ADR-0099) ------------------------------------------------------------
+
+ABLATIONS = ("loo", "add")  # leave-one-out at the full coalition, add-one at the empty coalition
+ABLATION_SEED_OFFSET = 100  # bootstrap seeds BOOTSTRAP_SEED + 100 + 10 k + j: apart from phi's (+1 + k)
+
+
+def ablation_coalitions(players: Sequence[str] = PLAYERS) -> list[Coalition]:
+    """The 2 + 2n coalitions the ablations need: empty, full, each singleton and each complement."""
+    full = frozenset(players)
+    out = [frozenset(), full, *(frozenset({p}) for p in players), *(full - {p} for p in players)]
+    return list(dict.fromkeys(out))
+
+
+def ablations(
+    game: Mapping[Coalition, Mapping[str, np.ndarray]], players: Sequence[str] = PLAYERS
+) -> dict[str, dict[str, dict[str, np.ndarray]]]:
+    """outcome -> 'loo' / 'add' -> player -> per-seed difference: LOO_k = v(P) - v(P minus k),
+    ADD_k = v({k}) - v(empty)."""
+    need = ablation_coalitions(players)
+    missing = [label(c) for c in need if c not in game]
+    if missing:
+        raise ValueError(f"coalitions missing from the game: {missing}")
+    full, empty = frozenset(players), frozenset[str]()
+    out: dict[str, dict[str, dict[str, np.ndarray]]] = {}
+    for o in OUTCOMES:
+        out[o] = {
+            "loo": {p: np.asarray(game[full][o]) - np.asarray(game[full - {p}][o]) for p in players},
+            "add": {p: np.asarray(game[frozenset({p})][o]) - np.asarray(game[empty][o]) for p in players},
+        }
+        for kind in ABLATIONS:
+            for p, x in out[o][kind].items():
+                if not np.all(np.isfinite(x)):
+                    raise ValueError(f"non-finite ablation {kind} {p} {o}")
+    return out
+
+
+def summarize_ablations(
+    config: ModelConfig,
+    state: SystemState,
+    network: Any,
+    seeds: Iterable[int],
+    *,
+    resamples: int = RESAMPLES,
+) -> dict[str, Any]:
+    """LOO and ADD per player and outcome with 95% percentile-bootstrap CIs over seeds and the null-identity
+    flag (0 on every seed); the 12-coalition table of component means. Aggregates only."""
+    game = channel_game(config, state, network, seeds, only=ablation_coalitions(PLAYERS))
+    ab = ablations(game, PLAYERS)
+    res: dict[str, dict[str, dict[str, Any]]] = {p: {kind: {} for kind in ABLATIONS} for p in PLAYERS}
+    for o in OUTCOMES:
+        for k, p in enumerate(PLAYERS):
+            for j, kind in enumerate(ABLATIONS):
+                x = ab[o][kind][p]
+                seed = BOOTSTRAP_SEED + ABLATION_SEED_OFFSET + 10 * k + j
+                res[p][kind][o] = {
+                    "mean": float(x.mean()),
+                    "ci": _percentile_ci(x, resamples, seed),
+                    "null_identity": bool(np.all(x == 0.0)),
+                }
+    table = [{"coalition": label(c), **{k: float(v[k].mean()) for k in COMPONENTS}} for c, v in game.items()]
+    return {"ablations": res, "coalitions": table}
