@@ -116,7 +116,7 @@ def test_capital_response_raises_k_times_the_buffer(seed, n, run_seed, response,
     adopt_b = np.asarray(vb.adopter, bool) & np.asarray(s.is_bank)  # same assignment (credit layer unchanged)
     need = np.where(adopt_b, k * c * _pc(s, b) * np.nan_to_num(np.asarray(vb.rwa_rep)), 0.0)
     room = np.asarray(s.other_liabilities) - np.asarray(vb.equity_change)
-    if np.any(np.asarray(s.is_bank) & (need > room)):
+    if np.any(adopt_b & (need > 0) & (need > room)):
         with pytest.raises(EngineConfigError, match="ADR-0098 pt 4"):
             _run(cfg, s, run_seed, cov)  # refused only when the bound can bind; then nothing to compare
         return
@@ -141,6 +141,18 @@ def test_alpha_zero_no_addon_and_rho_irrelevant(seed, n, run_seed, rho1, rho2):
     a = _run(_cfg(s, "constant_ratio", 0.05, alpha=0.0, rho_A=rho1), s, run_seed, cov)
     b = _run(_cfg(s, "constant_ratio", 0.05, alpha=0.0, rho_A=rho2), s, run_seed, cov)
     assert not np.any(np.asarray(a.pd_bias.views.addon)[s.is_bank])
+    assert _eq(_all_outputs(a), _all_outputs(b))
+
+
+@invariant
+@settings(max_examples=10, deadline=None)
+@given(**STATE, response=st.sampled_from(RESPONSES), c=st.floats(0.001, 0.2))
+def test_alpha_zero_with_addon_equals_no_policy(seed, n, run_seed, response, c):
+    """alpha = 0: no adopter, no add-on, no refusal: the run is the no-policy run bit for bit."""
+    s = random_state(seed, n, k=2, n_rest=1)
+    cov = coverage(s, seed, full=True)
+    a = _run(_cfg(s, response, c, alpha=0.0), s, run_seed, cov)
+    b = _run(_cfg(s, response, None, alpha=0.0), s, run_seed, cov)
     assert _eq(_all_outputs(a), _all_outputs(b))
 
 
@@ -203,3 +215,20 @@ def test_local_pc_equals_the_index_module(seed, n, providers):
     provider = np.r_[rng.integers(-1, providers, n), -1]
     want = provider_concentration(assets, bank, provider, providers).value
     assert provider_hhi(assets, bank, provider, providers) == pytest.approx(want, rel=1e-12)
+
+
+def test_pc_along_the_by_size_path_on_the_2025_sample():
+    """The PC values quoted in ADR-0098 pt 1 (k largest banks adopt one provider, the rest in-house)."""
+    from financeos.credit.pdbias import provider_hhi
+    from financeos.showcase.sources import bank_overview
+
+    assets = bank_overview()["total_assets"].to_numpy(dtype=float)
+    order = np.argsort(-assets, kind="stable")
+    bank = np.ones(assets.size, bool)
+    got = {}
+    for k in (1, 4, 8, assets.size):
+        provider = np.full(assets.size, -1)
+        provider[order[:k]] = 0
+        got[k] = round(provider_hhi(assets, bank, provider, 1), 3)
+    assert assets.size == 30
+    assert got == {1: 0.126, 4: 0.378, 8: 0.549, 30: 1.0}

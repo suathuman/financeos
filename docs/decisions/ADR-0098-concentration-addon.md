@@ -22,7 +22,8 @@ run: which PC, which RWA the buffer applies to, how the `partial_ratio` row trea
    cap in ADR-0097 pt 2). Units: decimal of RWA (0.01 = one percentage point of CET1).
    PC does not vanish without sharing: each in-house bank is its own source (8.2), so even a lone adopter
    carries c x PC > 0. On the 2025 sample (asset shares, by-size adoption path) PC is 0.126 with one adopter,
-   0.378 with 4, 0.549 with 8 and 1.0 with all 30 (computed from the committed bank overview, 2026-12-22). The
+   0.378 with 4, 0.549 with 8 and 1.0 with all 30 (computed from the committed bank overview; reproduced by
+   `tests/test_concentration_addon.py::test_pc_along_the_by_size_path_on_the_2025_sample`). The
    spec fixes c x PC; this property is labelled here, not changed: the add-on prices concentration of the
    whole sample, not the adopters' sharing alone.
 2. **Base of the buffer: the reported regulatory RWA after the floors**, RWA^rep_i (the supervisor sets the
@@ -38,8 +39,10 @@ run: which PC, which RWA the buffer applies to, how the `partial_ratio` row trea
    moved from other liabilities exactly as that response is (total assets and every asset line unchanged,
    spec 2.2 [ASSUMPTION]). Same speed k for both parts: one adjustment rule, not two. Under `capital_response:
    none` (main) the add-on changes no balance sheet: only the coverage diagnostic moves, so every loss outcome
-   is bit for bit the no-add-on run (tested). Bound: if k x B_i plus the existing response exceeds bank i's
-   other liabilities, there is nothing to swap and the run is refused (`EngineConfigError`), never clipped.
+   is bit for bit the no-add-on run (tested). Bound: if k x B_i plus the existing response exceeds the other
+   liabilities of a bank carrying an add-on, there is nothing to swap and the run is refused
+   (`EngineConfigError`), never clipped. The bound applies only to banks with addon_i > 0: the no-add-on response
+   is unchanged by this ADR (its own missing bound is G167; no case on the 2025 sample).
 5. **Never a failure or run input.** The solvency rule stays f_E on net worth and the run trigger stays as in
    5.4; the requirement view (2.2.5a) keeps the bank's own r_i (the add-on is not added to it, so the
    requirement-view diagnostics are those of the no-add-on run except through equity) [ASSUMPTION].
