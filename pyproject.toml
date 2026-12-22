@@ -17,7 +17,7 @@ classifiers = [
   "Topic :: Office/Business :: Financial",
 ]
 license = { text = "Apache-2.0" }
-dependencies = ["numpy>=1.26", "scipy>=1.11", "pandas>=2.1", "pyyaml>=6"]
+dependencies = ["numpy>=1.26", "scipy>=1.11", "pandas>=2.1", "pyyaml>=6", "jsonschema>=4.18"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "hypothesis>=6", "ruff>=0.5", "mypy>=1.10"]
@@ -41,6 +41,7 @@ packages = ["src/financeos"]
 [tool.hatch.build.targets.wheel.force-include]
 "experiments/configs" = "financeos/_bundle/experiments/configs"
 "experiments/seed_registry.yaml" = "financeos/_bundle/experiments/seed_registry.yaml"
+"schemas" = "financeos/_bundle/schemas"
 "data/external/banks" = "financeos/_bundle/data/external/banks"
 "data/external/snb/2026-10-03" = "financeos/_bundle/data/external/snb/2026-10-03"
 "DATA_NOTICE.md" = "financeos/_bundle/DATA_NOTICE.md"
@@ -51,6 +52,7 @@ only-include = [
   "src/financeos",
   "experiments/configs",
   "experiments/seed_registry.yaml",
+  "schemas",
   "data/external/banks",
   "data/external/snb/2026-10-03",
   "DATA_NOTICE.md",

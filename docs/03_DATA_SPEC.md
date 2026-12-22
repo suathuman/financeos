@@ -12,7 +12,7 @@ source URL, retrieval date, file hash, unit, transformation, missingness, imputa
 | SNB Financial Stability Report 2026 (2 Jul 2026) | Stress scenarios, mortgage/real-estate vulnerabilities | Shock calibration | Verified exists |
 | Bank annual reports + Pillar 3 (KM1, LIQ1, CR4) | The ONLY per-bank source for CET1, RWA, HQLA/LCR, NSFR, mortgages, due from/to banks, deposits | Bank table | Per bank, 31.12.2025, extraction rules ADR-0010 |
 | FINMA AI survey (24 Apr 2025) | Adoption shares, GenAI share, external providers | alpha prior, context | Verified |
-| FINMA guidance 08/2024 | AI governance expectations | Passport mapping | Verified (secondary summary; read original) |
+| FINMA guidance 08/2024 | AI governance observations (no risk-class scale) | Passport mapping (ADR-0100) | Verified: original EN PDF read 2026-12-22, sha256 d54ff306...c3dd97 (`financeos.passport.mapping.SOURCE`) |
 | Annual reports, job ads, press, vendor case studies | AI provider/model mentions | RQ1 proxies (PC, DC) | Biased; label confidence |
 | FSO/BFS, SNB real-estate indices; Wüest Partner (licensed) | Regional house prices | Housing feedback | Prefer free sources; check licenses |
 | BAFU / MeteoSwiss hazard maps | Natural hazards by region | Climate layer | [VERIFY] |

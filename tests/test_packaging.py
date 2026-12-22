@@ -17,6 +17,7 @@ BUNDLED = {  # repository path -> must be in the wheel under financeos/_bundle/
     "experiments/configs/base.yaml",
     "experiments/configs/theory/two_bank.yaml",
     "experiments/seed_registry.yaml",
+    "schemas/decision_passport.schema.json",
     "data/external/banks/snb_list_2025.yaml",
     "data/external/snb/2026-10-03/provenance.json",
     "data/external/snb/2026-10-03/verzbankenkonzern.en.xlsx",

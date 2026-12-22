@@ -44,7 +44,7 @@ One economic engine, many interfaces:
 | 2 | Financial Dependency Graph | Banks, interbank exposures, providers, data sources | CORE |
 | 3 | Systemic AI Risk Engine | Credit decisions, clearing, fire sales, housing, AI-signal feedback | CORE |
 | 4 | Counterfactual Simulator | Adoption/policy worlds, private vs social optimum, attribution | CORE |
-| 1 | AI Decision Passport | Metadata schema mapped 1:1 to FINMA 08/2024 expectations | Extension A |
+| 1 | AI Decision Passport | Metadata schema for one AI application, each field mapped to a FINMA 08/2024 section or marked own (`docs/passport_finma_mapping.md`) | Extension A |
 | 7 | Regulatory Sandbox | Policy rules -> engine parameters | Extension A |
 | 8 | Finance Flight Simulator | Teaching game on the engine | Extension B |
 | 9 | Research API | `pip install financeos` + documented API | Extension B |

@@ -31,6 +31,7 @@ nav:
       - 03_DATA_SPEC.md
       - 05_VALIDATION_AND_EXPERIMENTS.md
       - 06_PRODUCTS.md
+      - passport_finma_mapping.md
   - Status:
       - STATUS.md
       - GAP_REGISTER.md

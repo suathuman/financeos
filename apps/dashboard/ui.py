@@ -434,7 +434,9 @@ def shapley_tab() -> None:
         st.markdown(S.interaction_reading(coal, row))
     ab = S.ablation_band()
     chart(F.ablation_dots(ab, band, row))
-    st.markdown("**One channel at a time.** " + S.ablation_reading(ab, row))
+    st.markdown("**One channel at a time, systemic loss.** " + S.ablation_reading(ab, row))
+    if outcome != "L_sys":
+        note("The ablation chart and its reading show systemic loss whatever the outcome chosen above.")
     if row.startswith("corner"):
         caveat(
             "Label: the stress-corner magnitudes rest on fire-sale and run parameters without a source yet "
