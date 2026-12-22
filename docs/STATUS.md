@@ -1,6 +1,7 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-12-21 · **Milestone:** M4; engine equilibrium `equilibrium_v1` (ADR-0095); channel Shapley `shapley_v1` (ADR-0096); demo v0 built (ADR-0091); PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-12-22 · **Milestone:** M5 started (Decision Passport v1, ADR-0100) while M4 stays open (Policies box: reference portfolio
+G163 and an add-on run wait on Suat; gate G3 waits on the freeze and G116; the end-of-milestone audit loop is owed); M4; engine equilibrium `equilibrium_v1` (ADR-0095); channel Shapley `shapley_v1` (ADR-0096); demo v0 built (ADR-0091); PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
@@ -711,6 +712,13 @@
   about CHF 48-52 bn, but switching either off from the full model removes about CHF 273-281 bn (fire sale) or
   325-333 bn (run): the loss is their interaction, and switching either off removes about 14-22 failed banks (means over seeds). AI-signal channel not ablated
   (off in the base); the EXT expectation of validation section 5 is not testable while EXT = 0.
+- 2026-12-22 Decision Passport v1 (ADR-0100; branch `m5-passport`; first M5 task): FINMA Guidance 08/2024 read in
+  the original (7 pp., sha256 in `financeos.passport.mapping.SOURCE`). It sets no risk-class scale (fn 5: criteria
+  defined by the institutions) and works per AI application, so the M0 draft's "1:1" claim and its FINMA-labelled
+  1-5 class were wrong; schema 1.0 rebuilt (institution class + labelled own `financeos_level`; fallback, training,
+  outsourcing controls, override analysis added; per-decision fields without a basis removed). Validator (JSON
+  Schema 2020-12 with format checks + cross-field rules), field map (61 fields, 13 own) with a generated docs
+  table, seeded synthetic generator (property-tested). Synthetic only; feeds no result; G101 open.
 ## Next
 - Policies follow-up (ADR first, post hoc, labelled as chosen after `equilibrium_v1` / `policies_v1`): rows
   where W can rise with adoption (P2 region in the engine), the concentration add-on (PD-bias channel), and a

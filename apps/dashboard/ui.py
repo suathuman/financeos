@@ -434,7 +434,9 @@ def shapley_tab() -> None:
         st.markdown(S.interaction_reading(coal, row))
     ab = S.ablation_band()
     chart(F.ablation_dots(ab, band, row))
-    st.markdown("**One channel at a time.** " + S.ablation_reading(ab, row))
+    st.markdown("**One channel at a time, systemic loss.** " + S.ablation_reading(ab, row))
+    if outcome != "L_sys":
+        note("The ablation chart and its reading show systemic loss whatever the outcome chosen above.")
     if row.startswith("corner"):
         caveat(
             "Label: the stress-corner magnitudes rest on fire-sale and run parameters without a source yet "
@@ -473,8 +475,8 @@ def reproducibility() -> None:
     note(
         "Shown so nobody mistakes them for results: policies in rows with a P2 region (if the engine has "
         "one), a run of the capital "
-        "add-on, the 2023 counterfactual 'Time Machine', the AI Decision "
-        "Passport, the "
+        "add-on, the 2023 counterfactual 'Time Machine', a Decision Passport screen (the schema, "
+        "validator and FINMA field map are built: `docs/passport_finma_mapping.md`), the "
         "Flight Simulator teaching game. Open research questions sized as theses: "
         "`docs/research/OPEN_QUESTIONS.md`."
     )

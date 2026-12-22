@@ -94,6 +94,9 @@ def test_results_equilibrium_and_shapley_controls() -> None:
             _run(at.selectbox[n - 2].set_value(row))
             _run(at.selectbox[n - 1].set_value(o))
             _ok(at)
+            text = " ".join(str(e.value) for e in (*at.markdown, *at.caption))
+            assert "One channel at a time, systemic loss." in text
+            assert ("whatever the outcome chosen above" in text) == (o == "F_n")
     assert sh.label == "Scenario" and out.label == "Outcome"
 
 

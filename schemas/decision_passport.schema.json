@@ -1,39 +1,190 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "financeos/decision_passport.schema.json",
-  "title": "AI Decision Passport (synthetic in MVP; no personal data)",
+  "title": "AI Decision Passport v1 (one AI application of one institution; synthetic in the MVP; no personal data)",
+  "description": "Field-to-source map: financeos.passport.mapping (ADR-0100). FINMA Guidance 08/2024 describes supervisory observations and what FINMA assessed; it is not a requirement list, and a filled passport says nothing about compliance.",
   "type": "object",
-  "required": ["decision_id", "ai_id", "timestamp", "decision_type", "risk_class", "provider", "model_family"],
-  "properties": {
-    "decision_id": {"type": "string"},
-    "ai_id": {"type": "string", "description": "FINMA 08/2024: central AI inventory"},
-    "model_id": {"type": "string"},
-    "model_version": {"type": "string"},
-    "timestamp": {"type": "string", "format": "date-time"},
-    "decision_type": {"enum": ["mortgage_credit", "corporate_credit", "consumer_credit", "pricing", "limit", "liquidity", "other"]},
-    "risk_class": {"type": "integer", "minimum": 1, "maximum": 5, "description": "FINMA: risk classification; mirrors Zurich Principles levels"},
-    "owner_unit": {"type": "string", "description": "FINMA: clear responsibilities"},
-    "accountable_role": {"type": "string"},
-    "data_sources": {"type": "array", "items": {"type": "string"}, "description": "FINMA: data quality; feeds DC"},
-    "data_version": {"type": "string"},
-    "data_quality_checks": {"type": "array", "items": {"type": "string"}},
-    "validation_date": {"type": "string", "format": "date", "description": "FINMA: testing and monitoring"},
-    "performance_metrics": {"type": "object", "properties": {"auc": {"type": "number"}, "gini": {"type": "number"}}, "description": "feeds sigma estimate"},
-    "drift_monitor": {"type": "boolean"},
-    "model_card_ref": {"type": "string", "description": "FINMA: documentation"},
-    "explainability_method": {"type": "string", "description": "FINMA: explainability"},
-    "explainability_score": {"type": "number"},
-    "independent_review_date": {"type": "string", "format": "date", "description": "FINMA: independent review"},
-    "provider": {"type": "string", "description": "FINMA: dependence on model providers; feeds PC and rho intervals"},
-    "model_family": {"type": "string"},
-    "cloud_provider": {"type": "string"},
-    "hardware_dependency": {"type": "string"},
-    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
-    "uncertainty": {"type": "number", "minimum": 0},
-    "human_override": {"type": "boolean"},
-    "human_override_rate": {"type": "number", "minimum": 0, "maximum": 1},
-    "bias_metrics": {"type": "object"},
-    "regulatory_constraints": {"type": "array", "items": {"type": "string"}}
+  "required": ["schema_version", "synthetic", "passport_id", "institution_id", "application", "risk_classification", "responsibilities", "providers", "data", "testing", "monitoring", "documentation", "fallback", "explainability", "independent_review", "training"],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},
+    "text": {"type": "string", "minLength": 1, "maxLength": 500},
+    "unit": {"type": "number", "minimum": 0, "maximum": 1}
   },
-  "additionalProperties": false
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "synthetic": {"type": "boolean", "description": "true for generated records; synthetic ids start with SYN-"},
+    "passport_id": {"$ref": "#/$defs/id"},
+    "institution_id": {"$ref": "#/$defs/id", "description": "an identifier, never a name"},
+    "application": {
+      "type": "object",
+      "required": ["ai_id", "purpose", "use_area", "in_production", "externally_purchased", "uses_generative_ai"],
+      "additionalProperties": false,
+      "properties": {
+        "ai_id": {"$ref": "#/$defs/id", "description": "entry in the institution's AI inventory"},
+        "purpose": {"$ref": "#/$defs/text"},
+        "use_area": {"enum": ["mortgage_credit", "corporate_credit", "consumer_credit", "pricing", "limit", "liquidity", "compliance", "other"]},
+        "in_production": {"type": "boolean"},
+        "externally_purchased": {"type": "boolean"},
+        "uses_generative_ai": {"type": "boolean"},
+        "ai_definition_ref": {"$ref": "#/$defs/text", "description": "the definition of AI the inventory uses"}
+      }
+    },
+    "materiality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "impact_factors": {"type": "array", "uniqueItems": true, "items": {"enum": ["regulatory_compliance", "financial_impact", "legal_reputational", "product_relevance", "clients_affected", "retail_clients", "client_importance", "error_consequences"]}},
+        "probability_factors": {"type": "array", "uniqueItems": true, "items": {"enum": ["complexity", "data_type_amount", "process_weakness", "autonomy_integration", "dynamics", "model_linkage", "attack_failure_potential"]}}
+      }
+    },
+    "risk_classification": {
+      "type": "object",
+      "required": ["institution_class", "criteria_ref", "justification"],
+      "additionalProperties": false,
+      "properties": {
+        "institution_class": {"$ref": "#/$defs/text", "description": "the class on the institution's own scale; FINMA sets no scale"},
+        "criteria_ref": {"$ref": "#/$defs/text"},
+        "justification": {"$ref": "#/$defs/text"},
+        "last_review": {"type": "string", "format": "date"},
+        "financeos_level": {"type": "integer", "minimum": 1, "maximum": 5, "description": "FinanceOS's own measurement level (Zurich Principles draft), not a FINMA class"}
+      }
+    },
+    "responsibilities": {
+      "type": "object",
+      "required": ["owner_unit", "accountable_role"],
+      "additionalProperties": false,
+      "properties": {
+        "owner_unit": {"$ref": "#/$defs/text"},
+        "accountable_role": {"$ref": "#/$defs/text", "description": "a role, never a person"},
+        "development_role": {"$ref": "#/$defs/text"},
+        "monitoring_role": {"$ref": "#/$defs/text"}
+      }
+    },
+    "providers": {
+      "type": "object",
+      "required": ["model_provider", "model_family", "outsourced"],
+      "additionalProperties": false,
+      "properties": {
+        "model_provider": {"$ref": "#/$defs/id", "description": "intended input to provider concentration PC"},
+        "model_family": {"$ref": "#/$defs/id"},
+        "cloud_provider": {"$ref": "#/$defs/id"},
+        "hardware_dependency": {"$ref": "#/$defs/id"},
+        "outsourced": {"type": "boolean"},
+        "outsourcing_controls": {"type": "array", "uniqueItems": true, "items": {"enum": ["additional_tests", "additional_controls", "contractual_responsibility_liability", "provider_skills_checked"]}}
+      }
+    },
+    "data": {
+      "type": "object",
+      "required": ["sources", "quality_requirements_defined", "quality_checks"],
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["source_id", "origin", "structured"], "additionalProperties": false,
+            "properties": {
+              "source_id": {"$ref": "#/$defs/id", "description": "intended input to data concentration DC (G101)"},
+              "origin": {"enum": ["internal", "external", "purchased_unknown"]},
+              "structured": {"type": "boolean"}
+            }
+          }
+        },
+        "quality_requirements_defined": {"type": "boolean"},
+        "quality_checks": {"type": "array", "uniqueItems": true, "items": {"enum": ["completeness", "correctness", "integrity", "appropriateness", "relevance", "bias", "stability", "representativeness", "timeliness"]}},
+        "data_version": {"$ref": "#/$defs/text"}
+      }
+    },
+    "testing": {
+      "type": "object",
+      "required": ["tests", "indicators"],
+      "additionalProperties": false,
+      "properties": {
+        "tests": {"type": "array", "uniqueItems": true, "items": {"enum": ["backtesting", "out_of_sample", "sensitivity", "stress", "adversarial", "benchmark_model", "repeatability", "bias"]}},
+        "indicators": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["name", "defined_in_advance"], "additionalProperties": false,
+            "properties": {
+              "name": {"$ref": "#/$defs/id"},
+              "defined_in_advance": {"type": "boolean"},
+              "threshold": {"type": "number"},
+              "value": {"type": "number"}
+            }
+          }
+        },
+        "last_validation": {"type": "string", "format": "date"}
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "required": ["output_thresholds", "drift_monitoring", "override_analysis", "exception_handling"],
+      "additionalProperties": false,
+      "properties": {
+        "output_thresholds": {"type": "boolean"},
+        "drift_monitoring": {"type": "boolean"},
+        "override_analysis": {"type": "boolean"},
+        "override_rate": {"$ref": "#/$defs/unit", "description": "share of outputs ignored or changed by users; only with override_analysis"},
+        "exception_handling": {"type": "boolean"}
+      }
+    },
+    "documentation": {
+      "type": "object",
+      "required": ["centralised", "covers"],
+      "additionalProperties": false,
+      "properties": {
+        "centralised": {"type": "boolean"},
+        "covers": {"type": "array", "uniqueItems": true, "items": {"enum": ["purpose", "data_selection_preparation", "model_selection", "performance_measures", "assumptions", "limitations", "testing_controls", "fallback"]}},
+        "model_card_ref": {"$ref": "#/$defs/text"}
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "required": ["mechanism"],
+      "additionalProperties": false,
+      "properties": {
+        "mechanism": {"enum": ["none", "manual_process", "simpler_model", "alternative_provider", "other"]},
+        "tested": {"type": "boolean"}
+      }
+    },
+    "explainability": {
+      "type": "object",
+      "required": ["justified_to", "drivers_understood"],
+      "additionalProperties": false,
+      "properties": {
+        "justified_to": {"type": "array", "uniqueItems": true, "items": {"enum": ["investors", "clients", "employees", "supervisor", "audit_firm"]}},
+        "method": {"$ref": "#/$defs/text"},
+        "drivers_understood": {"type": "boolean"}
+      }
+    },
+    "independent_review": {
+      "type": "object",
+      "required": ["performed"],
+      "additionalProperties": false,
+      "properties": {
+        "performed": {"type": "boolean"},
+        "separate_from_development": {"type": "boolean"},
+        "scope": {"enum": ["application", "full_development_process"]},
+        "date": {"type": "string", "format": "date"},
+        "findings_used": {"type": "boolean"}
+      }
+    },
+    "training": {
+      "type": "object",
+      "required": ["measures"],
+      "additionalProperties": false,
+      "properties": {
+        "measures": {"type": "boolean"}
+      }
+    },
+    "performance": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "FinanceOS research fields, not from FINMA: intended input to the error-dispersion (sigma) calibration",
+      "properties": {
+        "auc": {"type": "number", "minimum": 0, "maximum": 1},
+        "gini": {"type": "number", "minimum": -1, "maximum": 1}
+      }
+    }
+  }
 }

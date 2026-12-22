@@ -2,6 +2,12 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Decision Passport v1 (ADR-0100): schema 1.0 rebuilt against the FINMA Guidance 08/2024 original (one AI
+  application per record; institution-defined risk class, FinanceOS level 1-5 labelled own; fallback, training,
+  outsourcing controls, override analysis added; per-decision v0 fields without a FINMA basis removed);
+  `financeos.passport` validator (JSON Schema 2020-12 with format checks + cross-field rules), field-to-section
+  map with a generated docs table (`docs/passport_finma_mapping.md`), seeded synthetic generator. `jsonschema`
+  is now a core dependency; `schemas/` ships in the wheel.
 - Concentration capital add-on (ADR-0098, spec 2.2 / 2.3): addon_i = c x PC of the run's assignment for
   adopters, in the PD-bias capital views; lowers the uncovered requirement and, in the capital-response rows,
   raises k x addon x RWA^rep of equity; never a failure or run input. c = 0 and the main view leave every loss

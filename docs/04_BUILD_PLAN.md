@@ -61,7 +61,9 @@ nulls (G99), the AI-signal sweep changes no L_sys (G113). Suat to sign off.)
 Gate G3: main heatmap with equilibrium/optimum lines reproducible by one command.
 
 ## M5 — Extension A + C foundations (12 Dec - 8 Jan)
-- [ ] Passport JSON Schema + validator + synthetic generator; FINMA mapping table in docs
+- [x] Passport JSON Schema + validator + synthetic generator; FINMA mapping table in docs (2026-12-22: ADR-0100,
+  schema 1.0 against the FINMA original (no risk-class scale in it; per-decision v0 fields dropped),
+  `financeos.passport`, `docs/passport_finma_mapping.md`; synthetic only, feeds no result, G101 open)
 - [ ] RQ1 pipeline v0 on 10 annual reports with human review queue
 - [ ] CS 2023 diagnostic: targets + event window written and frozen BEFORE any fitting
 - [ ] Climate layer: one regional collateral scenario

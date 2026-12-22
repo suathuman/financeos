@@ -27,18 +27,24 @@ open-source game-based-learning stack only if its license and architecture allow
 repositories); otherwise standalone. v2: 4-player board.
 
 ## 4. AI Decision Passport (schema in `schemas/decision_passport.schema.json`)
-Mapped field by field to FINMA guidance 08/2024 expectations: inventory, risk classification,
-responsibilities, data quality, testing and monitoring, documentation, explainability, independent
-review, dependence on model/cloud/hardware providers, human override. Performance fields feed sigma
-estimates; provider/data fields feed PC, DC and rho intervals. No personal data, ever.
+Schema version 1.0 (ADR-0100): one passport per AI application of one institution. Every field is mapped to
+the section and page of FINMA Guidance 08/2024 it records, or marked FinanceOS's own
+(`docs/passport_finma_mapping.md`, generated from `financeos.passport.mapping`): inventory, risk
+classification (on the institution's own scale; FINMA sets none), responsibilities, data quality, tests and
+ongoing monitoring (including override analysis), documentation, fallback, explainability, independent
+review, training, dependence on model/cloud/hardware providers. The guidance describes supervisory
+observations, so a filled passport is not evidence of compliance. Performance fields are intended inputs to
+sigma estimates and provider/data fields to PC, DC and rho intervals; none feeds a result yet (G101).
+`financeos.passport.validate` checks records; `generate_synthetic` makes seeded synthetic ones. No personal
+data, ever.
 
 ## 5. Research API
 `financeos.api.run_scenario(shock, rho, alpha, policy, seed, network="ensemble") -> dict`;
 `financeos.api.equilibrium(...)`; documented in MkDocs with a 10-line quickstart.
 
 ## 6. Zurich Principles for Measuring AI Dependence in Finance (draft, voluntary, academic)
-Not a regulatory standard. Five measurement levels mirror the Passport risk classes (1 low-risk
-service AI ... 5 systemically relevant AI dependence). Principles: inventory; dependence disclosure
+Not a regulatory standard. Five measurement levels, FinanceOS's own (1 low-risk service AI ... 5 systemically
+relevant AI dependence), stored as the Passport's `financeos_level`; FINMA 08/2024 sets no scale (ADR-0100). Principles: inventory; dependence disclosure
 (provider/model/data); correlation testing on reference portfolios; fallback capability; systemic
 stress testing for level 5. Review with legal scholars before any circulation.
 
