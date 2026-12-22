@@ -31,9 +31,11 @@ releases of 15 and 19 March 2023.
    T2: v_i > 0 in the episode-2 step, reported with the break-even buffer. T3 (reported, not scored): v_i next
    to the support inside the window (CHF 48bn on 16 March, 20bn more on 17 March); the CHF 168bn effective by
    end-March includes later draws and is context. Pass = T1 and T2 at every range end.
-4. **Expected miss, stated before any run.** With one group-level balance sheet, the arithmetic of the inputs
-   alone leaves a buffer after episode 1 larger than the episode-2 week, so T2 is expected to miss at group
-   level. The documents place the March shortfall at legal-entity level and in counterparty and payment-system
+4. **Expected results, stated before any run.** With one group-level balance sheet and imposed outflows, both
+   targets are decided by the arithmetic of the inputs: T1 holds by construction (starting buffer above the
+   episode-1 outflow) and T2 misses (the buffer left after episode 1 exceeds the episode-2 week). At group level
+   the diagnostic is an accounting check, not evidence of reproduction; it needs a state the arithmetic does not
+   settle (G168). The horizon exceeds the default T = 12 steps and is set by the diagnostic. The documents place the March shortfall at legal-entity level and in counterparty and payment-system
    calls the engine does not model. The miss is reported with the break-even buffer; no buffer is chosen to
    repair it.
 5. **Stated mismatches.** Confidence run versus the engine's capital trigger (G65); legal entity versus group;

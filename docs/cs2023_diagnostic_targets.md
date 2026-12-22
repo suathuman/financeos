@@ -65,9 +65,12 @@ Pass rule: the diagnostic passes if T1 and T2 hold at both ends of every input r
 as a miss with the step and quantity that differ. No parameter is tuned to turn a miss into a pass; a later
 change of inputs or rule is an amendment.
 
-Expected before any run (stated so a miss is not a surprise later): with one group-level balance sheet, the
-buffer left after episode 1 under the rule of section 2 is larger than the episode-2 week, by arithmetic on
-`facts.yaml` alone. T2 is then missed at group level. The documents locate the March shortfall at legal-entity
+Expected before any run (stated so neither result is a surprise later): with one group-level balance sheet and
+the outflows imposed, both targets are decided by arithmetic on `facts.yaml` alone. The starting buffer exceeds
+the episode-1 outflow, so T1 holds by construction; the buffer left after episode 1 under the rule of section 2
+is larger than the episode-2 week, so T2 is missed at group level. The group-level diagnostic is therefore an
+accounting check of the liquidity waterfall, not evidence that the engine reproduces the episodes; it becomes
+informative only with a state that the arithmetic does not settle (legal entities, other calls, G168). The documents locate the March shortfall at legal-entity
 level (SNBFSR23 p. 39; the parent bank's LCR fell from 131% to 108% overnight, PUK24 p. 364) and in calls the
 engine does not model (counterparties, payment systems, SNBFSR23 p. 23). A group-level miss of T2 is reported as
 that, with the break-even buffer, and is not repaired by choosing a buffer.
@@ -79,7 +82,9 @@ that, with the break-even buffer, and is not repaired by choosing a buffer.
   requirements were met in Q4 2022 (CSAR22 p. 67). The engine will not start these runs by itself; the
   diagnostic imposes the outflows. It tests the liquidity mechanics, not the run trigger.
 - Level. The engine holds one balance sheet per bank; the March shortfall was at legal-entity level (section 3).
-- Time. Weekly steps against daily data (section 1); no daily path inside the episode-2 week is a target.
+- Time. Weekly steps against daily data (section 1); no daily path inside the episode-2 week is a target. The
+  window needs more steps than the engine's default horizon (T = 12 weekly steps, spec notation): episode 1
+  alone uses 13, so the diagnostic sets its own horizon.
 - Scope. One bank's deposit outflows. The engine has no regional dimension (the Q4 2022 outflow was 24% in
   Switzerland and 81% in the Americas, FINMA23 p. 63), no counterparty or payment-system calls, no AT1 layer.
 - State. The repository holds 2025 bank data only; Credit Suisse is not in the sample. The diagnostic needs a

@@ -845,6 +845,9 @@ in local sessions; cloud sessions do code, tests and experiments.
 | 2026-10-07 | Cloud: ADR-0060 floors + requirement view, `pd_pilot_v2` (ADR-0061; about 2.9 h of compute) | (Suat to fill) | - |
 
 ## Weak points (hostile referee)
+- (2026-12-22, ADR-0101) The CS 2022-23 diagnostic, as frozen, is decided by arithmetic at group level: T1 holds
+  and T2 misses from the inputs alone. It tests the liquidity waterfall, not reproduction; a legal-entity state
+  (decision for Suat: inside G168's scope or not) is what would make it informative.
 19. `shapley_v1`: the AI-correlation player contributes well under 1% of systemic loss and its CI covers zero in
     every row, while run and fire sale (with unsourced corner values, G64, G65) carry nearly all of the stress
     loss through one interaction that Shapley splits equally. A referee will say the attribution shows the

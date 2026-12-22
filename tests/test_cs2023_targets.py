@@ -19,7 +19,7 @@ TARGETS = ROOT / "docs" / "cs2023_diagnostic_targets.md"
 FACTS = ROOT / "data" / "external" / "history" / "cs2023" / "facts.yaml"
 LOG = "## Amendment log"
 
-PIN_TARGETS = "e25e4e7d7721096be2e55b480842412822098620ab182e9e89e7764e57adb073"
+PIN_TARGETS = "0c18bce6b524dbcb28e6001ca8493acc5cc7f668e5db7d4199e6017beabab35e"
 PIN_FACTS = "61332b51b512a67116a402777030a5f8e9056e051ae518d1a53f9cd93a534a7e"
 
 
