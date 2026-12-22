@@ -39,7 +39,7 @@ THEORY_PANELS = ((1.0, 500, 0.5), (2.0, 500, 0.5), (3.0, 500, 0.5), (3.0, 8000, 
 SOURCE_FILES = ("pd_pilot_v3/q1_gap_main.csv", "pd_pilot_v3/qc_containment.csv", "r2a_v1/rows.csv",
                 "pilot_v1/figures/main_Lsys_vs_rho_gain0.1.csv", "equilibrium_v1/band.csv",
                 "equilibrium_v1/planner.csv", "shapley_v1/band.csv", "shapley_v1/coalition_band.csv",
-                "shapley_v1/summary.csv", "policies_v1/band.csv", "policies_v1/summary.csv")
+                "shapley_v1/summary.csv", "policies_v1/band.csv", "policies_v1/summary.csv", "ablation_v1/band.csv")
 EQ_ROWS = ("main_theta02", "corner_theta02")  # theta 0.2: the rows where the shared error can matter
 SHAPLEY_ROWS = ("main_theta02_a1", "corner_theta02_a1")
 
@@ -146,6 +146,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
 
     eq_band, planner = S.equilibrium_band(), S.equilibrium_planner()
     sh_band, sh_coal = S.shapley_band(), S.shapley_coalitions()
+    ab_band = S.ablation_band()
 
     def alpha_priv(row: str) -> float | None:
         b = eq_band[eq_band["row"] == row]
@@ -177,7 +178,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     )
     po_check = S.policy_planner_check(po_band, SHAPLEY_ROWS[1], EQ_ROWS[1]) or ("n/a", "n/a")
     pv = {r: S.provenance(r) for r in ("pd_pilot_v3", "r2a_v1", "pilot_v1", "equilibrium_v1", "shapley_v1",
-                                       "policies_v1")}
+                                       "policies_v1", "ablation_v1")}
     git = _git()
     cells = S.verified_cells()
     sections = [
@@ -338,6 +339,11 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
   <p>Shapley splits an interaction equally between its players, so the combinations themselves are shown
   below. {e(S.interaction_reading(sh_coal, SHAPLEY_ROWS[1]))}</p>
   {fig(F.coalition_dots(sh_coal, SHAPLEY_ROWS[1]))}
+  <p>The same game read one channel at a time: what switching a channel off from the full model removes, what
+  it adds on its own, and its Shapley value (which need not lie between the two).</p>
+  {fig(F.ablation_dots(ab_band, sh_band, SHAPLEY_ROWS[1]), e(S.ablation_reading(ab_band, SHAPLEY_ROWS[1])))}
+  <p class='source'>{e(pv['ablation_v1'].line())}; same seeds and networks as the Shapley run, every
+  combination checked against it.</p>
   <p class='caveat'><b>Label.</b> The stress-corner magnitudes rest on fire-sale and run parameters without a
   source yet (gap register G64, G65). The ρ_A interval in the corner spans CHF {ai_ci['ci_lo'] / 1000:,.1f} to
   {ai_ci['ci_hi'] / 1000:,.1f} bn over networks{" and covers zero on every network" if ai_all else ""}.</p>

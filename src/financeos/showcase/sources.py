@@ -332,6 +332,35 @@ def shapley_coalitions(run_id: str = "shapley_v1") -> pd.DataFrame:
     return read_table(run_id, "coalition_band.csv")
 
 
+def ablation_band(run_id: str = "ablation_v1") -> pd.DataFrame:
+    """Leave-one-out (`loo`: all on minus all on but k) and add-one (`add`: k alone minus all off) per row,
+    outcome and channel, band over networks (ADR-0099)."""
+    return read_table(run_id, "band.csv")
+
+
+def ablation_reading(band: pd.DataFrame, row: str) -> str:
+    """Plain reading of one ablation row, formatted from the committed table: per channel that does something
+    (largest leave-one-out first), the mean systemic loss removed when it is switched off from the full model
+    and the loss it adds on its own; a channel whose extreme 95% bounds include zero says so."""
+    b = band[(band["row"] == row) & (band["outcome"] == "L_sys")]
+    null = b["null_identity"].astype(int) == b["networks"].astype(int)
+
+    def part(r: Any) -> str:
+        if int(r["null_identity"]) == int(r["networks"]):
+            return "nothing"
+        text = _rng(r["mean_min"], r["mean_max"])
+        return text + (" (95% bounds include zero)" if r["ci_lo"] <= 0 <= r["ci_hi"] else "")
+
+    loo = b[(b["ablation"] == "loo") & ~null].sort_values("mean_max", ascending=False)
+    items = []
+    for _, r in loo.iterrows():
+        add = b[(b["ablation"] == "add") & (b["player"] == r["player"])].iloc[0]
+        items.append(f"{PLAYER_LABEL[r['player']]}: off removes {part(r)}, alone adds {part(add)}")
+    if not items:
+        return "No channel changes the systemic loss in this scenario."
+    return "Mean systemic loss, range over networks: " + "; ".join(items) + "."
+
+
 def equilibrium_band(run_id: str = "equilibrium_v1") -> pd.DataFrame:
     return read_table(run_id, "band.csv")
 
