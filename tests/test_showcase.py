@@ -447,3 +447,32 @@ def test_docs_theme_is_generated_from_the_tokens() -> None:
 
     for f in th.FONT_FACES:
         assert (root / "docs" / "stylesheets" / "fonts" / f.file).read_bytes() == f.path.read_bytes()
+
+
+def test_ablation_reading_comes_from_the_committed_table() -> None:
+    """ADR-0099: numbers formatted from ablation_v1/band.csv; null channels are skipped; a channel whose
+    extreme bounds include zero says so."""
+    band = S.ablation_band()
+    b = band[(band["row"] == "corner_theta02_a1") & (band["outcome"] == "L_sys")]
+    b = b.set_index(["player", "ablation"])
+    text = S.ablation_reading(band, "corner_theta02_a1")
+    run = b.loc[("run", "loo")]
+    assert S._rng(run["mean_min"], run["mean_max"]) in text
+    assert "Fire sales: off removes" in text and "alone adds nothing" in text
+    assert "ρ_A (latent): off removes" in text and "include zero" in text
+    main = S.ablation_reading(band, "main_theta02_a1")
+    assert "Deposit run" not in main and "Fire sales" not in main  # null by identity in the main rows
+    assert text.index("Deposit run") < text.index("Fire sales")  # largest leave-one-out first
+
+
+def test_ablation_figure_draws_live_channels_only() -> None:
+    ab, sh = S.ablation_band(), S.shapley_band()
+    fig = F.ablation_dots(ab, sh, "corner_theta02_a1")
+    assert [t.name for t in fig.data] == [
+        "removed when switched off (leave-one-out)", "added alone (add-one)", "Shapley value"]
+    assert all(len(t.y) == 5 for t in fig.data)
+    for t in fig.data:
+        assert all(math.isfinite(x) for x in t.x)
+    main = F.ablation_dots(ab, sh, "main_theta02_a1")
+    assert all(len(t.y) == 2 for t in main.data)  # housing and rho_A; the rest listed as doing nothing
+    assert "Doing nothing here" in main.layout.title.text

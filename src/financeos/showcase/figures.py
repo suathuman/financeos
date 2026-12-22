@@ -560,6 +560,63 @@ def shapley_forest(band: pd.DataFrame, row: str, outcome: str = "L_sys") -> go.F
     return fig
 
 
+def ablation_dots(ablation: pd.DataFrame, shapley: pd.DataFrame, row: str) -> go.Figure:
+    """F7 (ADR-0099): per channel, what switching it off from the full model removes (leave-one-out), what it
+    adds alone (add-one) and its Shapley value, each as the range over networks of the mean L_sys, CHF bn.
+    Channels that do nothing in the row are listed in the subtitle, not drawn."""
+    from financeos.showcase.sources import PLAYER_LABEL, SHAPLEY_PLAYERS, row_title
+
+    a = ablation[(ablation["row"] == row) & (ablation["outcome"] == "L_sys")]
+    s = shapley[(shapley["row"] == row) & (shapley["outcome"] == "L_sys")].set_index("player")
+    title = f"Switch one channel off, or on alone: {row_title(row)}"
+    nulls = a["null_identity"].astype(int) == a["networks"].astype(int)
+    dead = [p for p in SHAPLEY_PLAYERS if nulls[a["player"] == p].all()]
+    live = [p for p in SHAPLEY_PLAYERS if p not in dead][::-1]
+    if not live:
+        return _note_only(title, "No channel changes the systemic loss in this scenario.")
+    y = [PLAYER_LABEL[p] for p in live]
+    fig = go.Figure()
+    series = (("loo", "removed when switched off (leave-one-out)", BLUE, "circle"),
+              ("add", "added alone (add-one)", AQUA, "diamond"),
+              ("phi", "Shapley value", ORANGE, "line-ns"))
+    for i, (kind, name, color, symbol) in enumerate(series):
+        lo, hi, txt = [], [], []
+        for p in live:
+            if kind == "phi":
+                r = s.loc[p]
+                lo.append(r["phi_min"] / 1000)
+                hi.append(r["phi_max"] / 1000)
+                txt.append("")
+            else:
+                r = a[(a["player"] == p) & (a["ablation"] == kind)].iloc[0]
+                zero = int(r["null_identity"]) == int(r["networks"])
+                lo.append(0.0 if zero else r["mean_min"] / 1000)
+                hi.append(0.0 if zero else r["mean_max"] / 1000)
+                txt.append("zero" if zero else "")
+        mid = [(u + v) / 2 for u, v in zip(lo, hi, strict=True)]
+        bar = symbol == "line-ns"
+        fig.add_trace(go.Scatter(
+            x=mid, y=y, mode="markers", name=name, offsetgroup=str(i),
+            marker={"size": 16 if bar else 11, "symbol": symbol, "color": color,
+                    "line": {"color": color if bar else "#ffffff", "width": 3 if bar else 2}},
+            error_x={"type": "data", "symmetric": False,
+                     "array": [v - m for v, m in zip(hi, mid, strict=True)],
+                     "arrayminus": [m - u for u, m in zip(lo, mid, strict=True)], "color": color,
+                     "thickness": 4, "width": 0},
+            customdata=list(zip(lo, hi, txt, strict=True)),
+            hovertemplate=("%{y}<br>" + name + "<br>CHF %{customdata[0]:,.2f} .. %{customdata[1]:,.2f} bn"
+                           " %{customdata[2]}<extra></extra>"),
+        ))
+    fig.update_layout(scattermode="group", scattergap=0.4)
+    fig.add_vline(x=0, line={"color": INK_2, "width": 1, "dash": "dot"})
+    fig.update_yaxes(categoryorder="array", categoryarray=y)
+    sub = ("Doing nothing here: " + ", ".join(PLAYER_LABEL[p] for p in dead)) if dead else ""
+    _layout(fig, title + (f"<br><sup>{sub}</sup>" if sub else ""), "Mean systemic loss L_sys, CHF bn", "",
+            height=170 + 70 * len(live))
+    fig.update_layout(margin={"l": 250})
+    return fig
+
+
 SHORT_PLAYER = {"ai_correlation": "ρ_A", "clearing": "Clearing", "firesale": "Fire sale",
                 "housing": "Housing", "run": "Run"}
 

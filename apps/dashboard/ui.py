@@ -432,12 +432,16 @@ def shapley_tab() -> None:
     chart(F.coalition_dots(coal, row, highlight=inter))
     if inter:
         st.markdown(S.interaction_reading(coal, row))
+    ab = S.ablation_band()
+    chart(F.ablation_dots(ab, band, row))
+    st.markdown("**One channel at a time.** " + S.ablation_reading(ab, row))
     if row.startswith("corner"):
         caveat(
             "Label: the stress-corner magnitudes rest on fire-sale and run parameters without a source yet "
             "(gap register G64, G65)."
         )
     note(S.provenance("shapley_v1").line() + " · band = range over networks; 95% bootstrap over seeds.")
+    note(S.provenance("ablation_v1").line() + " · leave-one-out and add-one from the same seeds (ADR-0099).")
 
 
 def reproducibility() -> None:
