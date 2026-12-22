@@ -447,3 +447,46 @@ def test_docs_theme_is_generated_from_the_tokens() -> None:
 
     for f in th.FONT_FACES:
         assert (root / "docs" / "stylesheets" / "fonts" / f.file).read_bytes() == f.path.read_bytes()
+
+
+def test_ablation_reading_comes_from_the_committed_table() -> None:
+    """ADR-0099: numbers formatted from ablation_v1 tables; null channels skipped; CI coverage counted per
+    network (summary.csv), never from the band's extreme bounds; a range crossing zero is not called a
+    removal."""
+    band = S.ablation_band()
+    b = band[(band["row"] == "corner_theta02_a1") & (band["outcome"] == "L_sys")]
+    b = b.set_index(["player", "ablation"])
+    text = S.ablation_reading(band, "corner_theta02_a1")
+    run = b.loc[("run", "loo")]
+    assert f"switching it off removes {S._rng(run['mean_min'], run['mean_max'])}" in text
+    assert "Fire sales: switching it off removes" in text and "on its own it adds nothing" in text
+    rho = b.loc[("ai_correlation", "loo")]
+    assert rho["mean_min"] < 0 < rho["mean_max"]
+    assert "ρ_A (latent): switching it off changes it by between" in text
+    cov = S.ablation_ci_covers_zero()
+    c = cov.set_index(["row", "outcome", "player", "ablation"]).loc[
+        ("corner_theta02_a1", "L_sys", "ai_correlation", "loo")]
+    assert S._covers_text(int(c["covers"]), int(c["networks"])) in text
+    main = S.ablation_reading(band, "main_theta02_a1")
+    assert "Deposit run" not in main and "Fire sales" not in main  # null by identity in the main rows
+    assert text.index("Deposit run") < text.index("Fire sales")  # largest leave-one-out first
+
+
+def test_ablation_figure_dodges_series_and_marks_identity_zeros() -> None:
+    ab, sh = S.ablation_band(), S.shapley_band()
+    fig = F.ablation_dots(ab, sh, "corner_theta02_a1")
+    assert [t.name for t in fig.data] == [
+        "removed when switched off (leave-one-out)", "added alone (add-one)", "Shapley value"]
+    assert all(t.orientation == "h" and len(t.y) == 5 for t in fig.data)
+    ys = [list(t.y) for t in fig.data]
+    assert all(len({y[k] for y in ys}) == 3 for k in range(5))  # three distinct rows per channel
+    for t in fig.data:
+        assert all(math.isfinite(x) for x in t.x)
+    labels = list(fig.layout.yaxis.ticktext)
+    add = fig.data[1]
+    fs = labels.index(S.PLAYER_LABEL["firesale"])
+    assert add.marker.symbol[fs] == "diamond-open" and add.x[fs] == 0.0  # fire sale alone: identity zero
+    assert fig.data[0].marker.symbol[fs] == "circle"
+    main = F.ablation_dots(ab, sh, "main_theta02_a1")
+    assert all(len(t.y) == 2 for t in main.data)  # housing and rho_A; the rest listed as doing nothing
+    assert "Doing nothing here" in main.layout.title.text

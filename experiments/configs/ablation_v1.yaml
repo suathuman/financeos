@@ -1,0 +1,39 @@
+# Exploratory channel ablations (ADR-0099, spec 8.3 "Ablations"): leave-one-out and add-one per channel. Runs with
+#   python -m financeos.experiments ablation experiments/configs/ablation_v1.yaml
+# Rows, band and seeds are those of shapley_v1 by design (a second summary of the same channel game); the run checks
+# every coalition mean against the archived shapley_v1 (`reference`). Exploratory; never a P2 decision.
+reference: docs/results/shapley_v1
+run_id: ablation_v1
+role: exploratory
+label: channel_ablation
+base: pd_pilot_v3.yaml
+seed_start: 9300000            # block ablation_v1 = the shapley_v1 seeds by design (ADR-0099 pt 4)
+seeds: 200
+network_seed: 1000000          # the pilot band of pilot_v1 (maxent, acvp, greedy, 20 draws)
+networks: band
+resamples: 9999
+rows:
+  - {name: main_theta0_a1, model: {adoption: {alpha: 1.0}, credit: {theta: 0.0}}}
+  - {name: main_theta02_a1, model: {adoption: {alpha: 1.0}, credit: {theta: 0.2}}}
+  - {name: main_theta02_a05, model: {adoption: {alpha: 0.5}, credit: {theta: 0.2}}}
+  # stress corner of pd_pilot_v3 (q0.9999, approval 0.5, illiquid depth, 30-day run-off 0.4, run trigger 0.128)
+  - name: corner_theta0_a1
+    model:
+      adoption: {alpha: 1.0}
+      credit: &corner
+        theta: 0.0
+        mortgage: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+        corporate: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+      firesale: &fs {depth: 24496.59826}
+      deposit_run: &run {outflow_share: 0.112363215, capital_threshold: 0.128}
+  - name: corner_theta02_a1
+    model:
+      adoption: {alpha: 1.0}
+      credit: &corner02
+        theta: 0.2
+        mortgage: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+        corporate: {macro_per_bp: 0.009297541214, macro_per_housing_drop: 12.39672162, approval_share: 0.5}
+      firesale: *fs
+      deposit_run: *run
+  - name: corner_theta02_a05
+    model: {adoption: {alpha: 0.5}, credit: *corner02, firesale: *fs, deposit_run: *run}

@@ -22,6 +22,7 @@ theory toy qualitatively); performance test (runtime budget).
 | `rq2_confirmatory.yaml` | Pre-registered main grid | rho 11 x alpha 11 x accuracy gain 5 x shock 4 x network draws 20 x seeds 200 (adjust after pilot timing) |
 | `policies.yaml` | RQ3 | 5 policies x P2 region cells |
 | `ablations.yaml` | Channel on/off | 2^5 per selected cell |
+| `ablation_v1.yaml` | Exploratory ablations (ADR-0099): leave-one-out and add-one, shapley_v1 rows and seeds | 6 rows x 12 coalitions x 23 networks x 200 seeds |
 | `robustness.yaml` | Alt. contagion spec (DebtRank), failure thresholds, fire-sale forms, T, N | per main result |
 
 ## 4. Statistics
@@ -37,6 +38,10 @@ Results in `docs/results/g99_size_v1/`.
 ## 5. Ablations (answer "what drives the result?")
 Turn off one at a time: AI correlation (rho = 0), housing, fire sale, clearing, run, AI-signal channel.
 Expectation to test (not assume): EXT shrinks toward 0 when convex channels (fire sale, clearing) are off.
+Implemented as differences of the channel game (spec 8.3 "Ablations", ADR-0099, run `ablation_v1`): leave-one-out
+and add-one per channel next to the Shapley value. The AI-signal channel is off in the base and is not ablated
+(its effect is the unsourced sweep `pilot_ai_unsourced`); the EXT expectation is not testable while EXT = 0
+(`equilibrium_v1`, ADR-0095).
 
 ## 6. Historical diagnostic (CS 2023)
 Write targets first: event window, observable milestones (deposit outflow phases, share-price path,

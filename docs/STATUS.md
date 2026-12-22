@@ -701,6 +701,16 @@
   capital views (addon = c x PC for adopters; coverage and capital-response equity only). No run: under the main
   view it moves only the coverage diagnostic by construction, and c has no source (G166). A run needs its own
   ADR with the capital-response rows.
+- 2026-12-22 ablation suite (ADR-0099, spec 8.3 "Ablations"; branch `m4-ablation-suite`): leave-one-out
+  v(all) - v(all but k) and add-one v(k) - v(none) per channel from the channel game (12 coalitions, same switches
+  as Shapley, no second code path); run `ablation_v1` (exploratory, git c0b5b58, shapley_v1 rows / band / seeds by
+  design, 1,441 s; `docs/results/ablation_v1/report.md`). Reference check: all 8,280 coalition means equal the
+  archived `shapley_v1` within 1e-9 relative. Reading (numbers from the report tables): main rows: housing only
+  (leave-one-out and add-one both about CHF 4.26-4.29 bn); clearing, fire sale and run do nothing; ai_correlation
+  at theta 0.2 has a CI covering zero. Stress corner: fire sale alone does nothing (add-one null) and run alone adds
+  about CHF 48-52 bn, but switching either off from the full model removes about CHF 273-281 bn (fire sale) or
+  325-333 bn (run): the loss is their interaction, and switching either off removes about 14-22 failed banks (means over seeds). AI-signal channel not ablated
+  (off in the base); the EXT expectation of validation section 5 is not testable while EXT = 0.
 ## Next
 - Policies follow-up (ADR first, post hoc, labelled as chosen after `equilibrium_v1` / `policies_v1`): rows
   where W can rise with adoption (P2 region in the engine), the concentration add-on (PD-bias channel), and a

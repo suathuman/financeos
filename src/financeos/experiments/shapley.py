@@ -75,6 +75,11 @@ def load(path: str | Path) -> ShapleyRun:
     d = yaml.safe_load(p.read_text(encoding="utf-8"))
     if not isinstance(d, dict) or set(d) != KEYS:
         raise ValueError(f"{p}: keys must be {sorted(KEYS)}")
+    return parse(d, p)
+
+
+def parse(d: Mapping[str, Any], p: Path) -> ShapleyRun:
+    """A run from its YAML mapping `d` (keys KEYS) read from `p` (the base path is relative to it)."""
     if d["role"] != "exploratory":
         raise ValueError("Shapley runs are exploratory (ADR-0096 pt 8)")
     if int(d["seeds"]) < 2:

@@ -82,3 +82,4 @@
 - [ADR-0096: Exact Shapley attribution over five channels in the engine](ADR-0096-channel-shapley.md)
 - [ADR-0097: Policy layer in the engine (adoption cap, fallback book split, override alias; add-on and reference portfolio deferred)](ADR-0097-policy-layer.md)
 - [ADR-0098: Concentration capital add-on in the PD-bias channel](ADR-0098-concentration-addon.md)
+- [ADR-0099: Ablation suite as one-at-a-time differences of the channel game](ADR-0099-ablation-suite.md)

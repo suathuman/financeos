@@ -332,6 +332,54 @@ def shapley_coalitions(run_id: str = "shapley_v1") -> pd.DataFrame:
     return read_table(run_id, "coalition_band.csv")
 
 
+def ablation_band(run_id: str = "ablation_v1") -> pd.DataFrame:
+    """Leave-one-out (`loo`: all on minus all on but k) and add-one (`add`: k alone minus all off) per row,
+    outcome and channel, band over networks (ADR-0099)."""
+    return read_table(run_id, "band.csv")
+
+
+def ablation_ci_covers_zero(run_id: str = "ablation_v1") -> pd.DataFrame:
+    """Per row, outcome, channel and ablation: networks whose own 95% CI covers zero (`covers`) out of
+    `networks`, from the per-network table (the band's extreme bounds cannot answer this)."""
+    t = read_table(run_id, "summary.csv")
+    t = t.assign(covers=(t["lo"] <= 0) & (t["hi"] >= 0))
+    return t.groupby(["row", "outcome", "player", "ablation"], as_index=False).agg(
+        covers=("covers", "sum"), networks=("covers", "size"))
+
+
+def ablation_reading(band: pd.DataFrame, row: str, covers: pd.DataFrame | None = None) -> str:
+    """Plain reading of one ablation row, formatted from the committed tables: per channel that does something
+    (largest leave-one-out first), the change in mean systemic loss when it is switched off from the full
+    model and when it is on alone, with the networks whose 95% CI covers zero."""
+    b = band[(band["row"] == row) & (band["outcome"] == "L_sys")]
+    cov = ablation_ci_covers_zero() if covers is None else covers
+    cov = cov[(cov["row"] == row) & (cov["outcome"] == "L_sys")].set_index(["player", "ablation"])
+    null = b["null_identity"].astype(int) == b["networks"].astype(int)
+
+    def part(r: Any, verb: str) -> str:
+        if int(r["null_identity"]) == int(r["networks"]):
+            return f"{verb} nothing"
+        lo, hi = float(r["mean_min"]), float(r["mean_max"])
+        if lo < 0 < hi:
+            text = f"changes it by between {_chf(lo)} and {_chf(hi)}"
+        elif hi <= 0:
+            text = f"lowers it by {_rng(-hi, -lo)}" if verb == "adds" else f"raises it by {_rng(-hi, -lo)}"
+        else:
+            text = f"{verb} {_rng(lo, hi)}"
+        c = cov.loc[(r["player"], r["ablation"])]
+        return text + _covers_text(int(c["covers"]), int(c["networks"]))
+
+    loo = b[(b["ablation"] == "loo") & ~null].sort_values("mean_max", ascending=False)
+    items = []
+    for _, r in loo.iterrows():
+        add = b[(b["ablation"] == "add") & (b["player"] == r["player"])].iloc[0]
+        items.append(f"{PLAYER_LABEL[r['player']]}: switching it off {part(r, 'removes')}, on its own it "
+                     f"{part(add, 'adds')}")
+    if not items:
+        return "No channel changes the systemic loss in this scenario."
+    return "Mean systemic loss, range over networks. " + "; ".join(items) + "."
+
+
 def equilibrium_band(run_id: str = "equilibrium_v1") -> pd.DataFrame:
     return read_table(run_id, "band.csv")
 
