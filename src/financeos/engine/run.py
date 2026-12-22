@@ -732,7 +732,11 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
             raise EngineConfigError(str(exc)) from None
         if not pdp.main_view:  # main specification: the t = 0 state is untouched (ADR-0052 pt 7)
             if pdp.capital_response != "none":  # equity <-> other liabilities, assets unchanged (pt 8)
-                s0 = s0.replace(other_liabilities=s0.other_liabilities - views.equity_change)
+                left = s0.other_liabilities - views.equity_change
+                if pdp.addon_per_hhi > 0 and np.any(s0.is_bank & (left < 0)):  # ADR-0098 pt 4
+                    raise EngineConfigError("capital response: the equity raised exceeds a sample bank's "
+                                            "other liabilities (ADR-0098 pt 4); lower the add-on or the row")
+                s0 = s0.replace(other_liabilities=left)
             trigger_rwa = views.rwa_rep if pdp.trigger_view == "reported" else views.rwa_true
             if np.any(s0.is_bank & ~(trigger_rwa > 0)):  # ADR-0054 pt 5, G128
                 raise ValueError(f"pd_bias trigger view {pdp.trigger_view!r}: RWA <= 0 for a sample bank "

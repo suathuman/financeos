@@ -57,22 +57,44 @@ def test_zero_addon_equals_no_policy_bit_for_bit(seed, n, run_seed, response):
     assert _eq(_all_outputs(a), _all_outputs(b))
 
 
+COVERAGE_KEYS = ("Req_uncovered", "Req_uncovered_econ")
+
+
+def _uncovered(r, s, econ: bool = False) -> float:
+    """Closed form of ADR-0098 pt 3 from the run's own views: sum over IRB sample banks of
+    max(0, f_E RWA^true - (f_E + addon) RWA^rep)."""
+    v = r.pd_bias.views
+    rep = np.asarray(v.rwa_rep_econ if econ else v.rwa_rep, dtype=float)
+    tru = np.asarray(v.rwa_true_econ if econ else v.rwa_true, dtype=float)
+    irb = np.asarray(s.is_bank) & (np.asarray(v.coverage).sum(axis=1) > 0)
+    f = r.pd_bias.f_e
+    a = np.asarray(v.addon, dtype=float)
+    return float(np.maximum(0.0, f * tru[irb] - (f + a[irb]) * rep[irb]).sum())
+
+
 @invariant
 @settings(max_examples=15, deadline=None)
 @given(**STATE, c=st.floats(0.001, 0.2))
 def test_main_view_addon_moves_only_the_coverage_diagnostic(seed, n, run_seed, c):
-    """capital_response none: no balance sheet changes, so every loss outcome equals the no-add-on run and
-    the uncovered requirement can only fall (ADR-0098 pt 4, pt 3)."""
+    """capital_response none: no balance sheet changes, so every output except the uncovered requirement
+    equals the no-add-on run; the uncovered requirement is the closed form of pt 3 (ADR-0098 pt 4, pt 3)."""
     s = random_state(seed, n, k=2, n_rest=1)
     cov = coverage(s, seed, full=True)
     a = _run(_cfg(s, "none", c), s, run_seed, cov)
     b = _run(_cfg(s, "none", None), s, run_seed, cov)
-    for f in ("l_sys", "direct_credit_loss", "n_failed"):
-        assert getattr(a, f) == getattr(b, f)
+    oa, ob = _all_outputs(a), _all_outputs(b)
+    for key in COVERAGE_KEYS:
+        for o in (oa, ob):
+            o.get("pd", {}).pop(key, None)
+    assert _eq(oa, ob)
+    pa, pb = a.pd_outcomes(), b.pd_outcomes()
+    assert _eq({k: v for k, v in pa.items() if k not in COVERAGE_KEYS},
+               {k: v for k, v in pb.items() if k not in COVERAGE_KEYS})
     assert np.array_equal(a.pd_bias.views.equity_change, b.pd_bias.views.equity_change)
-    for key in ("Req_uncovered", "Req_uncovered_econ"):
-        assert a.pd_outcomes()[key] <= b.pd_outcomes()[key]
-    assert a.pd_outcomes()["Req_true"] == b.pd_outcomes()["Req_true"]
+    assert pa["Req_uncovered"] == pytest.approx(_uncovered(a, s), rel=1e-12, abs=1e-9)
+    assert pa["Req_uncovered_econ"] == pytest.approx(_uncovered(a, s, econ=True), rel=1e-12, abs=1e-9)
+    for key in COVERAGE_KEYS:
+        assert pa[key] <= pb[key]
 
 
 @invariant
@@ -88,10 +110,18 @@ def test_capital_response_raises_k_times_the_buffer(seed, n, run_seed, response,
            "shock_type": "rate"}
     cfg = _cfg(s, response, c, **off)
     assert cfg.credit.providers == 1
-    a = _run(cfg, s, run_seed, cov)
     b = _run(_cfg(s, response, None, **off), s, run_seed, cov)
-    v, bank = a.pd_bias.views, s.is_bank
     k = 1.0 if response == "constant_ratio" else cfg.pd_bias.partial_ratio
+    vb = b.pd_bias.views
+    adopt_b = np.asarray(vb.adopter, bool) & np.asarray(s.is_bank)  # same assignment (credit layer unchanged)
+    need = np.where(adopt_b, k * c * _pc(s, b) * np.nan_to_num(np.asarray(vb.rwa_rep)), 0.0)
+    room = np.asarray(s.other_liabilities) - np.asarray(vb.equity_change)
+    if np.any(np.asarray(s.is_bank) & (need > room)):
+        with pytest.raises(EngineConfigError, match="ADR-0098 pt 4"):
+            _run(cfg, s, run_seed, cov)  # refused only when the bound can bind; then nothing to compare
+        return
+    a = _run(cfg, s, run_seed, cov)
+    v, bank = a.pd_bias.views, s.is_bank
     adopt = np.asarray(v.adopter, bool) & bank
     want_addon = np.where(adopt, c * _pc(s, a), 0.0)
     assert np.allclose(np.where(bank, v.addon, 0.0), want_addon, rtol=1e-12, atol=0.0)
@@ -114,12 +144,33 @@ def test_alpha_zero_no_addon_and_rho_irrelevant(seed, n, run_seed, rho1, rho2):
     assert _eq(_all_outputs(a), _all_outputs(b))
 
 
-def test_uncovered_requirement_is_nonincreasing_in_the_addon():
+def test_uncovered_requirement_falls_with_the_addon():
+    """Non-increasing in c and strictly lower at the largest c (the add-on reaches the coverage at all)."""
     s = random_state(3, 7, k=2, n_rest=1)
     cov = coverage(s, 3, full=True)
-    vals = [_run(_cfg(s, "none", c, theta=0.6), s, 11, cov).pd_outcomes()["Req_uncovered"]
+    vals = [_run(_cfg(s, "none", c, theta=0.6, alpha=1.0), s, 11, cov).pd_outcomes()["Req_uncovered"]
             for c in (0.0, 0.01, 0.05, 0.2)]
-    assert all(x >= y for x, y in zip(vals, vals[1:], strict=False))
+    assert vals[0] > 0, "test state must have an uncovered requirement to cover"
+    assert all(x >= y for x, y in zip(vals, vals[1:], strict=False)) and vals[-1] < vals[0]
+
+
+def test_two_providers_every_adopter_carries_the_same_addon():
+    s = random_state(5, 8, k=2, n_rest=1)
+    cov = coverage(s, 5, full=True)
+    c = 0.05
+    r = _run(_cfg(s, "none", c, providers=2, alpha=1.0), s, 3, cov)
+    v, bank = r.pd_bias.views, np.asarray(s.is_bank)
+    adopt = np.asarray(v.adopter, bool) & bank
+    a = np.asarray(v.addon)[adopt]
+    assert adopt.any() and np.all(a == a[0]) and 0.0 < a[0] <= c
+    assert not np.any(np.asarray(v.addon)[bank & ~adopt])
+
+
+def test_equity_raise_beyond_other_liabilities_is_refused():
+    s = random_state(1, 6, k=2, n_rest=1)
+    cov = coverage(s, 1, full=True)
+    with pytest.raises(EngineConfigError, match="ADR-0098 pt 4"):
+        _run(_cfg(s, "constant_ratio", 1e6, alpha=1.0), s, 0, cov)
 
 
 def test_refusals_and_credit_layer_unchanged():

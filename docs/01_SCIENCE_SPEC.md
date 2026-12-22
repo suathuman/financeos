@@ -322,7 +322,10 @@ the bound]; with all amplification channels and default costs off, L_sys = sum o
 under `constant_ratio`. Floors (ADR-0060): a floor that does not bind is a no-op in both views; per floored book
 the regulatory true RWA <= max(economic, reported) (ADR-0057 pt 5; at the bank total only when the books' changes
 share a sign, else RWA^true_reg <= rwa + max(0, max(D_m, 0) + max(D_c, -P_c)), ADR-0060 pt 9); the economic measure equals
-the 2d3b9ac definition (golden file).
+the 2d3b9ac definition (golden file). Concentration add-on (ADR-0098 pt 7): c = 0 -> no-policy output bit for bit;
+alpha = 0 -> add-on 0 for every bank; under the main view every loss outcome equals the no-add-on run for any c
+and `Req_uncovered` is non-increasing in c. Alpha-neutrality with identical technologies holds only with the
+add-on at 0 (adopters carry the buffer).
 
 ### 2.3 Policy layer (`credit.decisions`, ADR-0097)
 

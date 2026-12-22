@@ -468,7 +468,7 @@ def reproducibility() -> None:
     st.subheader("Planned, not built yet")
     note(
         "Shown so nobody mistakes them for results: policies in rows with a P2 region (if the engine has "
-        "one), the capital "
+        "one), a run of the capital "
         "add-on, the 2023 counterfactual 'Time Machine', the AI Decision "
         "Passport, the "
         "Flight Simulator teaching game. Open research questions sized as theses: "
