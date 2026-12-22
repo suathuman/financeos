@@ -645,13 +645,18 @@ def policy_dots(band: pd.DataFrame, row: str, outcome: str = "L_sys") -> go.Figu
 
     d = band[(band["row"] == row) & (band["outcome"] == outcome)]
     unit, scale = ("CHF bn", 1000.0) if outcome == "L_sys" else ("failed banks", 1.0)
+    what = "systemic loss" if outcome == "L_sys" else "failed banks"
+    title = f"What each policy does to {what}. {row_title(row)}"
+    if (d[["change_min", "change_max", "reference_max"]] == 0).all().all():
+        return _note_only(title, "No bank fails with or without any policy in this row:<br>"
+                          "there is no change to show.")
     fig = go.Figure()
     order: list[str] = []
     for kind, colour, name in (("cap", BLUE, "Adoption cap"), ("split", ORANGE, "Fallback (book split)")):
         g = d[d["level"].str.startswith(kind + "_")]
         if g.empty:
             continue
-        y = [f"{policy_label(lv)}, {int(round(a))} banks on the shared model"
+        y = [f"{policy_label(lv, short=True)} ({int(round(a))} adopt)"
              for lv, a in zip(g["level"], g["adopters"], strict=True)]
         order += y
         mid = (g["change_min"] + g["change_max"]) / 2 / scale
@@ -679,8 +684,7 @@ def policy_dots(band: pd.DataFrame, row: str, outcome: str = "L_sys") -> go.Figu
         ))
     fig.add_vline(x=0, line={"color": INK_2, "width": 1, "dash": "dot"})
     fig.update_yaxes(categoryorder="array", categoryarray=order[::-1])
-    what = "systemic loss" if outcome == "L_sys" else "failed banks"
-    _layout(fig, f"What each policy does to {what}. {row_title(row)}",
+    _layout(fig, title,
             f"Change against no policy, {unit} (right of 0 = more {what})", "", height=400)
-    fig.update_layout(margin={"l": 330})
+    fig.update_layout(margin={"l": 170})
     return fig

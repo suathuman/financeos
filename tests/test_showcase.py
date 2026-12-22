@@ -300,6 +300,16 @@ def test_policy_readers_and_figure() -> None:
     assert all(" to " in x for t in labelled for x in t.text)  # varies over networks: ranges, no midpoint
     flat = [t for t in F.policy_dots(band, "main_theta02_a1").data if t.mode == "markers+text"]
     assert all(" to " not in x for t in flat for x in t.text)
+    assert not F.policy_dots(band, "main_theta02_a1", "F_n").data  # nobody fails: a note, not six zero dots
+
+
+def test_committed_page_counts_policy_levels_per_row() -> None:
+    """The evidence line counts levels per scenario (6), never level x row pairs (12)."""
+    from financeos.showcase.export import DEFAULT_OUT
+
+    page = DEFAULT_OUT.read_text(encoding="utf-8")
+    n = S.policy_band()["level"].nunique()
+    assert f"all {n} policy levels" in page and "12 of 12" not in page
 
 
 def test_scatter_shows_every_bank() -> None:

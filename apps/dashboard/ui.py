@@ -376,7 +376,7 @@ def policy_tab() -> None:
     )
     caveat(
         "Scope: exploratory, never a P3 decision. These rows have no P2 region (private adoption already "
-        "matches the planner), so a policy can only cost something here; the run measures how much. Levels "
+        "matches the planner), so the run measures what each policy costs where there is no wedge. Levels "
         "are unsourced sweeps (gap register G164)."
     )
     band, summary = S.policy_band(), S.policy_summary()
@@ -467,7 +467,8 @@ def reproducibility() -> None:
     )
     st.subheader("Planned, not built yet")
     note(
-        "Shown so nobody mistakes them for results: policies in rows with a P2 region, the capital "
+        "Shown so nobody mistakes them for results: policies in rows with a P2 region (if the engine has "
+        "one), the capital "
         "add-on, the 2023 counterfactual 'Time Machine', the AI Decision "
         "Passport, the "
         "Flight Simulator teaching game. Open research questions sized as theses: "
