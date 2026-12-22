@@ -2,6 +2,10 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Concentration capital add-on (ADR-0098, spec 2.2 / 2.3): addon_i = c x PC of the run's assignment for
+  adopters, in the PD-bias capital views; lowers the uncovered requirement and, in the capital-response rows,
+  raises k x addon x RWA^rep of equity; never a failure or run input. c = 0 and the main view leave every loss
+  outcome bit for bit unchanged (tested). Gap G166 (no source for c).
 - Demo (ADR-0091 pt 8): equilibrium and Shapley screens on the static page and the dashboard (planner's curve,
   Shapley forest, 32-coalition dot plot, readings formatted from `docs/results/equilibrium_v1` and `shapley_v1`);
   provenance of runs without a run count shows networks x seeds.

@@ -374,7 +374,7 @@ def build(seeds: int = 50) -> tuple[str, dict[str, Any]]:
     <div><dt>Result runs with manifests</dt><dd>{facts['result_runs']}</dd></div>
     <div><dt>Gap-register entries, closed</dt><dd>{facts['gaps_total']}, {facts['gaps_closed']}</dd></div>
   </dl>
-  <p><b>Planned, not built yet:</b> policies in rows with a P2 region, if the engine has one; capital add-on, 2023 counterfactual, AI Decision Passport, teaching
+  <p><b>Planned, not built yet:</b> policies in rows with a P2 region, if the engine has one; a capital add-on run, 2023 counterfactual, AI Decision Passport, teaching
   simulator. Open thesis-sized questions: <code>docs/research/OPEN_QUESTIONS.md</code>.</p>
   <pre>make setup &amp;&amp; make check   # environment + full test suite
 make demo                  # interactive dashboard

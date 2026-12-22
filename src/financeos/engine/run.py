@@ -174,6 +174,9 @@ class EngineParams:
         except ValueError as exc:
             raise EngineConfigError(str(exc)) from None
         pd_params = None
+        if getattr(config.policy, "name", None) == "concentration_addon" and not ch.pd_bias:
+            raise EngineConfigError("concentration_addon needs channels.pd_bias and pd_bias.uses.capital on "
+                                    "(ADR-0098 pt 6)")
         if ch.pd_bias:
             from financeos.credit.pdbias import PDBiasConfigError, PDBiasParams
             try:
@@ -544,6 +547,7 @@ class RunResult:
         irb = v.irb_bank & bank
         adopt = np.asarray(v.adopter, bool) & bank
         house = bank & ~adopt
+        addon = np.where(bank, np.asarray(v.addon, dtype=float), 0.0)
 
         def ts(rwa: np.ndarray, nw: np.ndarray, r: Any = f) -> np.ndarray:
             return np.where(bank, np.maximum(0.0, r * rwa - nw), 0.0)
@@ -559,7 +563,7 @@ class RunResult:
             rep_set = failed | (first_rep > 0)
             both = (first_true > 0) & (first_rep > 0)
             req_t = f * tru
-            unc = np.where(irb, np.maximum(0.0, req_t - f * rep), 0.0)
+            unc = np.where(irb, np.maximum(0.0, req_t - (f + addon) * rep), 0.0)  # ADR-0098 pt 3
             rg_i = f * (tru - rep)
             hs_i = ts_true_t - ts_rep_t
             return {"RG": float(rg_i.sum()), "RG_share": float((tru - rep).sum() / rep.sum()),
@@ -728,7 +732,12 @@ def run(config: ModelConfig, state: SystemState, network: Any, shock: ShockInput
             raise EngineConfigError(str(exc)) from None
         if not pdp.main_view:  # main specification: the t = 0 state is untouched (ADR-0052 pt 7)
             if pdp.capital_response != "none":  # equity <-> other liabilities, assets unchanged (pt 8)
-                s0 = s0.replace(other_liabilities=s0.other_liabilities - views.equity_change)
+                left = s0.other_liabilities - views.equity_change
+                if np.any(s0.is_bank & (views.addon > 0) & (left < 0)):  # ADR-0098 pt 4 (G167)
+                    raise EngineConfigError("capital response: the equity raised exceeds the other "
+                                            "liabilities of a bank carrying the add-on (ADR-0098 pt 4); "
+                                            "lower the add-on")
+                s0 = s0.replace(other_liabilities=left)
             trigger_rwa = views.rwa_rep if pdp.trigger_view == "reported" else views.rwa_true
             if np.any(s0.is_bank & ~(trigger_rwa > 0)):  # ADR-0054 pt 5, G128
                 raise ValueError(f"pd_bias trigger view {pdp.trigger_view!r}: RWA <= 0 for a sample bank "

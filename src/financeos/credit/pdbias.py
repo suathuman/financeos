@@ -312,6 +312,7 @@ class PDBiasParams:
     corporate_floor: str
     irb: IRBParams | None
     f_e: float
+    addon_per_hhi: float = 0.0  # concentration add-on c (ADR-0098): addon_i = c x PC for adopters, decimal
 
     @classmethod
     def from_config(cls, config: ModelConfig, f_e: float) -> PDBiasParams:
@@ -333,7 +334,7 @@ class PDBiasParams:
                    output_floor_default=pb.output_floor_default, mortgage_floor=pb.mortgage_floor,
                    requirement_view=pb.requirement_view, requirement_numerator=pb.requirement_numerator,
                    corporate_floor=pb.corporate_floor,
-                   irb=irb, f_e=f_e)
+                   irb=irb, f_e=f_e, addon_per_hhi=addon_per_hhi(config))
 
     def output_floor_of(self, coverage: IRBCoverage) -> np.ndarray:
         """f_OF per node (NaN = no output floor): ADR-0060 pt 6."""
@@ -371,6 +372,31 @@ class PDBiasParams:
                 and self.capital_response == "none")
 
 
+def addon_per_hhi(config: ModelConfig) -> float:
+    """c of a `concentration_addon` policy (ADR-0098), else 0. Refused unless the channel and the `capital`
+    use are on: the add-on lives in the capital views (pt 6)."""
+    from financeos.config.schema import ConcentrationAddon
+
+    pol = config.policy
+    if not isinstance(pol, ConcentrationAddon):
+        return 0.0
+    if not (config.channels.pd_bias and config.pd_bias.uses.capital):
+        raise PDBiasConfigError("concentration_addon needs channels.pd_bias and pd_bias.uses.capital on "
+                                "(ADR-0098 pt 6)")
+    return float(pol.cet1_addon_per_hhi)
+
+
+def provider_hhi(total_assets: np.ndarray, bank: np.ndarray, provider: np.ndarray, providers: int) -> float:
+    """PC of one assignment (spec 8.2, ADR-0042 pt 2): HHI over the sample banks' t = 0 asset shares with each
+    provider's adopters pooled and each in-house bank (provider -1) its own source. Same value as
+    `metrics.indices.provider_concentration` (tested), kept here to avoid an import cycle."""
+    w = np.asarray(total_assets, dtype=float)[bank]
+    g = np.asarray(provider, dtype=int)[bank]
+    s = w / w.sum()
+    pooled = np.array([s[g == k].sum() for k in range(providers)])
+    return float(np.sum(pooled**2) + np.sum(s[g == -1] ** 2))
+
+
 # --- capital views (spec 2.2.4-2.2.6) -----------------------------------------------------------------------
 
 
@@ -390,7 +416,9 @@ class CapitalViews:
     rest nodes); rwa_rep_econ, rwa_true_econ[i]: the economic (unfloored) measure of `pd_pilot_v1` (ADR-0057
     pt 4); gap = rwa_true - rwa_rep, gap_econ likewise; requirement[i]: r_i (NaN where missing, ADR-0058);
     requirement_offset[i]: numerator offset of the requirement view (CHF mn, ADR-0084);
-    equity_change[i]: capital-response change of t = 0 equity (0 with `none`); provision_rep /
+    equity_change[i]: capital-response change of t = 0 equity (0 with `none`), including k x addon x RWA^rep
+    under a concentration add-on; addon[i]: the add-on (decimal of RWA, c x PC for adopters, 0 in-house and
+    for rest nodes; ADR-0098); provision_rep /
     provision_true[i]: provision stocks at M = 0 for expected-loss banks (0 otherwise; NaN when the use is
     off); adopter[i]; gap_bound[i] / gap_bound_econ[i]: the non-negativity bound of IRB RWA bound in this run
     (book level / total level)."""
@@ -417,6 +445,7 @@ class CapitalViews:
     adopter: np.ndarray
     gap_bound: np.ndarray
     gap_bound_econ: np.ndarray
+    addon: np.ndarray
 
     @property
     def irb_bank(self) -> np.ndarray:
@@ -587,12 +616,18 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
     rwa_rep_e = np.where(bank, rwa_rep_e, np.nan)
     rwa_true_e = np.where(bank, rwa_true_e, np.nan)
 
+    addon = np.zeros(n)
+    if params.addon_per_hhi > 0:  # ADR-0098 pt 1: c x PC of the run's own assignment, adopters only
+        pc = provider_hhi(state.total_assets, bank, np.asarray(realization.provider), credit.providers)
+        addon = np.where(bank & adopt, params.addon_per_hhi * pc, 0.0)
     equity_change = np.zeros(n)
     if params.capital_response != "none":
         k = 1.0 if params.capital_response == "constant_ratio" else params.partial_ratio
         e0 = state.book_equity
         ratio = np.where(bank, (rwa_rep_r - rwa) / np.where(bank, rwa, 1.0), 0.0)
         equity_change = np.where(bank, k * e0 * ratio, 0.0)  # additive: zero change -> E exactly (pt 13c)
+        if params.addon_per_hhi > 0:  # ADR-0098 pt 4: the buffer raised at the same speed k
+            equity_change = equity_change + np.where(bank, k * addon * np.where(bank, rwa_rep_r, 0.0), 0.0)
 
     prov_rep = np.full(n, np.nan)
     prov_true = np.full(n, np.nan)
@@ -624,4 +659,4 @@ def capital_views(params: PDBiasParams, credit: CreditParams, realization: Credi
                         equity_change=_ro(equity_change), provision_rep=_ro(prov_rep),
                         provision_true=_ro(prov_true), adopter=_ro(adopt, bool),
                         gap_bound=_ro(bound_reg, bool),
-                        gap_bound_econ=_ro(bound_econ, bool))
+                        gap_bound_econ=_ro(bound_econ, bool), addon=_ro(addon))
