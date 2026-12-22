@@ -43,8 +43,8 @@ data, ever.
 `financeos.api.equilibrium(...)`; documented in MkDocs with a 10-line quickstart.
 
 ## 6. Zurich Principles for Measuring AI Dependence in Finance (draft, voluntary, academic)
-Not a regulatory standard. Five measurement levels mirror the Passport risk classes (1 low-risk
-service AI ... 5 systemically relevant AI dependence). Principles: inventory; dependence disclosure
+Not a regulatory standard. Five measurement levels, FinanceOS's own (1 low-risk service AI ... 5 systemically
+relevant AI dependence), stored as the Passport's `financeos_level`; FINMA 08/2024 sets no scale (ADR-0100). Principles: inventory; dependence disclosure
 (provider/model/data); correlation testing on reference portfolios; fallback capability; systemic
 stress testing for level 5. Review with legal scholars before any circulation.
 

@@ -475,8 +475,8 @@ def reproducibility() -> None:
     note(
         "Shown so nobody mistakes them for results: policies in rows with a P2 region (if the engine has "
         "one), a run of the capital "
-        "add-on, the 2023 counterfactual 'Time Machine', the AI Decision "
-        "Passport, the "
+        "add-on, the 2023 counterfactual 'Time Machine', a Decision Passport screen (the schema, "
+        "validator and FINMA field map are built: `docs/passport_finma_mapping.md`), the "
         "Flight Simulator teaching game. Open research questions sized as theses: "
         "`docs/research/OPEN_QUESTIONS.md`."
     )

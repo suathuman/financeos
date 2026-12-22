@@ -1,6 +1,7 @@
 # STATUS (update at the end of every session)
 
-**Date:** 2026-12-22 · **Milestone:** M5 started (Decision Passport v1, ADR-0100); M4; engine equilibrium `equilibrium_v1` (ADR-0095); channel Shapley `shapley_v1` (ADR-0096); demo v0 built (ADR-0091); PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
+**Date:** 2026-12-22 · **Milestone:** M5 started (Decision Passport v1, ADR-0100) while M4 stays open (Policies box: reference portfolio
+G163 and an add-on run wait on Suat; gate G3 waits on the freeze and G116; the end-of-milestone audit loop is owed); M4; engine equilibrium `equilibrium_v1` (ADR-0095); channel Shapley `shapley_v1` (ADR-0096); demo v0 built (ADR-0091); PD-bias channel with floors in both views and requirement view (ADR-0060), exploratory pilots `pd_pilot_v1` (ADR-0056) and `pd_pilot_v2` (ADR-0061); freeze and G116 on hold (ADR-0051 pt 3); Gate G1/G2 sign-off open · **Version:** 0.0.2 (+ unreleased)
 
 ## Done
 - 2026-10-02: kit, specs, ADR-0001..0006, theory toy, EN clearing, linear DebtRank, maxent RAS.
