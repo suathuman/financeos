@@ -39,7 +39,8 @@ THEORY_PANELS = ((1.0, 500, 0.5), (2.0, 500, 0.5), (3.0, 500, 0.5), (3.0, 8000, 
 SOURCE_FILES = ("pd_pilot_v3/q1_gap_main.csv", "pd_pilot_v3/qc_containment.csv", "r2a_v1/rows.csv",
                 "pilot_v1/figures/main_Lsys_vs_rho_gain0.1.csv", "equilibrium_v1/band.csv",
                 "equilibrium_v1/planner.csv", "shapley_v1/band.csv", "shapley_v1/coalition_band.csv",
-                "shapley_v1/summary.csv", "policies_v1/band.csv", "policies_v1/summary.csv", "ablation_v1/band.csv")
+                "shapley_v1/summary.csv", "policies_v1/band.csv", "policies_v1/summary.csv", "ablation_v1/band.csv",
+                "ablation_v1/summary.csv")
 EQ_ROWS = ("main_theta02", "corner_theta02")  # theta 0.2: the rows where the shared error can matter
 SHAPLEY_ROWS = ("main_theta02_a1", "corner_theta02_a1")
 

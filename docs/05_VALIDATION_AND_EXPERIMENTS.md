@@ -22,6 +22,7 @@ theory toy qualitatively); performance test (runtime budget).
 | `rq2_confirmatory.yaml` | Pre-registered main grid | rho 11 x alpha 11 x accuracy gain 5 x shock 4 x network draws 20 x seeds 200 (adjust after pilot timing) |
 | `policies.yaml` | RQ3 | 5 policies x P2 region cells |
 | `ablations.yaml` | Channel on/off | 2^5 per selected cell |
+| `ablation_v1.yaml` | Exploratory ablations (ADR-0099): leave-one-out and add-one, shapley_v1 rows and seeds | 6 rows x 12 coalitions x 23 networks x 200 seeds |
 | `robustness.yaml` | Alt. contagion spec (DebtRank), failure thresholds, fire-sale forms, T, N | per main result |
 
 ## 4. Statistics

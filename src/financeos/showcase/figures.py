@@ -563,7 +563,8 @@ def shapley_forest(band: pd.DataFrame, row: str, outcome: str = "L_sys") -> go.F
 def ablation_dots(ablation: pd.DataFrame, shapley: pd.DataFrame, row: str) -> go.Figure:
     """F7 (ADR-0099): per channel, what switching it off from the full model removes (leave-one-out), what it
     adds alone (add-one) and its Shapley value, each as the range over networks of the mean L_sys, CHF bn.
-    Channels that do nothing in the row are listed in the subtitle, not drawn."""
+    Channels that do nothing in the row are listed in the subtitle, not drawn; a value that is zero on every
+    seed is an open marker (identity, not an estimate). The three series sit side by side in each row."""
     from financeos.showcase.sources import PLAYER_LABEL, SHAPLEY_PLAYERS, row_title
 
     a = ablation[(ablation["row"] == row) & (ablation["outcome"] == "L_sys")]
@@ -574,42 +575,41 @@ def ablation_dots(ablation: pd.DataFrame, shapley: pd.DataFrame, row: str) -> go
     live = [p for p in SHAPLEY_PLAYERS if p not in dead][::-1]
     if not live:
         return _note_only(title, "No channel changes the systemic loss in this scenario.")
-    y = [PLAYER_LABEL[p] for p in live]
+    labels = [PLAYER_LABEL[p] for p in live]
     fig = go.Figure()
-    series = (("loo", "removed when switched off (leave-one-out)", BLUE, "circle"),
-              ("add", "added alone (add-one)", AQUA, "diamond"),
-              ("phi", "Shapley value", ORANGE, "line-ns"))
-    for i, (kind, name, color, symbol) in enumerate(series):
-        lo, hi, txt = [], [], []
+    series = (("loo", "removed when switched off (leave-one-out)", BLUE, "circle", 0.22),
+              ("add", "added alone (add-one)", AQUA, "diamond", 0.0),
+              ("phi", "Shapley value", ORANGE, "square", -0.22))
+    for kind, name, color, symbol, dy in series:
+        lo, hi, txt, sym = [], [], [], []
         for p in live:
             if kind == "phi":
                 r = s.loc[p]
-                lo.append(r["phi_min"] / 1000)
-                hi.append(r["phi_max"] / 1000)
-                txt.append("")
+                zero = int(r["null_identity"]) == int(r["networks"])
+                lo.append(0.0 if zero else r["phi_min"] / 1000)
+                hi.append(0.0 if zero else r["phi_max"] / 1000)
             else:
                 r = a[(a["player"] == p) & (a["ablation"] == kind)].iloc[0]
                 zero = int(r["null_identity"]) == int(r["networks"])
                 lo.append(0.0 if zero else r["mean_min"] / 1000)
                 hi.append(0.0 if zero else r["mean_max"] / 1000)
-                txt.append("zero" if zero else "")
+            txt.append("(zero on every seed: identity, not an estimate)" if zero else "")
+            sym.append(symbol + "-open" if zero else symbol)
         mid = [(u + v) / 2 for u, v in zip(lo, hi, strict=True)]
-        bar = symbol == "line-ns"
         fig.add_trace(go.Scatter(
-            x=mid, y=y, mode="markers", name=name, offsetgroup=str(i),
-            marker={"size": 16 if bar else 11, "symbol": symbol, "color": color,
-                    "line": {"color": color if bar else "#ffffff", "width": 3 if bar else 2}},
+            x=mid, y=[k + dy for k in range(len(live))], mode="markers", name=name, orientation="h",
+            marker={"size": 11, "symbol": sym, "color": color, "line": {"color": color, "width": 2}},
             error_x={"type": "data", "symmetric": False,
                      "array": [v - m for v, m in zip(hi, mid, strict=True)],
                      "arrayminus": [m - u for u, m in zip(lo, mid, strict=True)], "color": color,
                      "thickness": 4, "width": 0},
-            customdata=list(zip(lo, hi, txt, strict=True)),
-            hovertemplate=("%{y}<br>" + name + "<br>CHF %{customdata[0]:,.2f} .. %{customdata[1]:,.2f} bn"
-                           " %{customdata[2]}<extra></extra>"),
+            customdata=list(zip(labels, lo, hi, txt, strict=True)),
+            hovertemplate=("%{customdata[0]}<br>" + name + "<br>CHF %{customdata[1]:,.2f} .. "
+                           "%{customdata[2]:,.2f} bn %{customdata[3]}<extra></extra>"),
         ))
-    fig.update_layout(scattermode="group", scattergap=0.4)
     fig.add_vline(x=0, line={"color": INK_2, "width": 1, "dash": "dot"})
-    fig.update_yaxes(categoryorder="array", categoryarray=y)
+    fig.update_yaxes(tickmode="array", tickvals=list(range(len(live))), ticktext=labels,
+                     range=[-0.6, len(live) - 0.4], zeroline=False)
     sub = ("Doing nothing here: " + ", ".join(PLAYER_LABEL[p] for p in dead)) if dead else ""
     _layout(fig, title + (f"<br><sup>{sub}</sup>" if sub else ""), "Mean systemic loss L_sys, CHF bn", "",
             height=170 + 70 * len(live))
