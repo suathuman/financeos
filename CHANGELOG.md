@@ -2,6 +2,9 @@
 All notable changes. Semantic versioning. Dates in ISO format.
 
 ## [Unreleased]
+- Ablation suite (ADR-0099, spec 8.3): leave-one-out and add-one per channel from the channel game with seed CIs
+  and null flags; run command `python -m financeos.experiments ablation`; exploratory run `ablation_v1`
+  (shapley_v1 rows and seeds; every coalition mean checked against the archived run).
 - Demo (ADR-0091 pt 8): equilibrium and Shapley screens on the static page and the dashboard (planner's curve,
   Shapley forest, 32-coalition dot plot, readings formatted from `docs/results/equilibrium_v1` and `shapley_v1`);
   provenance of runs without a run count shows networks x seeds.

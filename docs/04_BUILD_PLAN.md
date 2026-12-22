@@ -55,7 +55,7 @@ nulls (G99), the AI-signal sweep changes no L_sys (G113). Suat to sign off.)
 - [ ] Policies: adoption cap, fallback model, reference portfolio, capital add-on, override (2026-12-21, ADR-0097:
   cap, fallback book split and override (= split) implemented, exploratory run `policies_v1`; capital add-on
   deferred to its own ADR; reference portfolio refused for a static book, G163, Suat decides)
-- [ ] Ablation suite
+- [x] Ablation suite (2026-12-22: ADR-0099, spec 8.3 "Ablations", exploratory `ablation_v1` in `docs/results/`: leave-one-out and add-one next to Shapley; reference check against `shapley_v1` exact)
 - [x] Streamlit demo v0 (2026-12-20, ADR-0091: dashboard + static showcase; adoption worlds as live exploratory runs; equilibrium and Shapley screens added 2026-12-21; policy / Time Machine screens wait for results)
 Gate G3: main heatmap with equilibrium/optimum lines reproducible by one command.
 
