@@ -174,6 +174,9 @@ class EngineParams:
         except ValueError as exc:
             raise EngineConfigError(str(exc)) from None
         pd_params = None
+        if getattr(config.policy, "name", None) == "concentration_addon" and not ch.pd_bias:
+            raise EngineConfigError("concentration_addon needs channels.pd_bias and pd_bias.uses.capital on "
+                                    "(ADR-0098 pt 6)")
         if ch.pd_bias:
             from financeos.credit.pdbias import PDBiasConfigError, PDBiasParams
             try:
@@ -544,6 +547,7 @@ class RunResult:
         irb = v.irb_bank & bank
         adopt = np.asarray(v.adopter, bool) & bank
         house = bank & ~adopt
+        addon = np.where(bank, np.asarray(v.addon, dtype=float), 0.0)
 
         def ts(rwa: np.ndarray, nw: np.ndarray, r: Any = f) -> np.ndarray:
             return np.where(bank, np.maximum(0.0, r * rwa - nw), 0.0)
@@ -559,7 +563,7 @@ class RunResult:
             rep_set = failed | (first_rep > 0)
             both = (first_true > 0) & (first_rep > 0)
             req_t = f * tru
-            unc = np.where(irb, np.maximum(0.0, req_t - f * rep), 0.0)
+            unc = np.where(irb, np.maximum(0.0, req_t - (f + addon) * rep), 0.0)  # ADR-0098 pt 3
             rg_i = f * (tru - rep)
             hs_i = ts_true_t - ts_rep_t
             return {"RG": float(rg_i.sum()), "RG_share": float((tru - rep).sum() / rep.sum()),

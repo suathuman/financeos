@@ -240,15 +240,18 @@ bank, a what-if row). Rest-of-system nodes have no RWA (4.1) and no capital use.
   E_i <- E_i + E_i (RWA^rep_i - rwa_i) / rwa_i, and `partial_ratio` E_i <- E_i + k E_i (RWA^rep_i - rwa_i) / rwa_i
   with k = `pd_bias.partial_ratio` = 0.36 (Berrospide & Edge: one year of adjustment); the change moved to other
   liabilities (total assets and every asset line unchanged) [ASSUMPTION]; coded additively (a zero change returns
-  E_i exactly); RWA^rep is the regulatory reported RWA. The `concentration_addon` add-on is not implemented yet
-  (add-on 0; its own ADR after ADR-0097, section 2.3).
+  E_i exactly); RWA^rep is the regulatory reported RWA. With the `concentration_addon` policy the response also
+  raises k x addon_i x RWA^rep_i of equity, moved from other liabilities the same way (ADR-0098 pt 4); under
+  `none` the add-on moves no balance sheet.
 - RWA^rep_i and RWA^true_i are fixed over the horizon (as rwa, 4.1).
 - Triggers (ADR-0051 pt 2d), `pd_bias.trigger_view`: `reported` (main): solvency failure NW_i <= f_E RWA^rep_i
   (4.2) and run trigger NW_i / RWA^rep_i < tau_run (5.4); `true` (row): the regulatory RWA^true_i in both. The
   other views are computed in every step as diagnostics and never set a flag.
 - Policy levers (Q3). `concentration_addon` (existing policy type, `cet1_addon_per_hhi`): adopter i's add-on
-  addon_i = cet1_addon_per_hhi x PC (8.2), in-house banks 0; it is a buffer, not a minimum: it enters the
-  requirement coverage (2.2.10) and the `constant_ratio` equity, never the failure rule. Output floor: f_OF swept.
+  addon_i = cet1_addon_per_hhi x PC (8.2) of the run's realised assignment (decimal of RWA), in-house banks 0;
+  it is a buffer, not a minimum: it enters the requirement coverage (2.2.10) and the equity of the
+  capital-response rows (`constant_ratio`, `partial_ratio`, same k), never the failure rule, the run trigger or
+  the requirement view's r_i (ADR-0098). It needs the channel and the `capital` use on (else refused). Output floor: f_OF swept.
   Provider diversity and adoption caps: `credit.providers`, alpha, `adoption_cap`.
 
 **2.2.5a Requirement view (diagnostic; ADR-0058, ADR-0060 pt 7).** r_i = bank field `capital_requirement`: the
@@ -342,8 +345,8 @@ acts on lending after t = 0 has nothing to act on.
   is not modelled (G161). PC and the technology profile are those of the assignment.
 - **Human override** (`human_override`, h = `share`): the book split with s = h (in-house error scale for the
   underwriter, G162).
-- **Concentration add-on** (`concentration_addon`): as 2.2 "Policy levers"; implemented with its own ADR in the
-  PD-bias channel (a config with it is refused until then).
+- **Concentration add-on** (`concentration_addon`): as 2.2 "Policy levers" (ADR-0098); the credit layer is
+  unchanged by it (no draw, no adoption change); it acts only in the PD-bias capital views.
 - **Reference portfolio** (`reference_portfolio`): refused (static book, G163).
 - **Outcomes** (ADR-0097 pt 7), paired with `none`: change in E[L_sys], ES_0.95 of L_sys (section 7 Tail), E[F_n];
   accuracy cost = change in E[direct credit loss]; credit-supply cost = change in E[dCredit]; realised adopter

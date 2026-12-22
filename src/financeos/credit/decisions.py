@@ -236,8 +236,7 @@ def _policy_terms(policy: Any) -> tuple[float | None, float]:
         raise CreditConfigError("reference_portfolio cannot act under the static book (no lending after "
                                 "t = 0); not implemented (G163, ADR-0097 pt 6)")
     if name == "concentration_addon":
-        raise CreditConfigError("concentration_addon is not implemented yet: it acts in the PD-bias "
-                                "channel and follows ADR-0097 with its own ADR (pt 5)")
+        return None, 0.0  # acts only in the PD-bias capital views (ADR-0098); the credit layer is unchanged
     raise CreditConfigError(f"unknown policy {name!r}")
 
 

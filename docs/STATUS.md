@@ -697,6 +697,10 @@
   and networks, with 0.2 .. 4.1 more failed banks. Cap 0.25 admits no bank (largest bank 26.8% of sample
   assets), i.e. alpha 0: its corner cost (CHF 8.3..14.1 bn) can be set beside the planner gap W(0) - W(1) of
   `equilibrium_v1` (CHF 7.8..13.3 bn on seed half B, other seeds). ES_0.95 differences are descriptive only (10 tail seeds). P3 not tested.
+- 2026-12-22 concentration capital add-on (ADR-0098; branch `m4-concentration-addon`): implemented in the PD-bias
+  capital views (addon = c x PC for adopters; coverage and capital-response equity only). No run: under the main
+  view it moves only the coverage diagnostic by construction, and c has no source (G166). A run needs its own
+  ADR with the capital-response rows.
 ## Next
 - Policies follow-up (ADR first, post hoc, labelled as chosen after `equilibrium_v1` / `policies_v1`): rows
   where W can rise with adoption (P2 region in the engine), the concentration add-on (PD-bias channel), and a

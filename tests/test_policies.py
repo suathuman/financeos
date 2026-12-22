@@ -133,12 +133,20 @@ def test_policies_do_not_change_the_draws() -> None:
 
 @pytest.mark.parametrize("policy, gap", [
     ({"name": "reference_portfolio", "detection_lag_steps": 2}, "G163"),
-    ({"name": "concentration_addon", "cet1_addon_per_hhi": 0.02}, "ADR-0097"),
     ({"name": "fallback_model", "crosscheck_share": 0.2, "disagreement_threshold": 0.5}, "G161"),
 ])
 def test_unimplemented_policies_are_refused(policy: dict, gap: str) -> None:
     cfg = credit_config(STATE, policy=policy)
     with pytest.raises(CreditConfigError, match=gap):
+        _run(cfg, STATE)
+
+
+def test_addon_without_the_pd_bias_channel_is_refused() -> None:
+    """The add-on lives in the PD-bias capital views (ADR-0098 pt 6): refused with the channel off."""
+    from financeos.engine.run import EngineConfigError
+
+    cfg = credit_config(STATE, policy={"name": "concentration_addon", "cet1_addon_per_hhi": 0.02})
+    with pytest.raises(EngineConfigError, match="ADR-0098"):
         _run(cfg, STATE)
 
 
